@@ -1,3 +1,6 @@
+## v1360 — 30/11/2026
+- **Cruce Holcim no desmarca lo facturado desde la app.** Los albaranes con factura emitida desde la app (`factura_tipo = 'emitida'`) se tratan como si tuvieran candado 🔒: al subir la autofactura/preliquidación de Holcim, si no salen en ella, se quedan en verde "Facturado" y no vuelven a pendiente. Había 113 albaranes de Holcim facturados desde la app expuestos.
+
 ## v1359 — 30/11/2026 · Anticipos del Confirming BBVA: la IA leía mal una cifra
 - Casos reales (Portes 2014 Import, liquidaciones 10865839 y 10868172): 2026-99 60,00 leído 69; 2026-92 452,24 → 453,24; 2026-91 1.379,40 → 1.379,46; 2026-88 1.756,92 → 1.756,32. Se quedaban "importe no cuadra" y salían VENCIDAS. Marcadas a mano como cobradas (15 y 16/10/2026).
 - Ahora, si el Nº de factura casa EXACTO y solo falla el importe, se comprueba con el IMPORTE NOMINAL de la liquidación: si poniendo el total de la factura la suma cuadra (±0,05 €), se marca cobrada con nota "importe leído X corregido a Y". Si no cuadra, se queda sin tocar como antes.
