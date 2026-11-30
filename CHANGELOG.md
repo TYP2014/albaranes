@@ -1,3 +1,7 @@
+## v1361 — 30/11/2026
+- **Lo verde no se desmarca nunca.** El cruce de Holcim ya no devuelve a pendiente ningún albarán que esté facturado (a mano, con candado 🔒 o desde la app). Si no sale en la liquidación, se queda en verde y aparece en el informe como "no abonado" para revisarlo. (Sustituye la regla v276 de "el cruce manda en los dos sentidos".)
+- **Seguro al marcar en verde a mano:** pulsar Facturado en un albarán suelto ahora pide confirmación. El marcado por lote y el candado ya la pedían.
+
 ## v1360 — 30/11/2026
 - **Cruce Holcim no desmarca lo facturado desde la app.** Los albaranes con factura emitida desde la app (`factura_tipo = 'emitida'`) se tratan como si tuvieran candado 🔒: al subir la autofactura/preliquidación de Holcim, si no salen en ella, se quedan en verde "Facturado" y no vuelven a pendiente. Había 113 albaranes de Holcim facturados desde la app expuestos.
 

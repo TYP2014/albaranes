@@ -12156,6 +12156,10 @@ async function marcarFacturacion(id, val) {
     if (!confirm('🟣 Este albarán está OFERTADO' + (r.ofertado_cliente ? ' a ' + r.ofertado_cliente : '') + ' y pendiente de aprobar.\n\n¿Ya lo han aprobado y lo facturas? (se quitará la marca violeta)')) return;
     upd.ofertado = false; upd.ofertado_cliente = null; _quitaViol = true;
   }
+  // v1361 — SEGURO: marcar en verde a mano pide confirmar (que no sea casual), porque lo verde ya no lo desmarca ningún cruce.
+  if (val === 'facturado' && r.estado_facturacion !== 'facturado' && !_quitaViol) {
+    if (!confirm('🟢 ¿Marcar el albarán ' + (r.albaran || '') + ' como FACTURADO?\n\nUna vez en verde, el cruce de las liquidaciones ya NO lo devolverá a pendiente.')) return;
+  }
   if (val === 'facturado') {
     upd.factura_fecha = new Date().toISOString();
   } else {
@@ -36861,6 +36865,7 @@ function _factProcesarYMostrarHolcim(setEstado) {
   // dicen SIEMPRE lo mismo: cruza (fecha+matrícula+TN exactas o nº) → abonado; no cruza → no abonado.
   // Solo toca albaranes del repaso Holcim y dentro de la ventana del mes (noAbonados ya viene filtrado).
   for (const r of noAbonados) {
+    if (r.estado_facturacion === 'facturado') continue; // v1361 (JC 30/11/2026) — LO VERDE NO SE DESMARCA NUNCA: lo que ya está facturado (a mano, con candado o desde la app) se queda en verde; sale en el informe como no abonado para revisarlo
     if (r.fact_fija) continue; // v277 — candado 🔒: fijado a mano por la oficina, el cruce NO lo toca
     if (r.factura_tipo === 'emitida') continue; // v1360 — FACTURADO DESDE LA APP (factura nuestra): el cruce Holcim NO lo desmarca, igual que el candado 🔒
     if (/^Sodira\b/i.test(String(r.factura_ref || ''))) continue; // v641 — pagado por SODIRA (depósito): no es de Holcim, el cruce Holcim NO lo desmarca
