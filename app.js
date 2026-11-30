@@ -50389,16 +50389,16 @@ function _cplPorDocRender() {
   const hoy0 = new Date(); hoy0.setHours(0, 0, 0, 0);
   const dias = o => { if (!o.vence) return null; const d = new Date(String(o.vence).slice(0, 10) + 'T00:00:00'); return isNaN(d) ? null : Math.round((d - hoy0) / 864e5); };
   const urg = o => { const d = dias(o); return d !== null && d <= 15; };
-  const L = (_cpl.doc || []).filter(o => !solo || PL.some(p => o.st[p] === 'pend' || o.st[p] === 'incompleto') || urg(o)),   // v1325: los incompletos también se ven
-        nI = (_cpl.doc || []).filter(o => PL.some(p => o.st[p] === 'incompleto')).length, nP = (_cpl.doc || []).filter(o => PL.some(p => o.st[p] === 'pend')).length, nU = (_cpl.doc || []).filter(urg).length;
+  const L = (_cpl.doc || []).filter(o => !solo || PL.some(p => o.st[p] === 'pend' || o.st[p] === 'incompleto' || o.st[p] === 'rechazado') || urg(o)),   // v1357: también los rechazados   // v1325: los incompletos también se ven
+        nI = (_cpl.doc || []).filter(o => PL.some(p => o.st[p] === 'incompleto')).length, nP = (_cpl.doc || []).filter(o => PL.some(p => o.st[p] === 'pend')).length, nU = (_cpl.doc || []).filter(urg).length, nR = (_cpl.doc || []).filter(o => PL.some(p => o.st[p] === 'rechazado')).length;   // v1357
   let h = '<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">' + _cplBotones() + '</div>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px"><div style="font-size:17px;font-weight:800;color:' + (nP ? '#b45309' : '#15803d') + '">' +
     (nP ? '⚠ ' + nP + ' documento' + (nP > 1 ? 's' : '') + ' sin subir en alguna plataforma' : '✓ Todo subido en todas las plataformas') +
-    (nI ? '<div style="color:#b91c1c;font-size:15px;margin-top:2px">⛔ ' + nI + ' sin subir porque les falta firma o algún dato: hay que firmarlos y volver a subirlos a la app</div>' : '') + (nU ? '<div style="color:#b91c1c;font-size:15px;margin-top:2px">🔴 ' + nU + ' caduca' + (nU > 1 ? 'n' : '') + ' en 15 días o menos (o ya caducado): pedir el nuevo</div>' : '') + '</div>' +   // v1277
+    (nR ? '<div style="color:#b91c1c;font-size:15px;margin-top:2px">❌ ' + nR + ' RECHAZADO' + (nR > 1 ? 'S' : '') + ' por la plataforma: mirar el motivo y volver a subir</div>' : '') + (nI ? '<div style="color:#b91c1c;font-size:15px;margin-top:2px">⛔ ' + nI + ' sin subir porque les falta firma o algún dato: hay que firmarlos y volver a subirlos a la app</div>' : '') + (nU ? '<div style="color:#b91c1c;font-size:15px;margin-top:2px">🔴 ' + nU + ' caduca' + (nU > 1 ? 'n' : '') + ' en 15 días o menos (o ya caducado): pedir el nuevo</div>' : '') + '</div>' +   // v1277
     '<div style="display:flex;gap:8px;align-items:center"><label style="font-size:13px;font-weight:700"><input type="checkbox" ' + (solo ? 'checked' : '') + ' onchange="_cpl.docSolo=this.checked;_cplPorDocRender()"> Solo los que faltan</label><button class="btn bs" onclick="cplCargar()">↻ Actualizar</button></div></div>' +
-    '<div style="font-size:12px;color:#475569;margin-bottom:8px">✓ subido · ⏳ pendiente (lo sube la tarea de cada hora) · — no lo pide esa plataforma o el camión/conductor no está dado de alta allí</div>';
+    '<div style="font-size:12px;color:#475569;margin-bottom:8px">✓ subido · ⏳ pendiente (lo sube la tarea de cada hora) · ❌ rechazado por la plataforma (volver a subir) · — no lo pide esa plataforma o el camión/conductor no está dado de alta allí</div>';
   if (!L.length) { out.innerHTML = h + '<div style="padding:14px;color:#15803d;font-weight:800">✓ Nada pendiente</div>'; return; }
-  const ic = (e) => e === 'subido' ? '<span style="color:#15803d;font-weight:800">✓ subido</span>' : e === 'pend' ? '<span style="color:#b45309;font-weight:800">⏳ pendiente</span>' : e === 'no_aplica' ? '<span style="color:#64748b">no aplica</span>' : e === 'incompleto' ? '<span style="color:#b91c1c;font-weight:800" title="La tarea no lo sube: falta firma o algún dato. Sube a la app el documento firmado y completo.">⛔ falta firma/datos</span>' : '<span style="color:#94a3b8">—</span>';   // v1325
+  const ic = (e) => e === 'subido' ? '<span style="color:#15803d;font-weight:800">✓ subido</span>' : e === 'pend' ? '<span style="color:#b45309;font-weight:800">⏳ pendiente</span>' : e === 'no_aplica' ? '<span style="color:#64748b">no aplica</span>' : e === 'rechazado' ? '<span style="color:#fff;background:#b91c1c;padding:2px 6px;border-radius:4px;font-weight:800" title="La plataforma lo rechazó (Error / No válido). Mirar el motivo, corregir y volver a subir.">❌ RECHAZADO</span>' : e === 'incompleto' ? '<span style="color:#b91c1c;font-weight:800" title="La tarea no lo sube: falta firma o algún dato. Sube a la app el documento firmado y completo.">⛔ falta firma/datos</span>' : '<span style="color:#94a3b8">—</span>';   // v1325
   [['Empresa', 'Empresa'], ['Vehículo', 'Vehículos'], ['Trabajador', 'Conductores / trabajadores']].forEach(([amb, tit]) => {
     const G = L.filter(x => x.amb === amb); if (!G.length) return;
     h += '<div style="font-size:16px;font-weight:800;margin:16px 0 6px">' + tit + ' (' + G.length + ')</div><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="' + th + '">Qué</th><th style="' + th + '">Documento</th>' +
@@ -50413,13 +50413,14 @@ function _cplPorDocRender() {
   out.innerHTML = h;
 }
 function cplPlat(p) { if ((!_CPL[p] && p !== 'DOC') || _cpl.cargando) return; _cpl.plat = p; cplCargar(); }   // v1270
-function cplBadge() { const n = _cpl.items.filter(x => x.estado === 'pend').length, b = document.getElementById('docuVistaPlat'), t = document.getElementById('tabDocuCount');   // v1260
+function cplBadge() { const n = _cpl.items.filter(x => x.estado === 'pend' || x.estado === 'rechazado').length,   // v1357: los rechazados cuentan como pendientes
+   b = document.getElementById('docuVistaPlat'), t = document.getElementById('tabDocuCount');   // v1260
   if (b) b.textContent = 'PLATAFORMAS' + (n ? ' (' + n + ')' : ''); if (t) { t.textContent = n; t.style.display = n ? '' : 'none'; } }
 function cplRender() {
   const out = document.getElementById('empPlatOut'); if (!out) return;
-  const P = _CPL[_cpl.plat], pend = _cpl.items.filter(x => x.estado === 'pend'), th = 'padding:7px;text-align:left;background:#1b3254;color:#fff;font-weight:800';
+  const P = _CPL[_cpl.plat], pend = _cpl.items.filter(x => x.estado === 'pend' || x.estado === 'rechazado'), nRech = pend.filter(x => x.estado === 'rechazado').length, th = 'padding:7px;text-align:left;background:#1b3254;color:#fff;font-weight:800';
   let h = '<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">' + _cplBotones() + '</div>' +   // v1270 / v1271
-    '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px"><div style="font-size:17px;font-weight:800">Pendiente de subir a ' + esc(P.nom) + ': ' + pend.length + '</div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px"><div style="font-size:17px;font-weight:800">Pendiente de subir a ' + esc(P.nom) + ': ' + pend.length + (nRech ? '<div style="color:#b91c1c;font-size:15px">❌ ' + nRech + ' rechazado' + (nRech > 1 ? 's' : '') + ' por la plataforma: mirar el motivo y volver a subir</div>' : '') + '</div>' +
     '<div style="display:flex;gap:8px"><a class="btn" href="' + P.url + '" target="_blank" rel="noopener" style="font-weight:800;background:#1b3254;color:#fff;text-decoration:none">Abrir ' + esc(P.nom.split(' ')[0]) + '</a><button class="btn bs" onclick="cplCargar()">↻ Actualizar</button></div></div>' +
     '<div style="font-size:12px;color:#475569;margin-bottom:8px">Sale aquí cada documento NUEVO de la app (empresa, camiones y trabajadores). Súbelo en la plataforma, en la casilla que pone, y pulsa <b>✓ Ya subido</b>. "No aplica" lo quita de la lista hasta que haya otro documento nuevo.</div>';
   if (_cpl.base && typeof currentRole !== 'undefined' && currentRole === 'admin') h += '<div style="padding:10px;border:2px solid #f59e0b;border-radius:8px;margin-bottom:10px;background:#fffbeb">Primera vez: la plataforma está al día, así que todo lo que hay hoy en la app se da por subido. <button class="btn" onclick="cplBase()" style="font-weight:800;background:#b45309;color:#fff">Marcar lo actual como punto de partida</button></div>';
@@ -50431,8 +50432,9 @@ function cplRender() {
   h += '<table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="' + th + '">Qué</th><th style="' + th + '">Empresa en la plataforma</th><th style="' + th + '">Documento (app)</th><th style="' + th + '">Casilla en ' + esc(P.nom.split(' ')[0]) + '</th><th style="' + th + '">Fecha / caduca</th><th style="' + th + '"></th></tr>';
     G.sort((a, b) => (a.emp + a.quien).localeCompare(b.emp + b.quien)).forEach((x, i) => {
     const u = _cpl.firm.get(x.url) || x.url, k = _ofEA(x.clave);
-    h += '<tr style="background:' + (i % 2 ? '#f8fafc' : '#fff') + ';border-bottom:1px solid var(--bd)"><td style="padding:6px"><b>' + esc(x.amb) + '</b><br>' + esc(x.quien || '') + '</td><td style="padding:6px">' + esc(_CPL_EMPN[x.emp] || x.emp || '') + '</td>' +
-      '<td style="padding:6px">' + esc(x.doc) + ' · <a href="' + u + '" target="_blank" rel="noopener" style="color:#15803d;font-weight:800">ver</a></td><td style="padding:6px;font-weight:700">' + esc(x.slot) + '</td>' +
+    const rj = x.estado === 'rechazado';   // v1357
+    h += '<tr style="background:' + (rj ? '#fef2f2' : (i % 2 ? '#f8fafc' : '#fff')) + ';border-bottom:1px solid var(--bd)"><td style="padding:6px"><b>' + esc(x.amb) + '</b><br>' + esc(x.quien || '') + '</td><td style="padding:6px">' + esc(_CPL_EMPN[x.emp] || x.emp || '') + '</td>' +
+      '<td style="padding:6px">' + (rj ? '<span style="color:#fff;background:#b91c1c;padding:2px 6px;border-radius:4px;font-weight:800" title="' + esc((x.h && x.h.motivo) || 'La plataforma lo rechazó. Mirar el motivo en la plataforma.') + '">❌ RECHAZADO</span>' + ((x.h && x.h.motivo) ? '<div style="color:#b91c1c;font-size:12px;font-weight:700">Motivo: ' + esc(x.h.motivo) + '</div>' : '') + ' ' : '') + esc(x.doc) + ' · <a href="' + u + '" target="_blank" rel="noopener" style="color:#15803d;font-weight:800">ver</a></td><td style="padding:6px;font-weight:700">' + esc(x.slot) + '</td>' +
       '<td style="padding:6px;white-space:nowrap">' + (x.fecha ? _ofFechaEs(String(x.fecha).slice(0, 10)) : '—') + (x.vence ? '<br>caduca ' + _ofFechaEs(String(x.vence).slice(0, 10)) : '') + '</td>' +
       '<td style="padding:6px;white-space:nowrap"><button class="btn" onclick="cplMarcar(\'' + k + '\',\'subido\')" style="font-size:12px;padding:4px 8px;background:#15803d;color:#fff;font-weight:800">✓ Ya subido</button> <button class="btn bs" onclick="cplMarcar(\'' + k + '\',\'no_aplica\')" style="font-size:12px;padding:4px 8px">No aplica</button></td></tr>';
   });
@@ -50442,7 +50444,7 @@ function cplRender() {
 }
 async function cplMarcar(clave, estado) {
   const x = _cpl.items.find(z => z.clave === clave); if (!x) return;
-  try { const { error } = await sb.from('cae_subidas').upsert({ plataforma: _cpl.plat, clave, file_url: x.url, estado, el: new Date().toISOString() }, { onConflict: 'plataforma,clave' }); if (error) throw error;
+  try { const { error } = await sb.from('cae_subidas').upsert({ plataforma: _cpl.plat, clave, file_url: x.url, estado, motivo: null, el: new Date().toISOString() }, { onConflict: 'plataforma,clave' })   /* v1357: al marcar, se borra el motivo de rechazo */; if (error) throw error;
     x.estado = estado; cplRender(); cplBadge(); toast(estado === 'subido' ? '✓ Marcado como subido' : estado === 'incompleto' ? '⛔ Marcado: falta firma o datos' : 'Quitado de la lista', 'ok'); }
   catch (e) { toast('⚠️ No se pudo guardar: ' + (e.message || e), 'err'); }
 }

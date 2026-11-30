@@ -1,3 +1,9 @@
+## v1357 — 30/11/2026 · Documentos RECHAZADOS por las plataformas
+- Caso real: la ITV del 1968JFV se subió a Metacontratas el 05/11, Holcim la rechazó (se puso "válido hasta" el mismo día) y la app la seguía dando por subida → caducó el 29/11 sin aviso.
+- Nuevo estado `rechazado` en `cae_subidas` (+ columna `motivo`). Lo escribe la tarea de cada hora cuando ve un documento en Error / No válido / Rechazado.
+- Documentación › Plataformas: los rechazados salen en la lista de pendientes con la etiqueta roja ❌ RECHAZADO y el motivo; cuentan en el contador de la pestaña. En "Por documento" salen en rojo y con su propio total.
+- Al pulsar "✓ Ya subido" se borra el motivo. Si se sube a la app un documento nuevo, vuelve a salir como pendiente normal.
+
 ## v1356 — 28/11/2026 · Fotos del móvil que no subían
 - Las fotos se comprimían solo si pasaban de 4 MB, pero una foto de 4 MB ocupa ~5,3 MB al mandarla a la IA (su límite es 5 MB), y las del iPhone (HEIC) o formatos raros no se convertían. Por eso a los autónomos "de 5 fotos subía 1".
 - Ahora toda foto que no sea un JPG/PNG ligero se convierte en el propio móvil a JPG de 1,5 MB como máximo (2000 px, bien girada), que se lee igual de bien.
