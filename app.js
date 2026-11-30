@@ -49797,6 +49797,7 @@ async function tdCargar() {
 function _tdFechaHtml(x, t, tid) {
   const vencible = (_TD_TIPOS.find(z => z[0] === t) || [])[2];
   const ed = 'tdFechasEditar(\'' + tid + '\',\'' + t + '\')';
+  if (t === 'BONUS') return '<div><a href="javascript:void(0)" onclick="' + ed + '" style="font-size:11px;color:#111" title="Inicio del cómputo / consolidación">' + (x.fecha_doc ? 'desde ' + _ofFechaEs(String(x.fecha_doc).slice(0, 10)) : '+ inicio') + '<br>' + (x.vence ? 'consolida ' + _ofFechaEs(String(x.vence).slice(0, 10)) : '+ consolidación') + '</a></div>';   // v1363: el bonus enseña inicio y consolidación (no es una caducidad)
   if (x.vence) return _vdVenceHtml(String(x.vence).slice(0, 10), ed);
   if (vencible) return _vdVenceHtml(null, ed);
   return '<div><a href="javascript:void(0)" onclick="' + ed + '" style="font-size:11px;color:#475569" title="Poner fecha del documento o caducidad">' + (x.fecha_doc ? 'doc. ' + _ofFechaEs(String(x.fecha_doc).slice(0, 10)) : '+ fecha') + '</a></div>';

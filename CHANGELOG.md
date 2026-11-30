@@ -1,3 +1,7 @@
+## v1363 — 30/11/2026
+- Columna "BONUS PERMANENCIA": enseña **desde** (inicio del cómputo) y **consolida** (fecha de los 4 años) en vez de "vence". Pulsando se cambian las dos fechas.
+- Subidos los pactos de Marta Rivera (desde 01/07/2026, consolida 01/07/2030) y Amadou Diallo (desde 01/12/2025, consolida 01/12/2029).
+
 ## v1362 — 30/11/2026
 - **Empleados › Documentación: columna nueva "BONUS PERMANENCIA"** al final, para subir el pacto individual firmado de cada trabajador. Fecha del documento = inicio del cómputo; caducidad = fecha de consolidación (4 años). Es interno: no va a Metacontratas / e-coordina / Achilles ni sale en el ZIP de documentación del trabajador. "Cargar carpeta" reconoce los archivos con "bonus" o "permanencia" en el nombre.
 
