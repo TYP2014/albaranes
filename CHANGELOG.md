@@ -1,3 +1,6 @@
+## v1362 — 30/11/2026
+- **Empleados › Documentación: columna nueva "BONUS PERMANENCIA"** al final, para subir el pacto individual firmado de cada trabajador. Fecha del documento = inicio del cómputo; caducidad = fecha de consolidación (4 años). Es interno: no va a Metacontratas / e-coordina / Achilles ni sale en el ZIP de documentación del trabajador. "Cargar carpeta" reconoce los archivos con "bonus" o "permanencia" en el nombre.
+
 ## v1361 — 30/11/2026
 - **Lo verde no se desmarca nunca.** El cruce de Holcim ya no devuelve a pendiente ningún albarán que esté facturado (a mano, con candado 🔒 o desde la app). Si no sale en la liquidación, se queda en verde y aparece en el informe como "no abonado" para revisarlo. (Sustituye la regla v276 de "el cruce manda en los dos sentidos".)
 - **Seguro al marcar en verde a mano:** pulsar Facturado en un albarán suelto ahora pide confirmación. El marcado por lote y el candado ya la pedían.

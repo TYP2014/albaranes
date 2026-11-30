@@ -49742,10 +49742,12 @@ const _TD_TIPOS = [
   ['APTO', 'Apto médico', true], ['ALTA', 'Alta Seg. Social', false], ['FORM_INF', 'Formación e información PRL', false],
   ['CURSO_PRL', 'Curso PRL 2h (art. 19)', false], ['RECIBI', 'Recibí PRL', false], ['CURSO_ON', 'Curso on-line', false],
   ['EPIS', 'Entrega EPIs', false], ['AUTORIZ', 'Autorización conducción', false], ['GPS', 'Información GPS', false],
-  ['CONFID', 'Protección de datos', false], ['EXTRA1', 'Otro 1', false], ['EXTRA2', 'Otro 2', false] ];
+  ['CONFID', 'Protección de datos', false], ['EXTRA1', 'Otro 1', false], ['EXTRA2', 'Otro 2', false],
+  ['BONUS', 'Bonus permanencia', false] ];   // v1362: pacto individual de bonus por permanencia (interno: no va a plataformas ni al ZIP). Fecha doc = inicio del cómputo; caducidad = consolidación
 const _TD_B = '(?:^|[^a-z0-9])', _TD_E = '(?=[^a-z0-9]|$)';
 const _tdRe = (p) => new RegExp(p.replace(/<B>/g, _TD_B).replace(/<E>/g, _TD_E), 'i');
 const _TD_REGLAS = [
+  ['BONUS', _tdRe('bonus|permanencia')],   // v1362: antes que nada (el pacto lleva 'contrato' y nombres que podrían caer en otro hueco)
   ['EXTRA1', _tdRe('altura')],   // v1238: autorización / formación / diploma de TRABAJOS EN ALTURA (no es la autorización de conducción)
   ['EXTRA2', _tdRe('normas?( de)? seg|protocolo cisterna')],   // v1238: normas de seguridad de carga y descarga de cisternas
   ['APTO', _tdRe('certificado de aptitud|<B>aptitud<E>|reconocimiento m[eé]dico|<B>apto<E>')],
@@ -49835,7 +49837,7 @@ function tdDSel(k, on) { if (on) _td.dsel.add(k); else _td.dsel.delete(k); tdRen
 function _tdDocsDe(w) {   // documentos subidos de un trabajador, con la forma que usa la ventana de envío
   const L = [];
   _TD_TIPOS.forEach(([t]) => { const x = _td.docs.get(w.id + '|' + t); if (!x || !x.file_url) return;
-    L.push({ v: w, mat: w.nombre, tipo: t, etq: _tdNomCol(t), url: _td.firm.get(x.file_url) || x.file_url, ext: _vdExt(x.file_url, x.file_name), sel: true }); });
+    L.push({ v: w, mat: w.nombre, tipo: t, etq: _tdNomCol(t), url: _td.firm.get(x.file_url) || x.file_url, ext: _vdExt(x.file_url, x.file_name), sel: t !== 'BONUS' }); });   // v1362: el bonus no se envía marcado por defecto
   return L;
 }
 function tdEnviarAbrir(tid) {   // v1246: enviar por WhatsApp o correo los documentos de un trabajador (o los marcados)
@@ -50047,7 +50049,7 @@ async function tdFechasEditar(tid, t) {
 async function tdZip(tid) {
   const w = (vacTrabajadores || []).find(x => x.id === tid); if (!w) return;
   const zip = new JSZip(); let n = 0;
-  for (const [t] of _TD_TIPOS) { const x = _td.docs.get(tid + '|' + t); if (!x || !x.file_url) continue;
+  for (const [t] of _TD_TIPOS) { if (t === 'BONUS') continue; /* v1362: el bonus es interno, no sale en el ZIP de documentación */ const x = _td.docs.get(tid + '|' + t); if (!x || !x.file_url) continue;
     try { zip.file(_vdSinTildes(w.nombre + ' - ' + _tdNomCol(t)).replace(/[\\/:*?"<>|.]/g, ' ').replace(/\s+/g, ' ').trim() + '.' + _vdExt(x.file_url, x.file_name), await _vdBytes(_td.firm.get(x.file_url) || x.file_url)); n++; } catch (e) {} }
   if (!n) { toast('No se pudo bajar ningún documento', 'err'); return; }
   _vdDescargar(await zip.generateAsync({ type: 'uint8array' }), _vdSinTildes('DOCUMENTACION ' + w.nombre) + '.zip', 'application/zip');
