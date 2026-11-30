@@ -19918,6 +19918,8 @@ async function callClaudeLiquidacion(b64, key) {
     + '- facturas: ARRAY con una entrada por CADA fila de la tabla "Detalle de los créditos". Cada entrada: '
     + '{ "numero": el valor de la columna "N.º FACTURA" tal cual (ej "10000317"), '
     + '"importe": el de la columna "IMPORTE" en número con punto decimal (13.638,93 → 13638.93) }.\n'
+    + '  Las filas pueden seguir en la página 2: inclúyelas todas. Copia cada IMPORTE DÍGITO A DÍGITO (anti-ejemplos reales: 60,00 leído como 69; 452,24 como 453,24; 1.379,40 como 1.379,46 — eso NO puede pasar). '
+    + 'La suma de los IMPORTES de la tabla debe dar el IMPORTE NOMINAL: compruébalo y, si no da, vuelve a leer las cifras.\n'
     + '  NUNCA uses la columna "REFERENCIA" como número de factura. NUNCA uses la "FECHA PAGO" para nada '
     + '(esa es cuando el deudor paga a BBVA, no cuando cobramos nosotros).\n\n'
     + 'CUIDADO: los importes españoles usan punto de miles y coma decimal (13.638,93 = trece mil seiscientos treinta y ocho con noventa y tres). '
@@ -19925,7 +19927,7 @@ async function callClaudeLiquidacion(b64, key) {
   const res = await fetch(IA_PROXY_URL, {
     method: 'POST',
     headers: await _iaCabeceras(),  // v344: por el portero, sin clave en el navegador
-    body: JSON.stringify({ model: 'claude-haiku-4-5', max_tokens: 2000, messages: [{ role: 'user', content: [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 } }, { type: 'text', text: prompt }] }] })
+    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 3000, messages: [{ role: 'user', content: [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 } }, { type: 'text', text: prompt }] }] })   // v1359: Haiku 5.5 (la 4.5 leía mal cifras)
   });
   if (!res.ok) { let e = {}; try { e = await res.json(); } catch (_) {} throw new Error(e.error?.message || ('HTTP ' + res.status)); }
   const d = await res.json();
@@ -19972,10 +19974,11 @@ async function liqConfirmSubir(files) {
       if (est) est.textContent = '🔎 Casando ' + j.facturas.length + ' factura(s)…';
 
       const marcadas = [], yaCobradas = [], noCasan = [];
+      const dudosas = []; let sumaCorr = 0;   // v1359: nº exacto pero importe leído distinto → se decide con el NOMINAL
       for (const row of j.facturas) {
         const num = (row.numero == null ? '' : String(row.numero)).trim();
         const imp = Number(row.importe);
-        if (!num) { noCasan.push({ numero: '(sin número)', motivo: 'fila sin número de factura' }); continue; }
+        if (!num) { noCasan.push({ numero: '(sin número)', motivo: 'fila sin número de factura' }); if (Number.isFinite(imp)) sumaCorr += imp; continue; }
 
         // v466: CASADO TOLERANTE. Caso real Holcim 05/08/2026: el banco escribe
         // los números CON ceros por delante (00040886) y en la app están SIN
@@ -19995,14 +19998,14 @@ async function liqConfirmSubir(files) {
         if (empresa) q = q.eq('empresa', empresa);
         const r1 = await q;
         if (r1.error) throw r1.error;
-        hits = r1.data || [];
+        hits = r1.data || []; let exacto = hits.length === 1;   // v1359
 
         if (!hits.length && numSC && numSC !== num) {
           let q2 = sb.from('facturas_emitidas').select('id,numero,empresa,total,estado,observaciones').like('numero', '%' + numSC);
           if (empresa) q2 = q2.eq('empresa', empresa);
           const r2 = await q2;
           if (r2.error) throw r2.error;
-          hits = (r2.data || []).filter(x => String(x.numero || '').replace(/^0+/, '') === numSC);
+          hits = (r2.data || []).filter(x => String(x.numero || '').replace(/^0+/, '') === numSC); exacto = hits.length === 1;
         }
 
         if (!hits.length && empresa && Number.isFinite(imp) && imp > 0) {
@@ -20011,18 +20014,20 @@ async function liqConfirmSubir(files) {
           if (r3.error) throw r3.error;
           const cand = r3.data || [];
           if (cand.length === 1) { hits = cand; porImporte = true; console.log('[v466 confirming] ' + num + ' no está por número; casada por IMPORTE con la ' + cand[0].numero); }
-          else if (cand.length > 1) { noCasan.push({ numero: num, motivo: 'no está por número y hay ' + cand.length + ' facturas de ' + empresa + ' con ese importe — revísala a mano' }); continue; }
+          else if (cand.length > 1) { noCasan.push({ numero: num, motivo: 'no está por número y hay ' + cand.length + ' facturas de ' + empresa + ' con ese importe — revísala a mano' }); sumaCorr += imp; continue; }
         }
 
-        if (!hits.length) { noCasan.push({ numero: num, motivo: 'no está en Facturas Emitidas' + (empresa ? ' (' + empresa + ')' : '') }); continue; }
-        if (hits.length > 1) { noCasan.push({ numero: num, motivo: 'hay ' + hits.length + ' facturas con ese número, no sé cuál marcar' }); continue; }
+        if (!hits.length) { noCasan.push({ numero: num, motivo: 'no está en Facturas Emitidas' + (empresa ? ' (' + empresa + ')' : '') }); if (Number.isFinite(imp)) sumaCorr += imp; continue; }
+        if (hits.length > 1) { noCasan.push({ numero: num, motivo: 'hay ' + hits.length + ' facturas con ese número, no sé cuál marcar' }); if (Number.isFinite(imp)) sumaCorr += imp; continue; }
 
         const f = hits[0];
         // DOBLE COMPROBACIÓN por importe (tolerancia 2 céntimos)
         if (Number.isFinite(imp) && f.total != null && Math.abs(Number(f.total) - imp) > 0.02) {
+          if (exacto) { dudosas.push({ num, imp, f }); sumaCorr += Number(f.total); continue; }   // v1359
           noCasan.push({ numero: num, motivo: 'el importe no cuadra (liquidación ' + imp.toFixed(2) + ' € · factura ' + Number(f.total).toFixed(2) + ' €)' });
-          continue;
+          sumaCorr += imp; continue;
         }
+        sumaCorr += Number.isFinite(imp) ? imp : Number(f.total);
         if (f.estado === 'cobrada') { yaCobradas.push(String(f.numero)); continue; }
 
         // v302: rellena Observaciones con el detalle de la liquidación, sin pisar lo que ya hubiera
@@ -20035,6 +20040,22 @@ async function liqConfirmSubir(files) {
           .update({ estado: 'cobrada', fecha_cobro: fCobro, forma_cobro: 'Confirming BBVA', observaciones: obsNueva }).eq('id', f.id);
         if (uerr) throw uerr;
         marcadas.push(String(f.numero) + (String(f.numero) !== num ? ' (en el papel: ' + num + ')' : ''));
+      }
+
+      // v1359 (JC 30/11/2026): la IA leía mal UNA cifra del importe (60,00 → 69; 452,24 → 453,24…) y esas facturas se quedaban VENCIDAS.
+      // Si el nº casa EXACTO y, poniendo el total de la factura, la suma cuadra con el IMPORTE NOMINAL (±0,05 €), la IA leyó mal → cobrada.
+      if (dudosas.length) {
+        const nominal = Number(j.importe_nominal), cuadra = Number.isFinite(nominal) && nominal > 0 && Math.abs(sumaCorr - nominal) <= 0.05;
+        console.log('[v1359 confirming] dudosas ' + dudosas.length + ' · nominal ' + nominal + ' · suma corregida ' + sumaCorr.toFixed(2) + ' · cuadra=' + cuadra);
+        for (const d of dudosas) {
+          if (!cuadra) { noCasan.push({ numero: d.num, motivo: 'el importe no cuadra (liquidación ' + d.imp.toFixed(2) + ' € · factura ' + Number(d.f.total).toFixed(2) + ' €) y la suma tampoco cuadra con el nominal' }); continue; }
+          if (d.f.estado === 'cobrada') { yaCobradas.push(String(d.f.numero)); continue; }
+          let nota = 'Confirming BBVA · Liquidación ' + cesion + ' · cobrado ' + (fCobro ? fCobro.split('-').reverse().join('/') : '?') + ' · importe leído ' + d.imp.toFixed(2) + ' corregido a ' + Number(d.f.total).toFixed(2) + ' (cuadra con el nominal)';
+          const op = (d.f.observaciones || '').trim(), on = op.includes(nota) ? op : (op ? op + ' · ' + nota : nota);
+          const { error: ue } = await sb.from('facturas_emitidas').update({ estado: 'cobrada', fecha_cobro: fCobro, forma_cobro: 'Confirming BBVA', observaciones: on }).eq('id', d.f.id);
+          if (ue) throw ue;
+          marcadas.push(String(d.f.numero) + ' (importe corregido)');
+        }
       }
 
       // Registrar la liquidación (candado + histórico + coste financiero)
