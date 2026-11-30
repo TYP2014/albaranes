@@ -47730,6 +47730,8 @@ function _faSeries(emp, fechaIso) {
   if (_fa && _fa.empresa === emp && _fa.serie && !out.includes(_fa.serie)) out.unshift(_fa.serie);
   return out;
 }
+// v1358: serie de rectificativas de cada empresa (la de Quipu): TYP2014 R2026, Híspalis e Import C
+function _faSerieRect(emp) { const c = _faCfg[emp] || {}; return c.serie_rect || ('R' + new Date().getFullYear()); }
 function _faSerieDeFecha(emp, iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})/); if (!m) return ''; return emp === 'PORTES' ? m[1] : emp === 'HISPALIS' ? m[1] + m[2] : m[1] + '-' + m[2]; }
 let _FA_ESTRICTO = false;   // v1305: Veri*Factu estricto (emitidas bloqueadas). Se lee de app_ajustes; hoy NO (se pueden corregir)
 async function _faCargarCfg() {
@@ -47747,6 +47749,7 @@ async function _faSiguiente(emp, serie) {
   const mira = num => { const s = String(num || ''); if (!s.startsWith(pref)) return; const r = s.slice(pref.length); if (/^\d+$/.test(r)) max = Math.max(max, parseInt(r, 10)); };
   try { const { data } = await sb.from('facturas_emitidas').select('numero').eq('empresa', _FA_EMP_FE[emp] || emp).like('numero', pref + '%'); (data || []).forEach(x => mira(x.numero)); } catch (e) { console.warn('[v1149] siguiente (emitidas):', e); }
   try { let q = sb.from('facturas_app').select('id,n').eq('empresa', emp).eq('serie', serie); const { data } = await q; (data || []).forEach(x => { if (!_fa || x.id !== _fa.id) max = Math.max(max, Number(x.n) || 0); }); } catch (e) { console.warn('[v1149] siguiente (app):', e); }
+  const ult = ((_faCfg[emp] || {}).ultimos || {})[serie]; if (Number(ult) > 0) max = Math.max(max, Number(ult));   // v1358: último nº de Quipu (30/11/2026) para que el serial siga
   return max + 1;
 }
 // ---------- Tarjeta ----------
@@ -48091,7 +48094,8 @@ async function faRectificarOtra() {
     const emp = $('frxEmp').value, num = $('frxNum').value.trim(), fecha = $('frxFecha').value, cli = $('frxCli').value.trim(), mot = $('frxMot').value.trim();
     if (!num || !fecha || !cli || !mot) { $('frxMsg').textContent = 'Faltan datos: nº, fecha y cliente de la factura, y el motivo.'; return; }
     const c = _ofCliBuscar(cli); ov.remove();
-    const serie = 'R' + new Date().getFullYear();
+    if (!_faCfg || !Object.keys(_faCfg).length) { try { await _faCargarCfg(); } catch (e) {} }
+    const serie = _faSerieRect(emp);   // v1358
     await faNueva({ empresa: emp, serie, cliente: c ? c.nombre : cli.toUpperCase(), clienteDatos: c ? _ofCliDatos(c) : '', email: c ? (c.email_facturas || c.email || '') : '',
       lineas: [{ concepto: 'Rectificativa de la factura ' + num + ' - ', cantidad: 1, unidad: 'ud', precio: null, importe: null, iva: 21 }],
       rectifica: { id: null, numero: num, fecha, motivo: mot, tipo: 'diferencias', externa: true } });
@@ -48109,7 +48113,7 @@ async function faRectificar() {
   try { const { data } = await sb.from('facturas_app').select('id,numero,estado').eq('empresa', _fa.empresa).eq('estado', 'borrador').contains('datos', { rectifica: { id: _fa.id } }).limit(1);
     if (data && data.length) { toast('Ya hay una rectificativa en borrador de esta factura (' + (data[0].numero || '') + '): te la abro', 'ok'); document.getElementById('faOv')?.remove(); _fa = null; await faAbrir(data[0].id); return; } } catch (e) { console.warn('[v1294] buscar rectificativa:', e); }
   const el = await _faPreguntaRect(_faNumero()); if (!el) return;
-  const o = _fa, serie = 'R' + new Date().getFullYear(), num = _faNumero(o), dif = el.tipo === 'diferencias';
+  const o = _fa, serie = _faSerieRect(_fa.empresa), num = _faNumero(o), dif = el.tipo === 'diferencias';
   // v1296: "por diferencias" (como Quipu): solo la diferencia, en negativo si es un abono; la original sigue valiendo.
   //        "por sustitución": copia entera que sustituye a la original (con sus albaranes).
   const lineas = JSON.parse(JSON.stringify(o.lineas || [])).map(l => dif ? Object.assign(l, { concepto: 'Rectificativa de la factura ' + num + ' - ' + (l.concepto || ''), precio: l.precio != null ? -Math.abs(Number(l.precio)) : l.precio, importe: l.importe != null ? -Math.abs(Number(l.importe)) : l.importe }) : l);

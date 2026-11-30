@@ -1,3 +1,10 @@
+## v1358 — 30/11/2026 · Facturas: los seriales siguen los de Quipu
+- Números tomados de Quipu el 30/11/2026 (último usado), en `facturas_config.ultimos`; el siguiente nº = el mayor entre Quipu, F. Emitidas y la app, + 1:
+  - TYP2014: 2026-11 → 21 · R2026 (rectificativas) → 39 · I26 (inmovilizado) → 11. Diciembre empieza en 2026-12-1.
+  - Híspalis: 202611 → 8 · C (rectificativas) → 13 · 2026I (inmovilizado) → 7. Diciembre empieza en 202612-1.
+  - Portes 2014 Import: serie anual 2026 → 124 (sigue 2026-125, no va por meses) · C (rectificativas) → 8.
+- Las rectificativas ya no usan siempre "R+año": cada empresa usa su serie de Quipu (`facturas_config.serie_rect`: TYP2014 R2026, Híspalis C, Import C).
+
 ## v1357 — 30/11/2026 · Documentos RECHAZADOS por las plataformas
 - Caso real: la ITV del 1968JFV se subió a Metacontratas el 05/11, Holcim la rechazó (se puso "válido hasta" el mismo día) y la app la seguía dando por subida → caducó el 29/11 sin aviso.
 - Nuevo estado `rechazado` en `cae_subidas` (+ columna `motivo`). Lo escribe la tarea de cada hora cuando ve un documento en Error / No válido / Rechazado.
