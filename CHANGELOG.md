@@ -1,3 +1,6 @@
+## v1364 — 01/12/2026
+- **Certificado de pago de salario (Primas):** el cuadro **DEUDA PENDIENTE** ya no sale cuando el préstamo quedó saldado en meses anteriores (deuda 0 y nada descontado este mes). Sí sale el mes en que se termina de pagar ("Deuda saldada"). Caso: Marcelo Pozo, noviembre 2026.
+
 ## v1363 — 30/11/2026
 - Columna "BONUS PERMANENCIA": enseña **desde** (inicio del cómputo) y **consolida** (fecha de los 4 años) en vez de "vence". Pulsando se cambian las dos fechas.
 - Subidos los pactos de Marta Rivera (desde 01/07/2026, consolida 01/07/2030) y Amadou Diallo (desde 01/12/2025, consolida 01/12/2029).
