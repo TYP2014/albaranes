@@ -1,3 +1,6 @@
+## v1365 — 01/12/2026
+- Certificado de salario: el cuadro DEUDA PENDIENTE también sale el mes en que la deuda se salda **por condonación** (gratificación), no solo por descuento. Caso: Marcelo Pozo, octubre 2026.
+
 ## v1364 — 01/12/2026
 - **Certificado de pago de salario (Primas):** el cuadro **DEUDA PENDIENTE** ya no sale cuando el préstamo quedó saldado en meses anteriores (deuda 0 y nada descontado este mes). Sí sale el mes en que se termina de pagar ("Deuda saldada"). Caso: Marcelo Pozo, noviembre 2026.
 

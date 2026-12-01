@@ -31343,7 +31343,7 @@ function _pcCertHtml(t, c, deudaAntes) {
 function _pcCertDeuda(t, c, deudaAntes) {
   const d = _pcDeuda(t, c.v.descuento_deuda, deudaAntes);   // v668: formula unica · v669: descuento_deuda
   if (!d) return '';
-  if (!(Number(d.queda) > 0.005) && !(Number(d.esteMes) > 0.005)) return '';   // v1364 (JC): préstamo ya saldado en meses anteriores → el cuadro no sale (sí sale el mes en que se salda)
+  if (!(Number(d.queda) > 0.005) && !(Number(d.esteMes) > 0.005) && !(Number(d.condEste) > 0.005)) return '';   // v1365: también sale el mes en que se salda por condonación   // v1364 (JC): préstamo ya saldado en meses anteriores → el cuadro no sale (sí sale el mes en que se salda)
   const e2 = (x) => _pcEurCert(x);
   const p = primasMes.split('-');
   const mesAct = _PRIMAS_MESES_MIN[+p[1] - 1] + ' de ' + p[0], mesSig = _pcMesSiguienteTxt();
