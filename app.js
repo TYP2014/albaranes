@@ -25944,7 +25944,10 @@ function renderVac() {
         ${trabs.map(t => {
           const s = _vacSaldoTrabajador(t.id, vacAnioActivo);
           const pctVac = s.bolsa > 0 ? Math.min(100, (s.vac_disfrutadas / s.bolsa) * 100) : 0;
-          const colorVac = s.vac_restantes <= 5 ? 'var(--er)' : (s.vac_restantes <= 10 ? 'var(--wn)' : 'var(--ok)');
+          // v1366b (JC 01/12/2026): GASTADAS JUSTO (30 naturales = 21 laborables) → morado vistoso · PASADAS → rojo intenso · CERCA (≤5 rest.) → rojo suave
+          const _vr = Math.round((Number(s.vac_restantes) || 0) * 10) / 10;
+          const colorVac = s.bolsa > 0 && _vr < 0 ? '#b71c1c' : (s.bolsa > 0 && _vr === 0 ? '#7b1fa2' : (_vr <= 5 ? '#e57373' : (_vr <= 10 ? 'var(--wn)' : 'var(--ok)')));
+          const _vacEtq = s.bolsa > 0 && _vr < 0 ? ' <span style="background:#b71c1c;color:#fff;font-size:11px;padding:2px 7px;border-radius:3px">SE HA PASADO</span>' : (s.bolsa > 0 && _vr === 0 ? ' <span style="background:#7b1fa2;color:#fff;font-size:11px;padding:2px 7px;border-radius:3px">COMPLETAS</span>' : '');
           const archivadoBadge = t.archivado ? `<span style="background:#888;color:#000;font-size:11px;padding:3px 8px;border-radius:3px;margin-left:8px">ARCHIVADO</span>` : '';
           return `<tr style="border-bottom:1px solid var(--bd)">
             <td style="padding:11px 10px;color:var(--tx);font-size:15px;font-weight:700">${esc(t.nombre)}${archivadoBadge}</td>
@@ -25955,7 +25958,7 @@ function renderVac() {
                   <div style="width:${pctVac}%;height:100%;background:${colorVac};transition:width .3s"></div>
                 </div>
                 <span style="color:${colorVac};font-weight:bold;font-size:16px;white-space:nowrap">${s.vac_disfrutadas}/${s.bolsa}</span>
-                <span style="color:var(--tx);white-space:nowrap">(${s.vac_restantes} rest.)</span>
+                <span style="color:var(--tx);white-space:nowrap">(${s.vac_restantes} rest.)${_vacEtq}</span>
               </div>
               <div style="font-size:13px;color:var(--tx);margin-top:5px">Generado a hoy: <strong>${s.generado}</strong> de ${s.bolsa} · (año completo: ${VAC_DIAS_VACACIONES})</div>
               ${s.vac_faltas > 0 ? `<div style="font-size:13px;color:var(--er);margin-top:3px">De esos ${s.vac_disfrutadas}: <strong>${s.vac_solo_vacaciones}</strong> de vacaciones + <strong>${s.vac_faltas}</strong> de falta injustificada</div>` : ''}

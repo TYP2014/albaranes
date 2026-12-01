@@ -1,3 +1,6 @@
+## v1367 — 01/12/2026
+- **Vacaciones: colores de la barra.** Gastadas justo (30 naturales / 21 laborables) → **morado** con etiqueta COMPLETAS · Pasadas → **rojo intenso** con etiqueta SE HA PASADO · Cerca de gastarlas (≤5 restantes) → **rojo suave** · ≤10 → amarillo · resto → verde.
+
 ## v1366 — 01/12/2026
 - **Àrids Garcia leído como "Cantera de Garraf".** Su razón social es "ÀRIDS GARCIA PEDRERA GAR 1, S.L.U." y la IA tomaba "GAR" por Garraf. Filtro en código: si el proveedor es Àrids Garcia y el origen sale Garraf → "ÀRIDS GARCIA". Anti-ejemplo en el prompt. Corregidos en BD los 6 albaranes afectados (26–30/11: ALB2630412, 2630423, 2630455, 2630481, 2630609, 2630656).
 
