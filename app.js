@@ -30547,6 +30547,7 @@ function _pcEntrada(t, row) {
   const v = {};
   _PC_NUM.forEach(k => { v[k] = row ? _primasNum(row[k]) : 0; });
   if (!row) v.extras = _primasNum(_pcCfg(t).fijo);
+  if (!row) v.parking = _primasNum(_pcCfg(t).parking);   // v1376: parking fijo mensual de su ficha
   _PC_TXT.forEach(k => { v[k] = row ? (row[k] || '') : ''; });
   _PC_MAN.forEach(k => { v[k] = (row && row[k] != null) ? _primasNum(row[k]) : null; });
   // v792: si el PARTE tiene horas extra / sábados / domingos apuntados con fecha, mandan esos (no se escriben aquí)
@@ -30867,7 +30868,7 @@ function primasCfgAbrir(id) {
     '<div style="color:var(--mu);font-size:12px;margin-bottom:22px">Se guarda en su ficha y sale solo todos los meses. Deja vacío lo que vaya con la tarifa general (en gris). Los meses ya guardados NO cambian.</div>' +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px 44px;align-items:start"><div>' +
     '<div style="font-weight:800;margin-bottom:12px">Fijo y tarifas</div>' +
-    campo('fijo', 'Fijo mensual de extras €', 0) + campo('noche', 'Noche fuera €', PRIMAS_TARIFAS_DEF.noche) + campo('sabado', 'Sábado trabajado €', PRIMAS_TARIFAS_DEF.sabado) +
+    campo('fijo', 'Fijo mensual de extras €', 0) + campo('parking', 'Parking fijo mensual €', 0) + campo('noche', 'Noche fuera €', PRIMAS_TARIFAS_DEF.noche) + campo('sabado', 'Sábado trabajado €', PRIMAS_TARIFAS_DEF.sabado) +
     campo('domingo', 'Domingo trabajado €', PRIMAS_TARIFAS_DEF.domingo) + campo('tarde', 'Tarde/noche €', PRIMAS_TARIFAS_DEF.tarde) + campo('hora', 'Hora extra €', PRIMAS_TARIFAS_DEF.hora) +
     campo('dieta', 'Dieta por día €', PRIMAS_TARIFAS_DEF.dieta) +
     '<label style="' + _lb + '">El resto se le paga en' +
@@ -30921,7 +30922,7 @@ async function primasCfgGuardar(id) {
   const t = (vacTrabajadores || []).find(x => String(x.id) === String(id));
   if (!t) return;
   const cfg = {};
-  ['fijo', 'noche', 'sabado', 'domingo', 'tarde', 'hora', 'dieta'].forEach(k => {
+  ['fijo', 'parking', 'noche', 'sabado', 'domingo', 'tarde', 'hora', 'dieta'].forEach(k => {
     const el = document.getElementById('primasCfg_' + k); const x = el ? String(el.value || '').trim() : '';
     if (x !== '') cfg[k] = _primasNum(x);
   });
@@ -30951,6 +30952,7 @@ async function primasCfgGuardar(id) {
         const fila = _pcFilaDesdePantalla(t);
         // v1021: con la casilla marcada, el fijo nuevo PISA el del mes abierto (antes solo si estaba a 0 → "guardar no cambia nada")
         if (cfg.fijo !== undefined) fila.extras = cfg.fijo;
+        if (cfg.parking !== undefined) fila.parking = cfg.parking;   // v1376
         await _pcUpsert([fila]);
       }
     }

@@ -1,3 +1,7 @@
+## v1376 — 02/12/2026 — Primas: PARKING fijo mensual en la ficha del trabajador
+- Ficha de primas (⚙): nuevo campo **Parking fijo mensual €**. Sale solo en la casilla PARKING de cada mes nuevo (como el fijo de extras); los meses ya guardados no cambian salvo que marques "Aplicar también al mes abierto".
+- Puesto: Joaquín Cals 50 €, Jesús Hurtado 100 €.
+
 ## v1375 — 02/12/2026 — Ofertas: ENVIAR POR CORREO desde la app
 - Hasta ahora la oferta solo tenía "Paquete de envío" (ZIP para mandarlo a mano). No había forma de enviarla desde la app.
 - Nuevo botón verde **Enviar por correo** en la oferta: para, copia, asunto, texto, y casillas para adjuntar la oferta PDF, el Excel, los albaranes en PDF y los anexos. Sale por la misma vía que las facturas (Microsoft 365 / Gmail), desde el "Enviar desde" de la oferta, con el pie legal.
