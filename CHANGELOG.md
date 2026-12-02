@@ -1,3 +1,8 @@
+## v1374 — 02/12/2026 — Factura directa: "Una línea por albarán"
+- En la factura hecha desde albaranes (sin oferta), en borrador, nuevo botón **Una línea por albarán** junto a "+ Añadir concepto".
+- Parte cada línea de ruta con varios albaranes en una línea por albarán (nº, fecha y material), con la misma unidad, precio e IVA.
+- TN y viajes se rellenan solos; las horas se escriben en cada línea. Las demás líneas no se tocan.
+
 ## v1373 — 02/12/2026 — Ofertas: "Una línea por albarán"
 - En Conceptos de la oferta, nueva casilla **Una línea por albarán** (junto a "Separar por material").
 - Marcada: cada albarán va en su propia línea, con su nº y fecha en el texto. Pensado para horas de interior de fábrica y casos que el cliente quiere ver uno a uno.

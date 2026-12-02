@@ -47930,6 +47930,26 @@ async function faSet(campo, v) {
   else _fa[campo] = v;
   _faRender();
 }
+// v1374 (JC 02/12/2026): en la factura directa, partir las líneas de ruta en una línea por albarán.
+// Solo toca las líneas automáticas "Transporte de ORIGEN a DESTINO (...)" de rutas con más de un albarán; el resto se queda igual.
+function faPorAlbaran() {
+  if (!_fa || _fa.estado !== 'borrador') return;
+  const grupos = new Map();
+  (_fa.filas || []).forEach(x => { const k = _ofNrm(x.origen) + '|' + _ofNrm(x.destino); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(x); });
+  let partidas = 0; const nuevas = [];
+  _fa.lineas.forEach(l => {
+    const g = Array.from(grupos.values()).find(f => f.length > 1 && _ofNrm(l.concepto).startsWith(_ofNrm('Transporte de ' + f[0].origen + ' a ' + f[0].destino + ' (')));
+    if (!g) { nuevas.push(l); return; }
+    partidas++;
+    g.slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).forEach(x => {
+      const n = { concepto: 'Albarán ' + (x.albaran || '(sin nº)') + (x.fecha ? ' (' + _ofFechaEs(x.fecha) + ')' : '') + ' · Transporte ' + (x.producto ? x.producto + ' ' : '') + 'de ' + x.origen + ' a ' + x.destino,
+        cantidad: l.unidad === 'tn' ? _ofR3(x.tm) : l.unidad === 'viaje' ? 1 : null, unidad: l.unidad, precio: l.precio, importe: null, iva: l.iva };
+      if (n.cantidad != null) _ofLinRecalc(n); nuevas.push(n); });
+  });
+  if (!partidas) { toast('No hay líneas de ruta con varios albaranes que partir', 'err'); return; }
+  _fa.lineas = nuevas; _faRender();
+  toast('Hecho: cada albarán en su línea. Revisa cantidades (las horas, ponlas en cada una)', 'ok');
+}
 function faLin(i, campo, v) {
   const l = _fa.lineas[i]; if (!l) return;
   if (campo === 'concepto') { l.concepto = v; const c = _ofCatBuscar(v); if (c) { l.concepto = c.nombre; l.unidad = c.unidad || 'ud'; l.iva = c.iva == null ? 21 : Number(c.iva); if (c.precio != null) l.precio = Number(c.precio); if (l.cantidad == null || l.cantidad === '') l.cantidad = 1; _ofLinRecalc(l); } }
@@ -47993,6 +48013,7 @@ function _faRender() {
       '<td style="padding:5px 8px"><input value="' + (l.importe != null ? String(l.importe).replace('.', ',') : '') + '" title="Cantidad × precio; también se puede escribir directo" onchange="faLin(' + i + ',\'importe\',this.value)" style="' + inp + ';width:100%;text-align:right;font-weight:800"></td>' +
       '<td style="padding:5px 8px"><button class="btn bs" style="padding:6px 9px" title="Quitar" onclick="_fa.lineas.splice(' + i + ',1);_faRender()">✕</button></td></tr>'; });
   h += '</tbody></table></div><div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn bs" style="font-weight:800" onclick="_fa.lineas.push({concepto:\'\',cantidad:1,unidad:\'ud\',precio:null,importe:null,iva:21});_faRender()">+ Añadir concepto</button>' +
+    (!em && (_fa.filas || []).length > 1 ? '<button class="btn bs" style="font-weight:800" onclick="faPorAlbaran()" title="Parte las líneas de ruta en una línea por albarán (horas de interior de fábrica y casos que el cliente quiere ver uno a uno)">Una línea por albarán</button>' : '') +
     '<select onchange="if(this.value){_fa.lineas.push({concepto:\'\',cantidad:1,unidad:\'ud\',precio:null,importe:null,iva:21});faLin(_fa.lineas.length-1,\'concepto\',this.value);}" style="' + inp + '"><option value="">+ Añadir un concepto habitual…</option>' + catEmp.map(c => '<option value="' + _ofEA(c.nombre) + '">' + esc(c.nombre) + (c.precio != null ? ' — ' + String(c.precio).replace('.', ',') + ' €/' + (_OF_UNIDADES[c.unidad] || 'ud') : '') + '</option>').join('') + '</select>' +
     '<button class="btn bs" onclick="ofCatAbrir()">Conceptos habituales</button>' + (_fa.filas.length ? '<span style="font-size:13px;color:#111">· ' + _fa.filas.length + ' albaranes de la oferta (salen en el anexo del PDF)</span>' : '') + '</div>';
   // Totales
