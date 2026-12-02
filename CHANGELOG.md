@@ -1,3 +1,10 @@
+## v1375 — 02/12/2026 — Ofertas: ENVIAR POR CORREO desde la app
+- Hasta ahora la oferta solo tenía "Paquete de envío" (ZIP para mandarlo a mano). No había forma de enviarla desde la app.
+- Nuevo botón verde **Enviar por correo** en la oferta: para, copia, asunto, texto, y casillas para adjuntar la oferta PDF, el Excel, los albaranes en PDF y los anexos. Sale por la misma vía que las facturas (Microsoft 365 / Gmail), desde el "Enviar desde" de la oferta, con el pie legal.
+- Avisa si ya se envió antes. Al enviarse, si estaba "En estudio" pasa a **Enviada** y se recuerda el email del cliente.
+- Lista de ofertas: nueva columna **Enviada al cliente** (fecha) y botón verde **Enviar** en cada fila.
+- La oferta tiene que estar guardada y sin cambios para enviarla.
+
 ## v1374 — 02/12/2026 — Factura directa: "Una línea por albarán"
 - En la factura hecha desde albaranes (sin oferta), en borrador, nuevo botón **Una línea por albarán** junto a "+ Añadir concepto".
 - Parte cada línea de ruta con varios albaranes en una línea por albarán (nº, fecha y material), con la misma unidad, precio e IVA.

@@ -46478,10 +46478,11 @@ async function ofListar() {
   const fq = _ofNrm((document.getElementById('ofFiltroTxt') || {}).value || '');
   const L = _ofLista.filter(o => (!fe || o.estado === fe) && (!fq || _ofNrm((o.cliente || '') + ' ' + (o.numero || '') + ' ' + (o.pedido_sap || '') + ' ' + (o.factura || '') + ' ' + (o.titulo || '')).includes(fq)));
   const cuenta = {}; _ofLista.forEach(o => { cuenta[o.estado] = (cuenta[o.estado] || 0) + 1; });
+  await _ofCargarEnviadas();   // v1375
   let h = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + Object.keys(_OF_ESTADOS).map(k => '<span style="font-size:12px;padding:3px 9px;border-radius:12px;background:' + _OF_ESTADOS[k][2] + ';color:' + _OF_ESTADOS[k][1] + ';font-weight:700">' + _OF_ESTADOS[k][0] + ': ' + (cuenta[k] || 0) + '</span>').join('') + '</div>';
   if (!L.length) { out.innerHTML = h + '<div style="color:var(--mu);padding:10px">No hay ofertas' + (fe || fq ? ' con ese filtro' : '') + '. Se crean desde <b>Albaranes › Selección › Crear oferta</b>.</div>'; return; }
   h += '<div style="overflow-x:auto;border:1px solid var(--bd);border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:var(--s2);text-align:left">' +
-    ['Estado', 'Nº oferta', 'Fecha', 'Cliente', 'Albaranes', 'Total', 'Pedido SAP', 'Factura', ''].map((x, i) => '<th style="padding:7px 8px' + (i === 5 ? ';text-align:right' : '') + '">' + x + '</th>').join('') + '</tr></thead><tbody>';
+    ['Estado', 'Nº oferta', 'Fecha', 'Cliente', 'Albaranes', 'Total', 'Pedido SAP', 'Factura', 'Enviada al cliente', ''].map((x, i) => '<th style="padding:7px 8px' + (i === 5 ? ';text-align:right' : '') + '">' + x + '</th>').join('') + '</tr></thead><tbody>';
   L.forEach(o => {
     const E = _OF_ESTADOS[o.estado] || _OF_ESTADOS.estudio;
     h += '<tr style="border-top:1px solid var(--bd);cursor:pointer" onclick="ofAbrir(\'' + o.id + '\')">' +
@@ -46493,7 +46494,8 @@ async function ofListar() {
       '<td style="padding:7px 8px;text-align:right;font-weight:700;white-space:nowrap">' + _ofEur(o.total) + '</td>' +
       '<td style="padding:7px 8px">' + esc(o.pedido_sap || '') + '</td>' +
       '<td style="padding:7px 8px;white-space:nowrap;font-weight:700;color:' + (o.factura ? '#15803d' : '#888') + '">' + (o.factura ? esc(o.factura) : (o.estado === 'facturada' ? 'Facturada' : 'Sin facturar')) + '</td>' +
-      '<td style="padding:7px 8px"><button class="btn bs" style="font-size:11px;padding:3px 9px">Abrir</button></td></tr>';
+      '<td style="padding:7px 8px;white-space:nowrap;font-size:12px;font-weight:700;color:' + (_ofEnviadas[o.id] ? '#15803d' : '#888') + '">' + (_ofEnviadas[o.id] ? '✔ ' + esc(_ofEnviadas[o.id]) : 'No') + '</td>' +
+      '<td style="padding:7px 8px;white-space:nowrap"><button class="btn bs" style="font-size:11px;padding:3px 9px">Abrir</button> <button class="btn" style="font-size:11px;padding:3px 9px;background:#15803d;color:#fff;font-weight:800" onclick="event.stopPropagation();ofEnviarDesdeLista(\'' + o.id + '\')" title="Abre la oferta y la ventana de envío por correo">Enviar</button></td></tr>';
   });
   out.innerHTML = h + '</tbody></table></div>';
 }
@@ -46909,6 +46911,7 @@ function _ofRender() {
     '<button class="btn" onclick="ofExcel()" style="' + _OF_BTN + '">Excel</button>' +
     '<button class="btn" onclick="ofPdf()" style="' + _OF_BTN + '">Oferta PDF</button>' +
     '<button class="btn" id="ofBtnPaquete" onclick="ofPaquete()" style="' + _OF_BTN + '" title="ZIP con la oferta en PDF, el Excel, los albaranes en un solo PDF y el texto del correo">Paquete de envío</button>' +
+    '<button class="btn" onclick="ofEnviarAbrir()" style="' + _OF_BTN + ';background:#15803d;border-color:#15803d;color:#fff" title="Manda la oferta por correo al cliente desde la app, con su Excel y sus albaranes">Enviar por correo</button>' +
     '<button class="btn" onclick="ofGuardar()" style="' + _OF_BTN + ';background:#1b3254;color:#fff;min-width:190px">Guardar oferta</button></div></div>';
   h += '<div style="margin-top:8px;font-size:13px;color:#111;text-align:right;line-height:1.6"><b>Albaranes PDF</b>: solo los albaranes de ESTA oferta · <b>Excel</b>: el detalle de esta oferta · <b>Oferta PDF</b>: la oferta para el cliente · <b>Paquete de envío</b>: las tres cosas juntas en un ZIP, listo para adjuntar al correo</div>';
   h += _ofAnexosHtml();   // v1174
@@ -47503,6 +47506,97 @@ async function _ofAlbaranesJuntos(avisa) {
     if (!hecho) faltan++;
   }
   return { bytes: n ? await todo.save() : null, n, faltan };
+}
+// ============================================================================
+// v1375 (JC 02/12/2026): ENVIAR LA OFERTA POR CORREO DESDE LA APP (antes solo había "Paquete de envío" para mandarlo a mano).
+// Misma vía que las facturas: función enviar-correo (Microsoft 365 / Gmail según la empresa). Adjunta la oferta en PDF,
+// el Excel, los albaranes en un PDF y los anexos. Queda apuntado en correos_enviados (doc_tipo 'oferta') y, si estaba
+// "En estudio", la oferta pasa a "Enviada". En la lista de ofertas se ve cuándo se envió y hay botón "Enviar".
+// ============================================================================
+let _oe = null, _ofEnviadas = {};
+async function _ofCargarEnviadas() {
+  try { const { data, error } = await sb.from('correos_enviados').select('doc_id,created_at').eq('doc_tipo', 'oferta').eq('ok', true).order('created_at', { ascending: true }); if (error) throw error;
+    _ofEnviadas = {}; (data || []).forEach(x => { const d = new Date(x.created_at); _ofEnviadas[x.doc_id] = d.toLocaleDateString('es-ES') + ' ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); });
+  } catch (e) { console.warn('[v1375] ofertas enviadas:', e); }
+}
+async function ofEnviarDesdeLista(id) { await ofAbrir(id); if (_of && _of.id === id) await ofEnviarAbrir(); }
+async function ofEnviarAbrir() {
+  if (!_of) return;
+  if (!_of.id || _of.guardadaTotal == null) { toast('Primero pulsa GUARDAR OFERTA', 'err'); return; }
+  if (Math.abs(_of.guardadaTotal - _ofTotales().total) > 0.005) { toast('Has cambiado la oferta: pulsa Guardar oferta antes de enviarla', 'err'); return; }
+  const hayAlb = _of.filas.some(x => !x.fuera);
+  _oe = { para: _of.email || '', cc: (_faCfg[_of.empresa] || {}).copia_envio || '', asunto: _ofAsunto(), texto: String(_of.mensaje || '').replace(/\nJuan Carlos Reina\s*$/, '\nDepartamento de Administración'),
+    pdf: true, excel: hayAlb, alb: hayAlb, anx: (_of.anexos || []).length > 0, robot: null, previos: [], estado: 'Comprobando el correo de envío…', enviando: false, hecho: [] };
+  document.getElementById('oeOv')?.remove();
+  const ov = document.createElement('div'); ov.id = 'oeOv';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9100;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 8px';
+  ov.innerHTML = '<div id="oeBox" style="background:#fff;border-radius:12px;padding:18px 20px;width:calc(min(760px,94vw) / 1.2);zoom:1.2;box-shadow:0 10px 30px rgba(0,0,0,.3)"></div>';
+  document.body.appendChild(ov); _oeRender();
+  const [r, prev] = await Promise.all([_feLlamar({ empresa: _of.empresa, desde: _of.remitente || '', ping: true }),
+    sb.from('correos_enviados').select('created_at,para,ok,error').eq('doc_tipo', 'oferta').eq('doc_id', _of.id).order('created_at', { ascending: false }).limit(20).then(x => x.data || [], () => [])]);
+  if (!_oe) return;
+  _oe.robot = r; _oe.previos = prev; _oe.estado = ''; _oeRender();
+}
+function oeCerrar() { if (_oe && _oe.enviando) return; document.getElementById('oeOv')?.remove(); _oe = null; }
+function _oeRender() {
+  const box = document.getElementById('oeBox'); if (!box || !_oe || !_of) return;
+  const inp = 'padding:7px 9px;border:1px solid var(--bd);border-radius:6px;font-size:14px;width:100%;font-family:inherit', R = _oe.robot, listo = R && R.ok;
+  const nAlb = _of.filas.filter(x => !x.fuera).length, nAnx = (_of.anexos || []).length;
+  const fh = t => { const d = new Date(t); return d.toLocaleDateString('es-ES') + ' ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); };
+  const ok = _oe.previos.filter(x => x.ok);
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:18px;font-weight:800">Enviar oferta ' + esc(_of.numero || '') + '</div><button class="btn bs" onclick="oeCerrar()" style="padding:8px 14px;font-weight:800">Cerrar</button></div>';
+  if (_oe.estado) h += '<div style="margin-top:10px;font-size:13px;color:#444">' + esc(_oe.estado) + '</div>';
+  if (R && !R.ok) h += '<div style="margin-top:10px;background:rgba(198,40,40,.08);border:1px solid #c62828;border-radius:8px;padding:8px 12px;font-size:13px;color:#8b1a1a"><b>No se puede enviar desde la app:</b> ' + esc(R.error || '') + '<br>Mientras tanto, usa <b>Paquete de envío</b> y mándalo tú desde el correo.</div>';
+  if (listo) h += '<div style="margin-top:10px;font-size:13px">Sale desde <b>' + esc(R.remitente || R.cuenta || '') + '</b>' + (R.via ? ' <span style="color:#666">· ' + esc(R.via) + '</span>' : '') + '</div>';
+  if (ok.length) h += '<div style="margin-top:8px;background:#fff7e6;border:1px solid #f59e0b;border-radius:8px;padding:8px 12px;font-size:13px;color:#7a4b00"><b>Ya enviada</b> el ' + esc(fh(ok[0].created_at)) + ' a ' + esc(ok[0].para || '') + (ok.length > 1 ? ' (' + ok.length + ' veces)' : '') + '. Si envías, le llegará otra vez.</div>';
+  h += '<div style="margin-top:12px"><label style="font-size:12px;color:#111">Para (email del cliente; varios separados por coma)<br><input value="' + _ofEA(_oe.para) + '" oninput="_oe.para=this.value" style="' + inp + ';font-weight:700"></label></div>' +
+    '<div style="margin-top:8px"><label style="font-size:12px;color:#111">Con copia a (opcional)<br><input value="' + _ofEA(_oe.cc) + '" oninput="_oe.cc=this.value" style="' + inp + '"></label></div>' +
+    '<div style="margin-top:8px"><label style="font-size:12px;color:#111">Asunto<br><input value="' + _ofEA(_oe.asunto) + '" oninput="_oe.asunto=this.value" style="' + inp + ';font-weight:700"></label></div>' +
+    '<div style="margin-top:8px"><label style="font-size:12px;color:#111">Texto del correo<br><textarea rows="12" oninput="_oe.texto=this.value" style="' + inp + ';font-size:15px;line-height:1.45">' + esc(_oe.texto) + '</textarea></label>' +
+    '<div style="font-size:12px;color:#475569;margin-top:3px">Al final se añade solo el pie legal de ' + esc((_LIQ_CLIENTES[_of.empresa] || _LIQ_CLIENTES.TYP)[0][1]) + '.</div></div>';
+  const chk = (k, txt, dis) => '<label style="display:flex;gap:8px;align-items:center;font-size:14px;padding:4px 0' + (dis ? ';color:#999' : '') + '"><input type="checkbox"' + (_oe[k] && !dis ? ' checked' : '') + (dis ? ' disabled' : '') + ' onchange="_oe.' + k + '=this.checked" style="width:17px;height:17px"> <span>' + txt + '</span></label>';
+  h += '<div style="margin-top:12px;border:1px solid var(--bd);border-radius:8px;padding:8px 12px"><div style="font-weight:800;font-size:13px;margin-bottom:2px">Qué le adjunto</div>' +
+    chk('pdf', 'Oferta en PDF') + chk('excel', 'Excel con el detalle de albaranes', !nAlb) + chk('alb', 'Albaranes en PDF (' + nAlb + ')', !nAlb) + chk('anx', 'Documentos anexos (' + nAnx + ')', !nAnx) + '</div>';
+  if (_oe.hecho.length) h += '<div style="margin-top:10px;font-size:13px">' + _oe.hecho.map(x => '<div style="padding:3px 0;font-weight:700;color:' + (x.ok ? '#15803d' : '#c62828') + '">' + esc(x.txt) + '</div>').join('') + '</div>';
+  h += '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px"><button class="btn bs" onclick="oeCerrar()" style="padding:10px 18px;font-weight:800"' + (_oe.enviando ? ' disabled' : '') + '>' + (_oe.hecho.length ? 'Cerrar' : 'Cancelar') + '</button>' +
+    '<button class="btn" onclick="ofEnviar()" style="padding:10px 22px;font-weight:800;background:' + (listo && !_oe.enviando ? '#15803d' : '#9aa5b5') + ';color:#fff"' + (listo && !_oe.enviando ? '' : ' disabled') + '>' + (_oe.enviando ? 'Enviando…' : 'Enviar') + '</button></div>';
+  box.innerHTML = h;
+}
+async function ofEnviar() {
+  if (!_oe || !_of || _oe.enviando) return;
+  const para = String(_oe.para || '').trim();
+  if (!para) { toast('Falta el email del cliente', 'err'); return; }
+  if (!String(_oe.asunto || '').trim()) { toast('Falta el asunto', 'err'); return; }
+  if (!_oe.pdf && !_oe.excel && !_oe.alb && !_oe.anx) { toast('No has marcado nada para adjuntar', 'err'); return; }
+  _oe.enviando = true; _oe.hecho = []; const paso = t => { if (_oe) { _oe.estado = t; _oeRender(); } };
+  try {
+    const base = _ofNombreBase(), adj = [];
+    paso('Preparando la oferta…');
+    if (_oe.pdf) adj.push({ nombre: base + '.pdf', tipo: 'application/pdf', base64: _feB64(await _ofPdfBytes()) });
+    if (_oe.excel) adj.push({ nombre: base + '.xlsx', tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', base64: _feB64(XLSX.write(_ofExcelWb(), { type: 'array', bookType: 'xlsx' })) });
+    if (_oe.alb) {
+      const A = await _ofAlbaranesJuntos((i, t) => paso('Juntando albaranes ' + i + '/' + t));
+      if (A.bytes) adj.push({ nombre: 'ALBARANES ' + base + '.pdf', tipo: 'application/pdf', base64: _feB64(A.bytes) });
+      if (A.faltan && !confirm('⚠️ ' + A.faltan + ' albarán(es) no tienen archivo o no se pudieron cargar, así que NO irán en el PDF de albaranes.\n\nAceptar = enviar igual · Cancelar = no enviar')) { _oe.enviando = false; paso(''); return; }
+    }
+    if (_oe.anx) for (const a of (_of.anexos || [])) {
+      paso('Anexo ' + a.nombre);
+      const { data, error } = await sb.storage.from('documentos').download(a.path); if (error) throw new Error('No se pudo bajar el anexo ' + a.nombre + ': ' + error.message);
+      adj.push({ nombre: String(a.nombre).replace(/[\\/:*?"<>|]/g, '-'), tipo: data.type || 'application/octet-stream', base64: _feB64(new Uint8Array(await data.arrayBuffer())) });
+    }
+    paso('Enviando…');
+    const r = await _feLlamar({ empresa: _of.empresa, desde: _of.remitente || '', destino: 'cliente', para, cc: _oe.cc || '', asunto: _oe.asunto.trim(), texto: String(_oe.texto || '').replace(/\s+$/, '') + '\n\n' + _fePieLegal(_of.empresa, _of.remitente), adjuntos: adj, doc_tipo: 'oferta', doc_id: _of.id });
+    _oe.hecho.push(r.ok ? { ok: true, txt: 'Oferta enviada a ' + (r.para || para) + (_oe.cc ? ' (copia a ' + _oe.cc + ')' : '') + ' con ' + adj.length + ' adjunto(s)' } : { ok: false, txt: 'NO se envió: ' + (r.error || 'error') });
+    if (r.ok) {
+      const paraN = para.split(/[,;\s]+/).filter(Boolean).join(', ');
+      let cambia = false; if (_of.email !== paraN) { _of.email = paraN; cambia = true; } if (_of.estado === 'estudio') { _of.estado = 'enviada'; cambia = true; }
+      if (cambia) { try { await ofGuardar(true); } catch (e) { console.warn('[v1375] guardar tras enviar:', e); } }
+      _ofEnviadas[_of.id] = new Date().toLocaleDateString('es-ES');
+      try { const { data } = await sb.from('correos_enviados').select('created_at,para,ok,error').eq('doc_tipo', 'oferta').eq('doc_id', _of.id).order('created_at', { ascending: false }).limit(20); if (_oe) _oe.previos = data || []; } catch (e) {}
+    }
+    toast(r.ok ? 'Oferta ' + (_of.numero || '') + ' enviada' : '⚠️ No se envió: mira el detalle en la ventana', r.ok ? 'ok' : 'err');
+  } catch (e) { console.error('[v1375] enviar oferta:', e); _oe && _oe.hecho.push({ ok: false, txt: 'NO se envió: ' + (e.message || e) }); toast('⚠️ No se pudo enviar: ' + (e.message || e), 'err'); }
+  finally { if (_oe) { _oe.enviando = false; _oe.estado = ''; _oeRender(); } }
 }
 async function ofPaquete() {
   if (!_of) return;
