@@ -1,3 +1,6 @@
+## v1370 — 02/12/2026
+- **"Sant Quirze" = "Obra Coca Cola"** (confirmado por el socio de JC). Las variantes de Sant Quirze (en OBSERVACIONES de Canro) se guardan como "Obra Coca Cola". "Lliçà de Vall" sigue siendo otra obra distinta. Se quita el destino canónico "Sant Quirze" de la v1369.
+
 ## v1369 — 02/12/2026
 - Destinos canónicos nuevos para los Canro/Ribera escritos en OBSERVACIONES: **Sant Quirze** y **Lliçà de Vall** (con sus variantes en minúsculas, sin acento o "quirse"). Así no salen como "sant quirze" en minúsculas ni como destinos duplicados.
 
