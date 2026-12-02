@@ -1,3 +1,6 @@
+## v1368 — 02/12/2026
+- **Canteras Canro: el destino escrito en "OBSERVACIONES".** Cuando la casilla DESTINO viene vacía, el destino real lo ponen en la línea "OBSERVACIONES:" de la cabecera (ej. "sant quirze", "parets"). Antes la app ponía siempre "Obra Coca Cola" (cliente Ribera). Ahora: la IA devuelve ese texto en observaciones y el código lo pasa al destino ("Sant Quirze", "Parets"). Solo si no hay nada en observaciones sigue la regla de antes (Coca Cola / UTE Mota). Albaranes ya guardados: NO se tocan (los corrige JC). Caso: albarán 1024457 del 23/11/2026, 3628NMW.
+
 ## v1367 — 01/12/2026
 - **Vacaciones: colores de la barra.** Gastadas justo (30 naturales / 21 laborables) → **morado** con etiqueta COMPLETAS · Pasadas → **rojo intenso** con etiqueta SE HA PASADO · Cerca de gastarlas (≤5 restantes) → **rojo suave** · ≤10 → amarillo · resto → verde.
 
