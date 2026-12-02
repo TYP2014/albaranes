@@ -1,3 +1,8 @@
+## v1378 — 02/12/2026 — Primas: fecha del ADELANTO de nómina
+- En Detalle del trabajador, nueva casilla "Adelanto de nómina · ¿cuándo y cómo se le dio?" (ej. 02/12/2026 en efectivo). Se guarda en el mes abierto.
+- Al pasar el ratón por la casilla ADELANTO de la fila se ve esa fecha.
+- Apuntado: Edward Mera, adelanto de noviembre (300 €) entregado el 02/12/2026.
+
 ## v1377 — 02/12/2026 — Gasoil: las facturas de PORTES 2014 IMPORT ya no caen en TYP2014
 - El lector sí detectaba la empresa por el CIF (B02657435 → PORTES), pero la lista de empresas válidas no incluía PORTES, así que se quedaba la subpestaña activa (TYP2014). Añadido PORTES.
 - Corregidas en la base de datos las facturas de Soledad I0000033124 (2 líneas, 591,02 €) e I0000031537, de 1479JDM: TYP2014 → PORTES.

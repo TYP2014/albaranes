@@ -30700,7 +30700,10 @@ function renderPrimasCuadrante() {
   trabs.forEach(t => {
     const row = primasCuadRows[t.id], v = _pcEntrada(t, row), id = t.id;
     const numIn = (k) => { const dp = _pcDeParte(id, k);   // v792: viene del parte → solo lectura, con las fechas
-      return '<td style="padding:2px 3px"><input class="fi" type="number" step="any" id="pc_' + k + '_' + id + '" style="' + inS + (dp ? ';color:#1f3a5f;background:rgba(31,58,95,.07)' : '') + '"' + (dp ? ' readonly title="Viene del parte diario: ' + _primasAttr(dp) + '. Se cambia en el Parte."' : '') + ' value="' + (v[k] ? _primasAttr(v[k]) : '') + '" onchange="primasCuadSave(\'' + id + '\')"></td>'; };
+      return '<td style="padding:2px 3px"><input class="fi" type="number" step="any" id="pc_' + k + '_' + id + '" style="' + inS + (dp ? ';color:#1f3a5f;background:rgba(31,58,95,.07)' : '') + '"' + (dp ? ' readonly title="Viene del parte diario: ' + _primasAttr(dp) + '. Se cambia en el Parte."' : '') +
+        // v1378: el adelanto enseña cuándo se le dio (se apunta en Detalle)
+        (k === 'adelanto' ? (((primasCuadRows[id] || {}).pluses_notas || {}).adelanto ? ' title="Adelanto dado: ' + _primasAttr(primasCuadRows[id].pluses_notas.adelanto) + '"' : ' title="La fecha del adelanto se apunta en Detalle"') : '') +
+        ' value="' + (v[k] ? _primasAttr(v[k]) : '') + '" onchange="primasCuadSave(\'' + id + '\')"></td>'; };
     const txtIn = (k) => '<td style="padding:2px 3px"><input class="fi" id="pc_' + k + '_' + id + '" style="' + inS + ';text-align:left;width:120px" value="' + _primasAttr(v[k]) + '" onchange="primasCuadSave(\'' + id + '\')"></td>';
     const manIn = (k) => '<td style="padding:2px 3px"><input class="fi" type="number" step="any" id="pc_' + k + '_' + id + '" style="' + inS + ';width:76px;font-weight:800" value="' + (v[k] != null ? _primasAttr(v[k]) : '') + '" onchange="primasCuadSave(\'' + id + '\')"></td>';
     const calc = (n, fuerte) => '<td id="pcc_' + n + '_' + id + '" style="padding:7px 7px;text-align:right;white-space:nowrap;color:#111;font-weight:600' + (fuerte ? ';font-weight:800' : '') + '"></td>';
@@ -30997,6 +31000,9 @@ function primasDetAbrir(id) {
     num('festivos', 'Festivos €') + num('parking', 'Parking €') +
     par('otro_concepto', 'otro', 'Otro concepto (SUMA)', 'ej. camarote, recambios…') +
     par('descuento_concepto', 'descuento', 'Descuento (RESTA · importe en positivo)', 'ej. material, multa…') +
+    // v1378: fecha en que se le dio el ADELANTO de nómina (el importe sigue en la casilla ADELANTO de la fila)
+    '<div style="margin-bottom:14px"><div style="margin-bottom:6px">Adelanto de nómina' + (Number(fila.adelanto) ? ' <b>' + _primasEur(fila.adelanto) + '</b>' : '') + ' · ¿cuándo y cómo se le dio?</div>' +
+    '<input class="fi" id="primasDetN_adelanto" placeholder="ej. 02/12/2026 en efectivo" value="' + _primasAttr(_notas.adelanto || '') + '" style="width:100%;' + _in + '"></div>' +
     '</div></div>' +
     '<div style="display:flex;gap:14px;justify-content:flex-end;margin-top:20px"><button class="btn bs" style="font-size:13px;padding:10px 20px" onclick="document.getElementById(\'primasDetOv\').remove()">Cancelar</button>' +
     '<button class="btn bp" style="font-size:13px;padding:10px 24px" onclick="primasDetGuardar(\'' + id + '\')">💾 Guardar</button></div></div>';
@@ -31016,7 +31022,7 @@ async function primasDetGuardar(id) {
   });
   // v1025: fechas / observaciones de cada plus (solo las casillas que estan en pantalla)
   const _nn = Object.assign({}, fila.pluses_notas || {});
-  ['noches', 'sabados', 'domingos', 'tardes', 'horas'].forEach(k => {
+  ['noches', 'sabados', 'domingos', 'tardes', 'horas', 'adelanto'].forEach(k => {   // v1378: + fecha del adelanto
     const el = document.getElementById('primasDetN_' + k); if (el) { const v = String(el.value || '').trim(); if (v) _nn[k] = v; else delete _nn[k]; }
   });
   fila.pluses_notas = Object.keys(_nn).length ? _nn : null;
