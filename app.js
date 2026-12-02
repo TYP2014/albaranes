@@ -46663,7 +46663,7 @@ async function ofAbrir(id) {
     _of = { id: data.id, numero: data.numero || '', fecha: data.fecha || _ofIso(new Date()), empresa: data.empresa || 'TYP', cliente: data.cliente || '', email: data.email || '',
       estado: data.estado || 'estudio', pedido_sap: data.pedido_sap || '', observaciones: data.observaciones || '',
       filas: Array.isArray(D.filas) ? D.filas : [], conceptos: D.conceptos || {}, lineas: Array.isArray(D.lineas) ? D.lineas : [], titulo: D.titulo || '', mensaje: D.mensaje || '', factura: D.factura || '', remitente: D.remitente || '', clienteDatos: D.clienteDatos || '', validez: D.validez || '',
-      agruparMaterial: D.agruparMaterial !== false, guardadaTotal: Number(data.total) || 0, updated_at: data.updated_at, historial: Array.isArray(D.historial) ? D.historial : [], anexos: Array.isArray(D.anexos) ? D.anexos : [] };
+      agruparMaterial: D.agruparMaterial !== false, porAlbaran: !!D.porAlbaran, guardadaTotal: Number(data.total) || 0, updated_at: data.updated_at, historial: Array.isArray(D.historial) ? D.historial : [], anexos: Array.isArray(D.anexos) ? D.anexos : [] };
     try { _of._foto = _ofFoto(); } catch (e) { console.warn('[v1167] foto:', e); }   // v1167: cómo estaba al abrirla, para apuntar luego qué se cambia
     _ofAbrirVentana();
   } catch (e) { console.error('[v1133] abrir oferta:', e); toast('No se pudo abrir la oferta: ' + (e.message || e), 'err'); }
@@ -46720,21 +46720,26 @@ function _ofHistHtml() {
 }
 
 // ---------- Conceptos y tramos ----------
-function _ofClave(x) { return _ofNrm(x.origen) + '|' + _ofNrm(x.destino) + (_of.agruparMaterial ? '|' + _ofNrm(x.producto) : ''); }
+function _ofClaveRuta(x) { return _ofNrm(x.origen) + '|' + _ofNrm(x.destino) + (_of.agruparMaterial ? '|' + _ofNrm(x.producto) : ''); }
+// v1373 (JC 02/12/2026): "Una línea por albarán" — casos especiales (horas de interior de fábrica) que el cliente quiere ver albarán a albarán
+function _ofClave(x) { return _of.porAlbaran ? 'ALB|' + x.id : _ofClaveRuta(x); }
 function _ofConceptos() {
   const map = new Map();
   _of.filas.filter(x => !x.fuera).forEach(x => {
     const k = _ofClave(x);
-    if (!map.has(k)) map.set(k, { k, origen: x.origen, destino: x.destino, producto: _of.agruparMaterial ? x.producto : '', filas: [] });
+    if (!map.has(k)) map.set(k, { k, origen: x.origen, destino: x.destino, producto: (_of.agruparMaterial || _of.porAlbaran) ? x.producto : '', albaran: _of.porAlbaran ? x.albaran : '', fechaAlb: _of.porAlbaran ? x.fecha : '', filas: [] });
     map.get(k).filas.push(x);
   });
   const L = Array.from(map.values());
   L.forEach(c => {
     c.filas.sort((a, b) => a.fecha.localeCompare(b.fecha));
-    if (!_of.conceptos[c.k]) _of.conceptos[c.k] = { texto: '', unidad: 'tn', tramos: [{ desde: '', precio: null }] };
+    if (!_of.conceptos[c.k]) {   // v1373: en modo por albarán hereda unidad, IVA y precio de la línea de su ruta (las horas NO, cada albarán las suyas)
+      const base = _of.porAlbaran ? _of.conceptos[_ofClaveRuta(c.filas[0])] : null;
+      _of.conceptos[c.k] = base ? { texto: '', unidad: base.unidad || 'tn', iva: base.iva, item: base.item, tramos: [{ desde: '', precio: (base.tramos && base.tramos[0]) ? base.tramos[0].precio : null }] } : { texto: '', unidad: 'tn', tramos: [{ desde: '', precio: null }] };
+    }
     const cfg = c.cfg = _of.conceptos[c.k];
     if (!Array.isArray(cfg.tramos) || !cfg.tramos.length) cfg.tramos = [{ desde: '', precio: null }];
-    c.texto = cfg.texto || ('Transporte ' + (c.producto ? c.producto + ' ' : '') + 'de ' + c.origen + ' a ' + c.destino);
+    c.texto = cfg.texto || ((c.albaran ? 'Albarán ' + c.albaran + (c.fechaAlb ? ' (' + _ofFechaEs(c.fechaAlb) + ')' : '') + ' · ' : '') + 'Transporte ' + (c.producto ? c.producto + ' ' : '') + 'de ' + c.origen + ' a ' + c.destino);
     // Reparto en tramos: cada tramo va desde su fecha hasta el día antes del siguiente (el primero, desde el principio)
     const T = cfg.tramos.map((t, i) => ({ i, desde: i === 0 ? '' : (t.desde || ''), precio: t.precio })).sort((a, b) => (a.i === 0 ? -1 : b.i === 0 ? 1 : a.desde.localeCompare(b.desde)));
     c.tramos = T.map((t, j) => {
@@ -46832,7 +46837,8 @@ function _ofRender() {
     '<label style="font-size:12px;color:#111;flex:2;min-width:320px">Mensaje para el cliente (el texto del correo) · <span style="color:var(--tx)">Asunto: ' + esc(_ofAsunto()) + '</span><br><textarea rows="7" onchange="_of.mensaje=this.value" style="' + inp + ';width:100%;font-family:inherit;font-size:13px">' + esc(_of.mensaje || '') + '</textarea></label></div>';
   // Conceptos
   h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:8px"><div style="font-weight:800;font-size:15px">Conceptos <span style="font-weight:400;font-size:12px;color:var(--mu)">(' + _of.filas.filter(x => !x.fuera).length + ' albaranes · ' + _ofTn(_of.filas.filter(x => !x.fuera).reduce((a, x) => a + x.tm, 0)) + ' TN)</span></div>' +
-    '<label style="font-size:13px"><input type="checkbox"' + (_of.agruparMaterial ? ' checked' : '') + ' onchange="_of.agruparMaterial=this.checked;_ofRender()" title="Márcalo cuando el pedido va por ITEMS (un item por material). Sin marcar, cada ruta va en una sola línea"> Separar por material (items del pedido)</label></div>';
+    '<label style="font-size:13px"><input type="checkbox"' + (_of.agruparMaterial ? ' checked' : '') + ' onchange="_of.agruparMaterial=this.checked;_ofRender()" title="Márcalo cuando el pedido va por ITEMS (un item por material). Sin marcar, cada ruta va en una sola línea"> Separar por material (items del pedido)</label>' +
+    '<label style="font-size:13px;margin-left:14px"><input type="checkbox"' + (_of.porAlbaran ? ' checked' : '') + ' onchange="_of.porAlbaran=this.checked;_ofRender()" title="Cada albarán en su propia línea (horas de interior de fábrica y casos especiales que el cliente quiere ver uno a uno)"> Una línea por albarán</label></div>';
   const sinPrecio = L.filter(c => c.tramos.some(t => (t.cant || c.cfg.unidad === 'hora') && t.viajes && (!Number(t.precio) || !t.cant)));
   if (sinPrecio.length) h += '<div style="background:rgba(198,40,40,.08);border:1px solid #c62828;border-radius:8px;padding:6px 12px;margin-top:8px;font-size:13px;color:#8b1a1a">⚠️ ' + sinPrecio.length + ' concepto(s) SIN PRECIO o sin horas (van a 0 €)</div>';
   h += '<div style="overflow-x:auto;margin-top:8px;border:1px solid var(--bd);border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed"><colgroup><col><col style="width:92px"><col style="width:62px"><col style="width:100px"><col style="width:112px"><col style="width:84px"><col style="width:120px"></colgroup><thead><tr style="background:var(--s2);text-align:left">' +
@@ -46949,7 +46955,7 @@ async function ofGuardar(silencioso) {
     if (cambios.length) _of.historial = histAntes.concat([{ t: new Date().toISOString(), q: _ofQuien(), c: cambios }]).slice(-300);
   } catch (e) { console.warn('[v1167] historial:', e); }
   const reg = { numero: _of.numero || null, fecha: _of.fecha || null, empresa: _of.empresa, cliente: _of.cliente, email: _of.email || null, estado: _of.estado, pedido_sap: _of.pedido_sap || null,
-    albaranes: vivas.map(x => x.id), datos: { historial: _of.historial || [], anexos: _of.anexos || [], filas, conceptos, lineas: _of.lineas, agruparMaterial: _of.agruparMaterial, clienteDatos: _of.clienteDatos || '', validez: _of.validez || '', titulo: _of.titulo || '', mensaje: _of.mensaje || '', factura: _of.factura || '', remitente: _of.remitente || '' }, base: T.base, iva: T.iva, total: T.total,
+    albaranes: vivas.map(x => x.id), datos: { historial: _of.historial || [], anexos: _of.anexos || [], filas, conceptos, lineas: _of.lineas, agruparMaterial: _of.agruparMaterial, porAlbaran: !!_of.porAlbaran, clienteDatos: _of.clienteDatos || '', validez: _of.validez || '', titulo: _of.titulo || '', mensaje: _of.mensaje || '', factura: _of.factura || '', remitente: _of.remitente || '' }, base: T.base, iva: T.iva, total: T.total,
     observaciones: _of.observaciones || null, updated_at: new Date().toISOString() };
   try {
     let antes = [];

@@ -1,3 +1,9 @@
+## v1373 — 02/12/2026 — Ofertas: "Una línea por albarán"
+- En Conceptos de la oferta, nueva casilla **Una línea por albarán** (junto a "Separar por material").
+- Marcada: cada albarán va en su propia línea, con su nº y fecha en el texto. Pensado para horas de interior de fábrica y casos que el cliente quiere ver uno a uno.
+- Cada línea hereda la unidad, el IVA y el precio de su ruta; las horas se ponen en cada albarán.
+- Se guarda con la oferta, y la factura que sale de esa oferta lleva las mismas líneas.
+
 ## v1372 — 02/12/2026
 - Canro: si la IA ya pone "sant quirze" directamente en el destino (sacado de OBSERVACIONES), también se guarda como "Obra Coca Cola". Sigue siendo solo para Canteras Canro.
 
