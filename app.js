@@ -31347,7 +31347,7 @@ function _pcCertHtml(t, c, deudaAntes) {
   if (c.dietas) pago.push(['Dietas (transferidas con la nómina)', n(v.dias_lab) + ' días', c.dietas]);
   if (c.efectivo) pago.push(['Efectivo', '—', c.efectivo]);
   // v669: son DOS cosas distintas y salen en DOS lineas
-  if (v.adelanto) pago.push(['Adelanto de nómina entregado durante el mes', 'ya cobrado por el trabajador', v.adelanto]);
+  if (v.adelanto) pago.push(['Adelanto de nómina entregado' + (_pnC.adelanto ? ' el ' + String(_pnC.adelanto) : ' durante el mes'), 'ya cobrado por el trabajador', v.adelanto]);   // v1379: con su fecha (se apunta en Detalle)
   if (v.descuento_deuda) pago.push(['Descuento aplicado a deuda pendiente (no es efectivo)', 'ver cuadro de deuda ↓', v.descuento_deuda]);
   if (c.tarjeta) pago.push(['Recarga tarjeta ChequeMotiva', '—', c.tarjeta]);
   const td = 'style="padding:6px 8px;border:1px solid #999"', tdr = 'style="padding:6px 8px;border:1px solid #999;text-align:right;white-space:nowrap"';

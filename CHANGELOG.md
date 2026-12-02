@@ -1,3 +1,6 @@
+## v1379 — 02/12/2026 — Certificado de primas: fecha del adelanto
+- En el certificado del trabajador, la línea del adelanto sale con la fecha apuntada en Detalle: "Adelanto de nómina entregado el 02/12/2026 …". Sin fecha apuntada sigue como antes ("durante el mes").
+
 ## v1378 — 02/12/2026 — Primas: fecha del ADELANTO de nómina
 - En Detalle del trabajador, nueva casilla "Adelanto de nómina · ¿cuándo y cómo se le dio?" (ej. 02/12/2026 en efectivo). Se guarda en el mes abierto.
 - Al pasar el ratón por la casilla ADELANTO de la fila se ve esa fecha.
