@@ -5324,6 +5324,9 @@ async function _processOne(it, type, key, timeoutMs) {
           if (!_ocanro) {
             const _obsC = String(data.observaciones || '').replace(/^\s*observaciones\s*:\s*/i, '').trim();
             if (_obsC && _obsC.length <= 60 && !/[🏭📧⚠]|cobro por viaje|\bTN real\b/i.test(_obsC)) {
+              // v1371: SOLO en Canro, "Sant Quirze" = la obra Coca Cola (Ribera). NO es global: Holcim tiene
+              // su propio destino "Sant Quirze del Vallès" (cisterna) que NO se toca.
+              if (/quir[zcs]e/i.test(_obsC)) data.obra = 'Obra Coca Cola'; else
               data.obra = _obsC.toLowerCase().replace(/(^|[\s\-'(])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
               _ocanro = data.obra;
               console.log('[v1368 Canro] DESTINO vacío → destino de OBSERVACIONES: "' + data.obra + '"');
@@ -23693,9 +23696,7 @@ const DESTINOS_CANONICOS = [
   // entrada evita que vuelvan a crearse variantes al escribirla a mano o leerla del papel.
   { canon: 'Obra Coca Cola', alias: [
     'OBRA COCA COLA', 'obra coca cola', 'Obra coca cola', 'Obra Coca cola',
-    'Obra coca Cola', 'OBRA COCACOLA', 'Obra CocaCola', 'obra cocacola',
-    // v1370 (JC 02/12/2026, confirmado por su socio): "Sant Quirze" en OBSERVACIONES de Canro = la MISMA obra Coca Cola
-    'Sant Quirze', 'sant quirze', 'SANT QUIRZE', 'Sant quirze', 'sant quirse', 'SANT QUIRSE', 'Sant Quirse', 'st quirze', 'St. Quirze', 'sant quirce'
+    'Obra coca Cola', 'OBRA COCACOLA', 'Obra CocaCola', 'obra cocacola'
   ] },
   // v1368 (JC 02/12/2026): destinos de Canro/Ribera que vienen escritos en OBSERVACIONES (minúsculas, sin acentos).
   { canon: 'Lliçà de Vall', alias: ['llica de vall', 'LLICA DE VALL', 'lliça de vall', 'LLIÇA DE VALL', 'Llica de Vall', 'Lliça de Vall', 'llissa de vall', 'llica', 'lliça', 'LLIÇA', 'LLICA'] },

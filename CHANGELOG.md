@@ -1,3 +1,6 @@
+## v1371 — 02/12/2026
+- Corrige la v1370: "Sant Quirze" → "Obra Coca Cola" **solo en albaranes de Canteras Canro** (cuando viene en OBSERVACIONES). Ya no es un alias global, porque Holcim tiene su propio destino "Sant Quirze del Vallès" (cisterna) que debe quedarse igual.
+
 ## v1370 — 02/12/2026
 - **"Sant Quirze" = "Obra Coca Cola"** (confirmado por el socio de JC). Las variantes de Sant Quirze (en OBSERVACIONES de Canro) se guardan como "Obra Coca Cola". "Lliçà de Vall" sigue siendo otra obra distinta. Se quita el destino canónico "Sant Quirze" de la v1369.
 
