@@ -10968,7 +10968,8 @@ function liqRender() {
   h += '<div style="margin-top:14px;display:flex;justify-content:flex-end"><table style="border-collapse:collapse;font-size:13px;min-width:360px;border:1px solid var(--bd);border-radius:8px">' + tb + '</table></div>';
   const G = d.guardada;
   const est = G ? '<span style="color:#15803d;font-weight:700">Guardada el ' + new Date(G.updated_at).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · total ' + E(G.total) + '</span>' + (Math.abs(Number(G.total) - T.total) > 0.005 ? ' <span style="color:#c62828;font-weight:700">· ⚠️ has cambiado algo desde que se guardó: vuelve a guardar</span>' : '') + ' <button class="btn bs" style="font-size:10px;padding:3px 8px;margin-left:6px" onclick="liqBorrarGuardada()">🗑 Borrar guardada</button>' : '<span style="color:var(--mu)">Sin guardar</span>';
-  h += '<div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:12px">' + est + (d.numUsado ? ' <span style="color:#c62828;font-weight:700">· ⚠️ el nº ' + esc(d.numero) + ' ya se usó en ' + esc(d.numUsado) + '</span>' : '') + '</div><div style="display:flex;gap:8px"><button class="btn bs" onclick="liqGuardar()" title="Apunta esta liquidación: precios a mano, líneas, quitados y los albaranes pagados (para que no se paguen dos veces)">Guardar liquidación</button>' + (c.facturaPropia ? '' : '<button class="btn bs" onclick="_liqConfirmNoFact() && liqFacturaPDF()" title="Descarga solo la FACTURA en PDF, con su nombre puesto (también sale sola al guardar)">Factura PDF</button>') + '<button class="btn bp" onclick="liqExcel()">Descargar Excel (Albaranes + Factura + Resumen)</button></div></div>';
+  h += '<div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:12px">' + est + (d.numUsado ? ' <span style="color:#c62828;font-weight:700">· ⚠️ el nº ' + esc(d.numero) + ' ya se usó en ' + esc(d.numUsado) + '</span>' : '') + '</div><div style="display:flex;gap:8px"><button class="btn bs" onclick="liqGuardar()" title="Apunta esta liquidación: precios a mano, líneas, quitados y los albaranes pagados (para que no se paguen dos veces)">Guardar liquidación</button>' + (c.facturaPropia ? '' : '<button class="btn bs" onclick="_liqConfirmNoFact() && liqFacturaPDF()" title="Descarga solo la FACTURA en PDF, con su nombre puesto (también sale sola al guardar)">Factura PDF</button>') + '<button class="btn bp" onclick="liqExcel()">Descargar Excel (Albaranes + Factura + Resumen)</button>' +
+    '<button class="btn" style="background:#15803d;border-color:#15803d;color:#fff;font-weight:800" onclick="liqEnviarAbrir()" title="Manda el Excel' + (c.facturaPropia ? '' : ' y la factura en PDF') + ' por correo al subcontratado, sin descargar nada">Enviar por correo</button></div></div>';
   out.innerHTML = h;
   // v1068: devolver la vista a donde estaba
   const _vSc2 = document.getElementById('liqTablaScroll'); if (_vSc2 && _vTop) _vSc2.scrollTop = _vTop;
@@ -10983,7 +10984,8 @@ function _liqPdfTxt(v) {   // fuentes estándar (WinAnsi): acentos, ñ, º y €
   return String(v == null ? '' : v).replace(/[→➔]/g, '->').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, '-')
     .replace(/[^\x20-\x7E\xA0-\xFF€]/g, '');
 }
-async function liqFacturaPDF() {
+async function liqFacturaPDF(opts) {   // v1380: opts.devolver = no descarga, devuelve { bytes, nombre } (para mandarlo por correo)
+  opts = opts || {};
   const d = _liqDatos; if (!d) return;
   const c = d.cfg;
   if (c.facturaPropia) { toast('Este subcontratado se hace él su factura (simulación): no hay PDF.', 'err'); return; }
@@ -11067,17 +11069,19 @@ async function liqFacturaPDF() {
     // Descargar
     const bytes = await doc.save();
     const nombre = (numero + ' ' + String(c.corto || '').toUpperCase() + ' - ' + _LIQ_MESES[d.mes - 1].toUpperCase() + ' ' + d.anio).replace(/[\\/:*?"<>|]/g, '-') + '.pdf';
+    if (opts.devolver) return { bytes, nombre };   // v1380
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
     const a = document.createElement('a'); a.href = url; a.download = nombre;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     console.log('[v789] factura PDF:', nombre, T.total);
     toast('📄 Factura PDF descargada: ' + nombre, 'ok');
-  } catch (e) { console.error('[v789] factura PDF:', e); toast('⚠️ No se pudo hacer el PDF: ' + (e.message || e), 'err'); }
+  } catch (e) { console.error('[v789] factura PDF:', e); if (opts.devolver) throw e; toast('⚠️ No se pudo hacer el PDF: ' + (e.message || e), 'err'); }
 }
-function liqExcel() {
+function liqExcel(opts) {   // v1380: opts.devolver = no descarga, devuelve { bytes, nombre }
+  opts = opts || {};
   const d = _liqDatos; if (!d) return;
-  if (!_liqConfirmNoFact()) return;   // v808
+  if (!opts.devolver && !_liqConfirmNoFact()) return;   // v808
   const c = d.cfg;
   const numEl = document.getElementById('liqNumFra'); if (numEl) d.numero = numEl.value;
   const EUR = '#,##0.00 €';
@@ -11177,7 +11181,93 @@ function liqExcel() {
   }
   const Rs = XLSX.utils.aoa_to_sheet(aoa); Rs['!cols'] = [{ wch: 36 }, { wch: 8 }, { wch: 12 }];
   XLSX.utils.book_append_sheet(wb, Rs, 'Resumen');
+  if (opts.devolver) return { bytes: XLSX.write(wb, { type: 'array', bookType: 'xlsx' }), nombre: c.fichero + '_' + _LIQ_MESES[d.mes - 1].toUpperCase() + d.anio + '.xlsx' };   // v1380
   XLSX.writeFile(wb, c.fichero + '_' + _LIQ_MESES[d.mes - 1].toUpperCase() + d.anio + '.xlsx');
+}
+// ============================================================================
+// v1380 (JC 02/12/2026): ENVIAR LA LIQUIDACIÓN AL SUBCONTRATADO POR CORREO desde la app (antes: descargar Excel/PDF
+// y mandarlo a mano). Misma vía que ofertas y facturas (función enviar-correo), desde la empresa que factura (TYP/Portes).
+// Adjunta el Excel (Albaranes + Factura/Simulación + Resumen) y, si le hacemos nosotros la factura, el PDF de la factura.
+// Queda apuntado en correos_enviados (doc_tipo 'liquidacion', doc_id = subcontratado|año-mes).
+// ============================================================================
+let _le = null;
+function _liqDocId() { const d = _liqDatos; return d ? d.key + '|' + d.anio + '-' + _p2(d.mes) : ''; }
+function _liqEmailDe(d) {
+  const filas = [].concat(d.emisor || [], (d.cfg && d.cfg.emisor) || []);
+  for (const f of filas) { const m = String((f && f[1]) || '').match(/[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+/); if (/mail|correo/i.test(String((f && f[0]) || '')) && m) return m[0]; }
+  for (const f of filas) { const m = String((f && f[1]) || '').match(/[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+/); if (m) return m[0]; }
+  return '';
+}
+async function liqEnviarAbrir() {
+  const d = _liqDatos; if (!d) return;
+  const c = d.cfg, emp = d.cliente || c.cliente;
+  const numEl = document.getElementById('liqNumFra'); if (numEl) d.numero = numEl.value;
+  if (!c.facturaPropia && !String(d.numero || '').trim()) { toast('Pon el nº de factura antes de enviarla', 'err'); return; }
+  if (!_liqConfirmNoFact()) return;
+  if (!d.guardada && !confirm('Esta liquidación todavía NO está guardada.\n\nAceptar = enviarla igual · Cancelar = guardarla primero (botón Guardar liquidación)')) return;
+  const mesTxt = _LIQ_MESES[d.mes - 1] + ' de ' + d.anio, nom = String(c.corto || '').replace(/\s*\(empresa\)\s*$/, '');
+  _le = { para: _liqEmailDe(d), cc: '', emp,
+    asunto: (c.facturaPropia ? 'Liquidación ' : 'Factura nº ' + d.numero + ' · liquidación ') + mesTxt + ' · ' + nom,
+    texto: 'Hola' + (c.empresa ? '' : ' ' + nom) + ',\n\nTe adjuntamos la liquidación de ' + mesTxt + ': el Excel con el detalle de los albaranes' +
+      (c.facturaPropia ? ' y la simulación de la factura, para que nos hagas tu factura con esos importes.' : ' y la factura nº ' + d.numero + ' que te hacemos nosotros.') +
+      '\n\nSi ves algo que no cuadra, dínoslo antes de que la pasemos.\n\nUn saludo,\nDepartamento de Administración',
+    excel: true, pdf: !c.facturaPropia, robot: null, previos: [], estado: 'Comprobando el correo de envío…', enviando: false, hecho: [] };
+  document.getElementById('leOv')?.remove();
+  const ov = document.createElement('div'); ov.id = 'leOv';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9100;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 8px';
+  ov.innerHTML = '<div id="leBox" style="background:#fff;color:#111;border-radius:12px;padding:18px 20px;width:calc(min(760px,94vw) / 1.2);zoom:1.2;box-shadow:0 10px 30px rgba(0,0,0,.3)"></div>';
+  document.body.appendChild(ov); _leRender();
+  const [r, prev] = await Promise.all([_feLlamar({ empresa: emp, ping: true }),
+    sb.from('correos_enviados').select('created_at,para,ok').eq('doc_tipo', 'liquidacion').eq('doc_id', _liqDocId()).order('created_at', { ascending: false }).limit(20).then(x => x.data || [], () => [])]);
+  if (!_le) return;
+  if (!_le.para) {   // sin email en su ficha: el último al que se le mandó una liquidación
+    try { const { data } = await sb.from('correos_enviados').select('para').eq('doc_tipo', 'liquidacion').eq('ok', true).like('doc_id', d.key.replace(/[%_]/g, '\\$&') + '|%').order('created_at', { ascending: false }).limit(1); if (data && data[0] && _le) _le.para = data[0].para || ''; } catch (e) {}
+  }
+  _le.robot = r; _le.previos = prev; _le.estado = ''; _leRender();
+}
+function leCerrar() { if (_le && _le.enviando) return; document.getElementById('leOv')?.remove(); _le = null; }
+function _leRender() {
+  const box = document.getElementById('leBox'); if (!box || !_le || !_liqDatos) return;
+  const d = _liqDatos, c = d.cfg, inp = 'padding:7px 9px;border:1px solid #ccc;border-radius:6px;font-size:14px;width:100%;font-family:inherit;box-sizing:border-box', R = _le.robot, listo = R && R.ok;
+  const fh = t => { const x = new Date(t); return x.toLocaleDateString('es-ES') + ' ' + x.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); };
+  const ok = _le.previos.filter(x => x.ok);
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:18px;font-weight:800">Enviar liquidación · ' + esc(c.corto || '') + ' · ' + esc(_LIQ_MESES[d.mes - 1]) + ' ' + d.anio + '</div><button class="btn bs" onclick="leCerrar()" style="padding:8px 14px;font-weight:800">Cerrar</button></div>';
+  if (_le.estado) h += '<div style="margin-top:10px;font-size:13px;color:#444">' + esc(_le.estado) + '</div>';
+  if (R && !R.ok) h += '<div style="margin-top:10px;background:rgba(198,40,40,.08);border:1px solid #c62828;border-radius:8px;padding:8px 12px;font-size:13px;color:#8b1a1a"><b>No se puede enviar desde la app:</b> ' + esc(R.error || '') + '</div>';
+  if (listo) h += '<div style="margin-top:10px;font-size:13px">Sale desde <b>' + esc(R.remitente || R.cuenta || '') + '</b> (' + esc((_LIQ_CLIENTES[_le.emp] || [[0, _le.emp]])[0][1]) + ')' + (R.via ? ' <span style="color:#666">· ' + esc(R.via) + '</span>' : '') + '</div>';
+  if (ok.length) h += '<div style="margin-top:8px;background:#fff7e6;border:1px solid #f59e0b;border-radius:8px;padding:8px 12px;font-size:13px;color:#7a4b00"><b>Ya enviada</b> el ' + esc(fh(ok[0].created_at)) + ' a ' + esc(ok[0].para || '') + (ok.length > 1 ? ' (' + ok.length + ' veces)' : '') + '. Si envías, le llegará otra vez.</div>';
+  if (!_le.para) h += '<div style="margin-top:8px;font-size:13px;color:#b45309;font-weight:700">No tengo su email apuntado: escríbelo abajo.</div>';
+  h += '<div style="margin-top:12px"><label style="font-size:12px">Para (email del subcontratado; varios separados por coma)<br><input value="' + _ofEA(_le.para) + '" oninput="_le.para=this.value" style="' + inp + ';font-weight:700"></label></div>' +
+    '<div style="margin-top:8px"><label style="font-size:12px">Con copia a (opcional)<br><input value="' + _ofEA(_le.cc) + '" oninput="_le.cc=this.value" style="' + inp + '"></label></div>' +
+    '<div style="margin-top:8px"><label style="font-size:12px">Asunto<br><input value="' + _ofEA(_le.asunto) + '" oninput="_le.asunto=this.value" style="' + inp + ';font-weight:700"></label></div>' +
+    '<div style="margin-top:8px"><label style="font-size:12px">Texto del correo<br><textarea rows="10" oninput="_le.texto=this.value" style="' + inp + ';font-size:15px;line-height:1.45">' + esc(_le.texto) + '</textarea></label>' +
+    '<div style="font-size:12px;color:#475569;margin-top:3px">Al final se añade solo el pie legal de la empresa.</div></div>';
+  const chk = (k, txt) => '<label style="display:flex;gap:8px;align-items:center;font-size:14px;padding:4px 0"><input type="checkbox"' + (_le[k] ? ' checked' : '') + ' onchange="_le.' + k + '=this.checked" style="width:17px;height:17px"> <span>' + txt + '</span></label>';
+  h += '<div style="margin-top:12px;border:1px solid #ccc;border-radius:8px;padding:8px 12px"><div style="font-weight:800;font-size:13px;margin-bottom:2px">Qué le adjunto</div>' +
+    chk('excel', 'Excel (Albaranes + ' + (c.facturaPropia ? 'Simulación' : 'Factura') + ' + Resumen)') + (c.facturaPropia ? '' : chk('pdf', 'Factura en PDF (nº ' + esc(d.numero || '') + ')')) + '</div>';
+  if (_le.hecho.length) h += '<div style="margin-top:10px;font-size:13px">' + _le.hecho.map(x => '<div style="padding:3px 0;font-weight:700;color:' + (x.ok ? '#15803d' : '#c62828') + '">' + esc(x.txt) + '</div>').join('') + '</div>';
+  h += '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px"><button class="btn bs" onclick="leCerrar()" style="padding:10px 18px;font-weight:800"' + (_le.enviando ? ' disabled' : '') + '>' + (_le.hecho.length ? 'Cerrar' : 'Cancelar') + '</button>' +
+    '<button class="btn" onclick="liqEnviar()" style="padding:10px 22px;font-weight:800;background:' + (listo && !_le.enviando ? '#15803d' : '#9aa5b5') + ';color:#fff"' + (listo && !_le.enviando ? '' : ' disabled') + '>' + (_le.enviando ? 'Enviando…' : 'Enviar') + '</button></div>';
+  box.innerHTML = h;
+}
+async function liqEnviar() {
+  if (!_le || !_liqDatos || _le.enviando) return;
+  const para = String(_le.para || '').trim();
+  if (!para) { toast('Falta el email del subcontratado', 'err'); return; }
+  if (!String(_le.asunto || '').trim()) { toast('Falta el asunto', 'err'); return; }
+  if (!_le.excel && !_le.pdf) { toast('No has marcado nada para adjuntar', 'err'); return; }
+  _le.enviando = true; _le.hecho = []; _le.estado = 'Preparando los adjuntos…'; _leRender();
+  try {
+    const adj = [];
+    if (_le.excel) { const X = liqExcel({ devolver: true }); adj.push({ nombre: X.nombre, tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', base64: _feB64(X.bytes) }); }
+    if (_le.pdf && !_liqDatos.cfg.facturaPropia) { const P = await liqFacturaPDF({ devolver: true }); if (!P) throw new Error('no se pudo hacer el PDF de la factura'); adj.push({ nombre: P.nombre, tipo: 'application/pdf', base64: _feB64(P.bytes) }); }
+    _le.estado = 'Enviando…'; _leRender();
+    const r = await _feLlamar({ empresa: _le.emp, destino: 'cliente', para, cc: _le.cc || '', asunto: _le.asunto.trim(), texto: String(_le.texto || '').replace(/\s+$/, '') + '\n\n' + _fePieLegal(_le.emp), adjuntos: adj, doc_tipo: 'liquidacion', doc_id: _liqDocId() });
+    _le.hecho.push(r.ok ? { ok: true, txt: 'Enviada a ' + (r.para || para) + (_le.cc ? ' (copia a ' + _le.cc + ')' : '') + ' con ' + adj.length + ' adjunto(s)' } : { ok: false, txt: 'NO se envió: ' + (r.error || 'error') });
+    if (r.ok) { try { const { data } = await sb.from('correos_enviados').select('created_at,para,ok').eq('doc_tipo', 'liquidacion').eq('doc_id', _liqDocId()).order('created_at', { ascending: false }).limit(20); if (_le) _le.previos = data || []; } catch (e) {} }
+    toast(r.ok ? 'Liquidación enviada' : '⚠️ No se envió: mira el detalle en la ventana', r.ok ? 'ok' : 'err');
+  } catch (e) { console.error('[v1380] enviar liquidación:', e); _le && _le.hecho.push({ ok: false, txt: 'NO se envió: ' + (e.message || e) }); toast('⚠️ No se pudo enviar: ' + (e.message || e), 'err'); }
+  finally { if (_le) { _le.enviando = false; _le.estado = ''; _leRender(); } }
 }
 async function abrirResumenFacturas() {
   if (!_puedeSeleccionMultiple()) { toast('No tienes permiso', 'err'); return; }

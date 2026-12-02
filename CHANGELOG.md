@@ -1,3 +1,9 @@
+## v1380 — 02/12/2026 — Liquidación de subcontratados: ENVIAR POR CORREO
+- En Facturación › Liquidación subcontratados, nuevo botón verde **Enviar por correo** junto a "Descargar Excel".
+- Ventana como la de ofertas/facturas: para, copia, asunto, texto y casillas para adjuntar el **Excel** (Albaranes + Factura/Simulación + Resumen) y, a los que les hacemos la factura, la **factura en PDF**. Sin descargar nada.
+- Sale desde la empresa que factura (TYP2014 / Portes) por Microsoft 365, con el pie legal. Avisa si ya se envió esa liquidación.
+- Email: el de su ficha (José Miguel, Joaquín Cañas, Miguel Ángel); si no hay, el último al que se le mandó; si tampoco, se escribe a mano.
+
 ## v1379 — 02/12/2026 — Certificado de primas: fecha del adelanto
 - En el certificado del trabajador, la línea del adelanto sale con la fecha apuntada en Detalle: "Adelanto de nómina entregado el 02/12/2026 …". Sin fecha apuntada sigue como antes ("durante el mes").
 
