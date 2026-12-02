@@ -1,3 +1,7 @@
+## v1377 — 02/12/2026 — Gasoil: las facturas de PORTES 2014 IMPORT ya no caen en TYP2014
+- El lector sí detectaba la empresa por el CIF (B02657435 → PORTES), pero la lista de empresas válidas no incluía PORTES, así que se quedaba la subpestaña activa (TYP2014). Añadido PORTES.
+- Corregidas en la base de datos las facturas de Soledad I0000033124 (2 líneas, 591,02 €) e I0000031537, de 1479JDM: TYP2014 → PORTES.
+
 ## v1376 — 02/12/2026 — Primas: PARKING fijo mensual en la ficha del trabajador
 - Ficha de primas (⚙): nuevo campo **Parking fijo mensual €**. Sale solo en la casilla PARKING de cada mes nuevo (como el fijo de extras); los meses ya guardados no cambian salvo que marques "Aplicar también al mes abierto".
 - Puesto: Joaquín Cals 50 €, Jesús Hurtado 100 €.

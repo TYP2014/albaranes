@@ -6500,7 +6500,7 @@ async function _processOne(it, type, key, timeoutMs) {
         // ("Empresa: TRANSPORTES HI" → HISPALIS), usar ESA como empresa_subida
         // (es más fiable que la subpestaña si el usuario subió donde no toca).
         // Si no, se queda con la subpestaña activa (lo hace saveGasRecord).
-        if (data.empresa_ticket && ['TYP2014','HISPALIS','TRANSMARGAZ'].includes(data.empresa_ticket)) {
+        if (data.empresa_ticket && ['TYP2014','HISPALIS','TRANSMARGAZ','PORTES'].includes(data.empresa_ticket)) {   // v1377: + PORTES (sus facturas de Soledad caían en TYP2014)
           data.empresa_subida = data.empresa_ticket;
         }
         // v330 (22/07/2026): aquí se cruzaba el nº de tarjeta del ticket contra
