@@ -1,3 +1,7 @@
+## v1381 — 02/12/2026 — Ofertas con SERIE (nº automático, sin repetir)
+- Oferta nueva: el nº sale solo, el siguiente de la última oferta de ESA empresa (TYP2014 OF2026-150 → OF2026-151; Portes OF26-76 → OF26-77). Al cambiar "La hace", se recalcula. Año nuevo → nº 1.
+- Se puede escribir otro a mano, pero al guardar NO deja repetir un nº de la misma empresa (antes solo preguntaba). Si dos personas cogen el mismo nº a la vez, la segunda recibe el siguiente.
+
 ## v1380 — 02/12/2026 — Liquidación de subcontratados: ENVIAR POR CORREO
 - En Facturación › Liquidación subcontratados, nuevo botón verde **Enviar por correo** junto a "Descargar Excel".
 - Ventana como la de ofertas/facturas: para, copia, asunto, texto y casillas para adjuntar el **Excel** (Albaranes + Factura/Simulación + Resumen) y, a los que les hacemos la factura, la **factura en PDF**. Sin descargar nada.

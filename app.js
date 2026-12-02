@@ -46640,12 +46640,35 @@ async function _ofFiltrarLibres(recs, para) {
 //     de camarote…): se suben a una carpeta propia del almacén (ofertas_anexos), NO pasan por SUBIR ni aparecen en
 //     la pestaña Albaranes, y viajan con la oferta: salen en el Paquete de envío, dentro de la carpeta ANEXOS.
 // ============================================================================
+// v1381 (JC 02/12/2026): SERIE de ofertas como las facturas. El nº sale solo: el siguiente de la última oferta de ESA
+// empresa (TYP2014 OF2026-150 → OF2026-151; Portes OF26-76 → OF26-77). Cambia de año → nº 1 del año nuevo.
+// Al guardar NO deja repetir un nº de la misma empresa (si otra persona lo cogió entre medias, se le da el siguiente).
+async function _ofSigNumero(emp) {
+  const { data, error } = await sb.from('ofertas').select('numero,created_at').eq('empresa', emp).not('numero', 'is', null);
+  if (error) throw error;
+  let mejor = null;
+  (data || []).forEach(o => { const m = String(o.numero || '').trim().match(/^(.*?)(\d+)\s*$/); if (!m) return; const n = parseInt(m[2], 10);
+    if (!mejor || n > mejor.n || (n === mejor.n && o.created_at > mejor.t)) mejor = { pre: m[1], n, ancho: m[2].length, t: o.created_at }; });
+  const anio = new Date().getFullYear();
+  if (!mejor) return 'OF' + anio + '-1';
+  let pre = mejor.pre, n = mejor.n + 1;
+  const y4 = pre.match(/(20\d\d)/), y2 = pre.match(/^OF(\d\d)\b/i);
+  if (y4 && +y4[1] !== anio) { pre = pre.replace(y4[1], String(anio)); n = 1; }
+  else if (!y4 && y2 && +y2[1] !== anio % 100) { pre = pre.replace(/^OF\d\d/i, 'OF' + String(anio % 100).padStart(2, '0')); n = 1; }
+  return pre + String(n).padStart(mejor.ancho > 1 && String(mejor.n).length < mejor.ancho ? mejor.ancho : 1, '0');
+}
+async function _ofPonNumeroAuto() {
+  if (!_of || _of.id) return;   // solo ofertas nuevas sin guardar
+  if (_of.numero && !_of._numAuto) return;   // el que escribió alguien a mano se respeta
+  try { _of.numero = await _ofSigNumero(_of.empresa); _of._numAuto = true; _ofRender(); } catch (e) { console.warn('[v1381] nº oferta:', e); }
+}
 async function ofNueva() {
   if (!_ofPuede()) { toast('No tienes permiso para hacer ofertas', 'err'); return; }
   await ofCargar();
   _of = { id: null, numero: '', fecha: _ofIso(new Date()), validez: _ofIso(new Date(Date.now() + 15 * 864e5)), titulo: '', factura: '', mensaje: 'Buenos días,\n\nAdjuntamos nuestra oferta.\n\nQuedamos a la espera de su aprobación y del nº de pedido.\n\nUn saludo,\nDepartamento de Administración', empresa: 'TYP', cliente: '', email: '', clienteDatos: '', estado: 'estudio', pedido_sap: '', observaciones: '',
     filas: [], conceptos: {}, lineas: [{ concepto: '', cantidad: 1, unidad: 'h', precio: null, importe: null, iva: 21 }], agruparMaterial: false, guardadaTotal: null, historial: [], anexos: [] };
   _ofAbrirVentana();
+  _ofPonNumeroAuto();   // v1381
 }
 function _ofAnexosHtml() {
   const A = _of.anexos || [], kb = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB';
@@ -46918,9 +46941,9 @@ function _ofRender() {
   // Datos de cabecera
   const lastNum = (_ofLista.find(o => o.numero) || {}).numero;
   h += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:flex-end">' +
-    '<label style="font-size:12px;color:#111">Nº oferta<br><input value="' + _ofEA(_of.numero) + '" placeholder="' + (lastNum ? 'última: ' + _ofEA(lastNum) : 'ej. OF26-76') + '" onchange="_of.numero=this.value.trim();_ofRender()" style="' + inp + ';width:130px;font-weight:700"></label>' +
+    '<label style="font-size:12px;color:#111">Nº oferta<br><input value="' + _ofEA(_of.numero) + '" placeholder="' + (lastNum ? 'última: ' + _ofEA(lastNum) : 'ej. OF26-76') + '" onchange="_of.numero=this.value.trim();_of._numAuto=false;_ofRender()" style="' + inp + ';width:130px;font-weight:700"></label>' +
     '<label style="font-size:12px;color:#111">Fecha<br><input type="date" value="' + _ofEA(_of.fecha) + '" onchange="_of.fecha=this.value" style="' + inp + '"></label>' +
-    '<label style="font-size:12px;color:#111">La hace<br><select onchange="_of.empresa=this.value;_of.remitente=_faRemitentes(this.value)[0]||\'\';_ofRender()" style="' + inp + '">' + Object.keys(_OF_EMPRESAS).map(k => '<option value="' + k + '"' + (_of.empresa === k ? ' selected' : '') + '>' + _OF_EMPRESAS[k] + '</option>').join('') + '</select></label>' +
+    '<label style="font-size:12px;color:#111">La hace<br><select onchange="_of.empresa=this.value;_of.remitente=_faRemitentes(this.value)[0]||\'\';_ofRender();_ofPonNumeroAuto()" style="' + inp + '">' + Object.keys(_OF_EMPRESAS).map(k => '<option value="' + k + '"' + (_of.empresa === k ? ' selected' : '') + '>' + _OF_EMPRESAS[k] + '</option>').join('') + '</select></label>' +
     '<label style="font-size:12px;color:#111;flex:1;min-width:200px">Cliente <a href="#" onclick="ofCliAbrir();return false" style="font-weight:700;color:#1d4ed8">(ver / añadir clientes)</a><br><select onchange="ofSelCliente(this.value)" style="' + inp + ';width:100%;font-weight:700">' +
       (_of.cliente && !_ofCliBuscar(_of.cliente) ? '<option value="' + _ofEA(_of.cliente) + '" selected>' + esc(_of.cliente) + '</option>' : '') +
       (!_of.cliente ? '<option value="" selected>— elige cliente —</option>' : '') +
@@ -47036,10 +47059,17 @@ async function ofGuardar(silencioso) {
   if (!_of.cliente) { toast('Pon el cliente', 'err'); return false; }
   const vivas = _of.filas.filter(x => !x.fuera);
   if (!vivas.length && !(_of.lineas || []).some(l => Number(l.importe))) { toast('La oferta está vacía: no tiene albaranes ni líneas a mano con importe', 'err'); return false; }   // v1173: vale una oferta solo con líneas a mano (horas, etc.)
-  if (_of.numero) {
-    const rep = _ofLista.find(o => o.numero && o.id !== _of.id && _ofNrm(o.numero) === _ofNrm(_of.numero));
-    if (rep && !confirm('⚠️ El nº ' + _of.numero + ' ya lo tiene otra oferta (' + (rep.cliente || '') + ', ' + _ofFechaEs(rep.fecha) + '). ¿Guardar igual?')) return false;
-  }
+  // v1381: SERIE — sin nº se le pone el siguiente; y un nº repetido en la MISMA empresa no se deja guardar
+  try {
+    if (!_of.numero) { _of.numero = await _ofSigNumero(_of.empresa); _of._numAuto = true; }
+    const { data: rep, error: eRep } = await sb.from('ofertas').select('id,cliente,fecha').eq('empresa', _of.empresa).eq('numero', _of.numero);
+    if (eRep) throw eRep;
+    const otra = (rep || []).find(x => x.id !== _of.id);
+    if (otra) {
+      if (_of._numAuto && !_of.id) { const antes = _of.numero; _of.numero = await _ofSigNumero(_of.empresa); toast('El nº ' + antes + ' lo acaba de coger otra oferta: esta será la ' + _of.numero, 'warn'); }
+      else { toast('El nº ' + _of.numero + ' ya lo tiene otra oferta de ' + (_OF_EMPRESAS[_of.empresa] || _of.empresa) + ' (' + (otra.cliente || '') + ', ' + _ofFechaEs(otra.fecha) + '). Cambia el número.', 'err'); return false; }
+    }
+  } catch (e) { console.error('[v1381] serie ofertas:', e); toast('No pude comprobar el nº de oferta: ' + (e.message || e), 'err'); return false; }
   if (_of.estado !== 'rechazada' && _of.estado !== 'facturada') {   // v1166: candado también al guardar (por si otra persona los cogió mientras tanto)
     const ocu = await _ofAlbOcupados(vivas.map(x => x.id), { saltaOferta: _of.id }); if (!ocu) return false;
     if (ocu.size) { alert('No se puede guardar la oferta: ' + ocu.size + ' albarán(es) ya están cogidos.\n\n' + _ofOcuTxt(vivas.filter(x => ocu.has(String(x.id))).map(x => ({ albaran: x.albaran, m: ocu.get(String(x.id)) }))) + '\n\nQuítales la casilla abajo, en "Albaranes de la oferta", y guarda otra vez.'); return false; }
