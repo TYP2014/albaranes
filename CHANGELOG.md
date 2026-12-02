@@ -1,3 +1,6 @@
+## v1372 — 02/12/2026
+- Canro: si la IA ya pone "sant quirze" directamente en el destino (sacado de OBSERVACIONES), también se guarda como "Obra Coca Cola". Sigue siendo solo para Canteras Canro.
+
 ## v1371 — 02/12/2026
 - Corrige la v1370: "Sant Quirze" → "Obra Coca Cola" **solo en albaranes de Canteras Canro** (cuando viene en OBSERVACIONES). Ya no es un alias global, porque Holcim tiene su propio destino "Sant Quirze del Vallès" (cisterna) que debe quedarse igual.
 

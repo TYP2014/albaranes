@@ -5319,6 +5319,8 @@ async function _processOne(it, type, key, timeoutMs) {
           let _ocanro = String(data.obra || '').trim();
           // "COLAS SANT FOST" es una mala lectura de la dirección de la cantera → tratar como vacío
           if (/^COLAS\s+SANT\s+FOST$/i.test(_ocanro)) { data.obra = ''; _ocanro = ''; }
+          // v1372: si la IA ya pasó "sant quirze" (de OBSERVACIONES) al destino → es la obra Coca Cola (solo Canro)
+          if (/quir[zcs]e/i.test(_ocanro) && !/vall/i.test(_ocanro)) { data.obra = 'Obra Coca Cola'; _ocanro = data.obra; console.log('[v1372 Canro] Sant Quirze → "Obra Coca Cola"'); }
           // v1368 (JC 02/12/2026): en Canro con la casilla DESTINO vacía, el destino real lo escriben en
           // "OBSERVACIONES:" (cabecera, ej. "sant quirze", "parets"). Antes salía siempre "Obra Coca Cola".
           if (!_ocanro) {
