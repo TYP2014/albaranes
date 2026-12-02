@@ -23695,6 +23695,9 @@ const DESTINOS_CANONICOS = [
     'OBRA COCA COLA', 'obra coca cola', 'Obra coca cola', 'Obra Coca cola',
     'Obra coca Cola', 'OBRA COCACOLA', 'Obra CocaCola', 'obra cocacola'
   ] },
+  // v1368 (JC 02/12/2026): destinos de Canro/Ribera que vienen escritos en OBSERVACIONES (minúsculas, sin acentos).
+  { canon: 'Sant Quirze', alias: ['sant quirze', 'SANT QUIRZE', 'Sant quirze', 'sant quirse', 'SANT QUIRSE', 'Sant Quirse', 'st quirze', 'St. Quirze', 'sant quirce'] },
+  { canon: 'Lliçà de Vall', alias: ['llica de vall', 'LLICA DE VALL', 'lliça de vall', 'LLIÇA DE VALL', 'Llica de Vall', 'Lliça de Vall', 'llissa de vall', 'llica', 'lliça', 'LLIÇA', 'LLICA'] },
   // v107Q: vertederos / gestores de residuos. Albaranes con código LER 17xxxx (residuos de construcción).
   // Cliente típico HOLCIM ESPAÑA SAU. Salen de obras u plantas Holcim hacia el gestor de residuos.
   // PUIGFEL/RUBI: planta Cova Solera en Rubí (Compositor Shumann S/N, Pol. Can Jardi). El albarán
