@@ -951,7 +951,16 @@ function _tarHistorico3(origen, destino, anio, mes) {
     if (ts.length) algo = true;
     partes.push('<span class="tarMesCh"><span class="tarMesN">' + MES[m - 1] + (a !== anio ? ' ' + String(a).slice(2) : '') + '</span><span class="tarMesP">' + txt + '</span></span>');
   }
-  return '<div class="tarMes' + (algo ? '' : ' tarMesVacio') + '"><div class="tarMesT">Meses anteriores</div><div class="tarMesG">' + partes.join('') + '</div></div>';
+  // v1386 (JC 03/12/2026): si ESTE mes ya está guardado, cajita verde 'NOV ✓ 6,90' al final (menos confusión).
+  const hoyT = (_tarifas || []).filter(x => _tarifaNorm(x.origen) === o && _tarifaNorm(x.destino) === d
+    && Number(x.anio) === anio && Number(x.mes) === mes && Number(x.precio_tn) > 0)
+    .sort((x, y) => Number(x.dia_desde || 1) - Number(y.dia_desde || 1));
+  if (hoyT.length) {
+    const txtH = (hoyT.length === 1 && Number(hoyT[0].dia_desde || 1) === 1 && Number(hoyT[0].dia_hasta || 31) === 31) ? '<b>' + fmt(hoyT[0].precio_tn) + '</b>'
+      : hoyT.map(t => Number(t.dia_desde || 1) + '\u2013' + Number(t.dia_hasta || 31) + ' <b>' + fmt(t.precio_tn) + '</b>').join(' / ');
+    partes.push('<span class="tarMesCh" title="Precio de este mes YA GUARDADO" style="background:#dcfce7;border-color:#16a34a"><span class="tarMesN" style="color:#15803d;font-weight:800">' + MES[mes - 1] + ' \u2713</span><span class="tarMesP" style="color:#15803d">' + txtH + '</span></span>');
+  }
+  return '<div class="tarMes' + (algo || hoyT.length ? '' : ' tarMesVacio') + '"><div class="tarMesT">Meses anteriores' + (hoyT.length ? ' · este mes guardado' : '') + '</div><div class="tarMesG">' + partes.join('') + '</div></div>';
 }
 
 // v226: una fila de tramo = [desde día] a [hasta día] → [precio €/TN] + borrar.
@@ -1073,6 +1082,7 @@ async function _tarGuardarRuta(btn) {
     const { error } = await sb.from('tarifas_servicio').upsert(filas, { onConflict: 'origen,destino,material,anio,mes,dia_desde' });
     if (error) { console.error('[tarifas] guardar ruta', error); toast('Error al guardar: ' + error.message, 'err'); return; }
     await loadTarifas();
+    try { const _hm = ruta.querySelector('.tarMes'); if (_hm) _hm.outerHTML = _tarHistorico3(origen, destino, anio, mes); } catch (e2) {}   // v1386: refresca la cajita verde del mes
     ruta.setAttribute('data-tienep', '1'); // v239: ya tiene precio (sale de "solo sin precio")
     // v238: sube ESTA ruta arriba del todo automáticamente (moviendo solo su bloque, SIN
     // recargar el editor, para no perder lo escrito en otras rutas). Así ya no hace falta refrescar.

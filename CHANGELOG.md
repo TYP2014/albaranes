@@ -1,3 +1,6 @@
+## v1386 — 03/12/2026
+- Tarifas por servicio: si la ruta ya tiene guardado el precio del mes que estás mirando, sale una cajita verde "NOV ✓ 6,90" al final de "Meses anteriores". Al pulsar Guardar se actualiza al momento.
+
 ## v1385 — 03/12/2026
 - Tacógrafo › Vehículos: los camiones que todavía no tienen ninguna descarga salen con su empresa real por matrícula. La 3423NVF (DAF XF 530 FT nueva) sale como PORTES 2014 IMPORT y no como TYP2014. Es el mismo mapa de matrículas que ya usa Gasoil.
 
