@@ -1,3 +1,7 @@
+## v1382 — 03/12/2026 — Citas ITV: quién la subió y botón Modificar / anular
+- Tabla PRÓXIMAS CITAS ITV: debajo del día de SUBIDA sale quién la subió/cogió (Juan Carlos, Marta…).
+- Botón "✏️ Modificar / anular" en las citas de Applus (Vilafranca / Sant Pere Molanta – Olèrdola): abre la web de reservas de Applus (Modificar Reserva) y copia la matrícula; allí piden matrícula + email o teléfono de la reserva.
+
 ## v1381 — 02/12/2026 — Ofertas con SERIE (nº automático, sin repetir)
 - Oferta nueva: el nº sale solo, el siguiente de la última oferta de ESA empresa (TYP2014 OF2026-150 → OF2026-151; Portes OF26-76 → OF26-77). Al cambiar "La hace", se recalcula. Año nuevo → nº 1.
 - Se puede escribir otro a mano, pero al guardar NO deja repetir un nº de la misma empresa (antes solo preguntaba). Si dos personas cogen el mismo nº a la vez, la segunda recibe el siguiente.
