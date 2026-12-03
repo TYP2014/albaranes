@@ -30599,6 +30599,8 @@ let primasCuadCompacto = null;    // true = oculta noches/sabados/... (por defec
 let primasCuadDeudaAntes = {};    // v668: trabajador_id -> ADELANTOS de meses anteriores que cuentan contra su prestamo
 const PRIMAS_TARIFAS_DEF = { dieta: 24.40, noche: 45, sabado: 130, domingo: 150, tarde: 12, hora: 20 };
 const PRIMAS_MARGEN = { HISPALIS: 20 };   // resto de empresas: 10
+// v1384: nombres de trabajador en los Excel de Primas: 'Arnau Giribet Drets' (primera mayúscula, resto minúscula; de/del/la/y en minúscula)
+function _nomTitulo(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es').split(' ').map((w, i) => (i > 0 && /^(de|del|la|las|los|y|e)$/.test(w)) ? w : w.split('-').map(x => x.charAt(0).toLocaleUpperCase('es') + x.slice(1)).join('-')).join(' '); }
 const _PC_NUM = ['dias_lab', 'noches', 'sabados', 'domingos', 'tardes', 'horas', 'extras', 'festivos', 'parking', 'otro', 'descuento', 'adelanto', 'descuento_deuda'];   // v669: descuento_deuda separado del adelanto
 const _PC_TXT = ['otro_concepto', 'descuento_concepto'];
 const _PC_MAN = ['efectivo_manual', 'tarjeta_manual'];
@@ -31184,7 +31186,7 @@ function primasCuadExcel(tipo, grupos) {
   if (tipo === 'gestor') {
     aoa = [['DIETAS — ' + empTxt], [mesTxt], [], ['EMPLEADO', 'DNI', 'DÍAS DE DIETA', '€ / DÍA', 'DIETAS (€)']];
     let sd = 0, st = 0;
-    filas.forEach(({ t, c }) => { if (!(c.v.dias_lab > 0)) return; aoa.push([t.nombre || '', t.dni || '', c.v.dias_lab, c.tf.dieta, c.dietas]); sd += c.v.dias_lab; st += c.dietas; });
+    filas.forEach(({ t, c }) => { if (!(c.v.dias_lab > 0)) return; aoa.push([_nomTitulo(t.nombre), t.dni || '', c.v.dias_lab, c.tf.dieta, c.dietas]); sd += c.v.dias_lab; st += c.dietas; });
     if (aoa.length === 4) { toast('Nadie tiene días de dieta puestos en ' + mesTxt, 'warn'); return; }
     aoa.push([]); aoa.push(['TOTAL', '', sd, '', _pcR2(st)]);
     cols = [38, 13, 15, 10, 14]; eurCols = [3, 4];
@@ -31203,7 +31205,7 @@ function primasCuadExcel(tipo, grupos) {
     const SG = { dietas: 0, pluses: 0, total: 0, ef: 0, ad: 0, dd: 0, ta: 0, dm: 0, fin: 0 };
     g.filas.forEach(({ t, c, dq }) => {
       const v = c.v;
-      aoa.push([t.nombre || '', t.dni || '', t.vehiculo_habitual || '', v.dias_lab || '', v.noches || '', v.sabados || '', v.domingos || '', v.tardes || '', v.horas || '',
+      aoa.push([_nomTitulo(t.nombre), t.dni || '', t.vehiculo_habitual || '', v.dias_lab || '', v.noches || '', v.sabados || '', v.domingos || '', v.tardes || '', v.horas || '',
         v.extras || '', c.prima || '', v.festivos || '', v.parking || '', v.otro_concepto || '', v.otro || '', v.descuento_concepto || '', v.descuento || '',
         c.dietas, c.pluses, c.total, c.complemento, c.efectivo, v.adelanto || '', v.descuento_deuda || '', c.tarjeta, c.demas, c.totalFinal, c.cuadre,
         (dq != null ? dq : ''), (v.dias_lab > 0 || c.tf.dieta) ? c.tf.dieta : '', _corto[g.emp] || g.emp]);   // v668 · v1045 · v1056b
@@ -31395,7 +31397,7 @@ async function primasDietasGestorJunto() {
   emps.forEach(e => {
     const filas = porEmp[e] || []; if (!filas.length) return;
     let sd = 0, st = 0;
-    filas.forEach(({ t, c }) => { aoa.push([t.nombre || '', corto[e], t.dni || '', c.v.dias_lab, c.tf.dieta, c.dietas]); sd += c.v.dias_lab; st += c.dietas; });
+    filas.forEach(({ t, c }) => { aoa.push([_nomTitulo(t.nombre), corto[e], t.dni || '', c.v.dias_lab, c.tf.dieta, c.dietas]); sd += c.v.dias_lab; st += c.dietas; });
     negritas.push(aoa.length); aoa.push(['SUBTOTAL ' + corto[e], '', '', sd, '', _pcR2(st)]);
     aoa.push([]);
     sdT += sd; stT += st;

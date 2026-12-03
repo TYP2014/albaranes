@@ -1,3 +1,6 @@
+## v1384 — 03/12/2026
+- Primas: en los Excel (gestor de dietas, completo y gestor TYP2014+Import) los nombres de los trabajadores salen todos igual: primera letra mayúscula y el resto minúscula ("Arnau Giribet Drets"). No se toca la base de datos. El Excel de Cheque Motiva sigue en mayúsculas.
+
 ## v1383 — 03/12/2026 — Citas ITV: marcar las que coge la IA
 - Las citas que coge y sube la tarea programada CITAS-ITV salen como "🤖 IA (CITAS-ITV)" (en morado) debajo del día de subida, en vez del usuario de la sesión. Se reconocen por el nombre de la foto (cita_ITV_<MAT>_<fecha> / cita_<MAT>).
 
