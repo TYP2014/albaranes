@@ -1,3 +1,6 @@
+## v1383 — 03/12/2026 — Citas ITV: marcar las que coge la IA
+- Las citas que coge y sube la tarea programada CITAS-ITV salen como "🤖 IA (CITAS-ITV)" (en morado) debajo del día de subida, en vez del usuario de la sesión. Se reconocen por el nombre de la foto (cita_ITV_<MAT>_<fecha> / cita_<MAT>).
+
 ## v1382 — 03/12/2026 — Citas ITV: quién la subió y botón Modificar / anular
 - Tabla PRÓXIMAS CITAS ITV: debajo del día de SUBIDA sale quién la subió/cogió (Juan Carlos, Marta…).
 - Botón "✏️ Modificar / anular" en las citas de Applus (Vilafranca / Sant Pere Molanta – Olèrdola): abre la web de reservas de Applus (Modificar Reserva) y copia la matrícula; allí piden matrícula + email o teléfono de la reserva.
