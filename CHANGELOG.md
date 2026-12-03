@@ -1,3 +1,6 @@
+## v1385 — 03/12/2026
+- Tacógrafo › Vehículos: los camiones que todavía no tienen ninguna descarga salen con su empresa real por matrícula. La 3423NVF (DAF XF 530 FT nueva) sale como PORTES 2014 IMPORT y no como TYP2014. Es el mismo mapa de matrículas que ya usa Gasoil.
+
 ## v1384 — 03/12/2026
 - Primas: en los Excel (gestor de dietas, completo y gestor TYP2014+Import) los nombres de los trabajadores salen todos igual: primera letra mayúscula y el resto minúscula ("Arnau Giribet Drets"). No se toca la base de datos. El Excel de Cheque Motiva sigue en mayúsculas.
 

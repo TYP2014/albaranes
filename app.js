@@ -49142,9 +49142,11 @@ function _tacoPanelFilas() {
         prox: d === null ? null : TACO_DIAS_VEHICULO - d, bl, rev: f.proxima_revision, revDias: diasA(f.proxima_revision), gen: f.generacion });
     });
     // camiones activos en Taller sin ninguna descarga
-    (_tacoPan.flota || []).forEach(v => {
+    (_tacoPan.flota || []).forEach(v0 => {
+      const m0 = _tacoNormMat(v0.matricula);   // v1385: los camiones de Portes 2014 Import están en Taller como TYP2014; la matrícula manda (mismo mapa que Gasoil)
+      const v = (m0 && _MAT_EMP_GAS[m0]) ? Object.assign({}, v0, { empresa: _MAT_EMP_GAS[m0] }) : v0;
       if (!_tacoEmpPasa(v)) return;
-      const m = _tacoNormMat(v.matricula);
+      const m = m0;
       if (!m || /^[A-Z]/.test(m) || ult.has(m)) return;     // remolques fuera: no llevan tacógrafo
       filas.push({ f: null, mat: m, emp: v.empresa, ultima: null, act: null, desde: null, prox: null,
         bl: { c: 'nodato', txt: 'sin descarga', tit: 'No hay ninguna descarga de este camión en la app' }, rev: null, revDias: null, gen: '' });
