@@ -1,3 +1,6 @@
+## v1388 — 04/12/2026
+- Liquidación subcontratados: el resumen de la factura ocupa todo el ancho de la pantalla. Los conceptos largos bajan de línea en vez de salirse por la derecha, y los importes no se parten.
+
 ## v1387 — 04/12/2026
 - Liquidación subcontratados: debajo de la factura sale un recuadro nuevo, "🔒 Cuentas internas". Muestra lo que nos debe cada subcontratado (taller y recambios, sin IVA) y lo que se le descuenta cada mes, con el saldo. Se pueden añadir y borrar movimientos. Es solo para la oficina: no sale ni en el Excel, ni en la factura PDF, ni en el correo. Tabla nueva `subcontratado_deuda`.
 
