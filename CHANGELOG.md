@@ -1,3 +1,7 @@
+## v1390 — 04/12/2026
+- Liquidación subcontratados: al guardar, las líneas "Gasto a descontar" se apuntan solas como descontado (🔗) en las cuentas internas del subcontratado. Si guardas otra vez, se sustituyen y no se duplican. Solo pasa con los subcontratados que ya llevan cuentas internas (de momento, Miguel Ángel).
+- Base de datos: índice nuevo en `autofacturas_lineas.numero_albaran`, para que la liquidación de las cisternas no se corte por tiempo al buscar las preliquidaciones.
+
 ## v1389 — 04/12/2026
 - Factura PDF de subcontratados: el desglose (subtotal, alquiler, pronto pago, gastos, IVA, paralizaciones…) empieza a la izquierda. Los conceptos largos bajan de línea en vez de pisar el importe.
 

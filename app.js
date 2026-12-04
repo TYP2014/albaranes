@@ -10890,6 +10890,7 @@ async function liqGuardar() {
     if (error) throw error;
     d.guardada = data;
     toast('💾 Liquidación guardada: ' + d.cfg.corto + ' · ' + _LIQ_MESES[d.mes - 1] + ' ' + d.anio, 'ok');
+    try { await _liqDeudaSync(d); } catch (e2) { console.error('[v1390] cuentas internas:', e2); toast('⚠️ Liquidación guardada, pero no se pudo apuntar el descuento en sus cuentas internas', 'warn'); }
     liqRender();
     if (!d.cfg.facturaPropia) await liqFacturaPDF();   // v789: al guardar sale el PDF de la factura (otra vez si se vuelve a guardar)
   } catch (e) { toast('⚠️ No se pudo guardar: ' + (e.message || e), 'err'); }
@@ -11003,19 +11004,40 @@ async function _liqDeudaPintar(key, recargar) {
   let tb = '';
   L.forEach(m => { saldo = Math.round((saldo + Number(m.importe)) * 100) / 100;
     const neg = Number(m.importe) < 0;
-    tb += '<tr><td style="padding:4px 8px;white-space:nowrap">' + (m.fecha ? m.fecha.split('-').reverse().join('/') : '') + '</td><td style="padding:4px 8px">' + esc(m.concepto) + (m.ref ? ' <span style="color:var(--mu);font-size:11px">(' + esc(m.ref) + ')</span>' : '') + '</td>'
+    tb += '<tr><td style="padding:4px 8px;white-space:nowrap">' + (m.fecha ? m.fecha.split('-').reverse().join('/') : '') + '</td><td style="padding:4px 8px">' + esc(m.concepto) + (m.ref && !/^liq:/.test(m.ref) ? ' <span style="color:var(--mu);font-size:11px">(' + esc(m.ref) + ')</span>' : '') + (m.ref && /^liq:/.test(m.ref) ? ' <span style="color:var(--mu);font-size:11px" title="Apuntado solo al guardar la liquidación">🔗</span>' : '') + '</td>'
       + '<td style="padding:4px 8px;text-align:right;white-space:nowrap;color:' + (neg ? '#15803d' : '#b91c1c') + '">' + f2(m.importe) + '</td><td style="padding:4px 8px;text-align:right;white-space:nowrap;font-weight:700">' + f2(saldo) + '</td>'
       + '<td style="padding:4px 4px"><button class="btn bs" style="font-size:11px;padding:2px 6px" title="Borrar este movimiento" onclick="liqDeudaBorrar(\'' + m.id + '\')">🗑</button></td></tr>'; });
   if (!L.length) tb = '<tr><td colspan="5" style="padding:8px;color:var(--mu)">Sin movimientos. No debe nada.</td></tr>';
   box.innerHTML = '<details' + (L.length ? ' open' : '') + ' style="border:2px dashed #b45309;border-radius:8px;padding:8px 12px;background:#fffbeb">'
     + '<summary style="cursor:pointer;font-weight:800;color:#92400e">🔒 Cuentas internas de ' + esc(LIQ_AUTONOMOS[key] ? LIQ_AUTONOMOS[key].corto : key) + ' — NOS DEBE: <span style="color:' + (saldo > 0 ? '#b91c1c' : '#15803d') + '">' + f2(saldo) + '</span>'
-    + ' <span style="font-weight:400;font-size:11.5px;color:var(--mu)">(solo oficina; NO sale en Excel, factura ni correo)</span></summary>'
+    + ' <span style="font-weight:400;font-size:11.5px;color:var(--mu)">(solo oficina; NO sale en Excel, factura ni correo · los «Gasto a descontar» se apuntan solos al guardar la liquidación)</span></summary>'
     + '<table style="border-collapse:collapse;font-size:12.5px;margin-top:8px;width:100%"><tr style="background:#fef3c7"><th style="padding:4px 8px;text-align:left">Fecha</th><th style="padding:4px 8px;text-align:left">Concepto</th><th style="padding:4px 8px;text-align:right">Importe</th><th style="padding:4px 8px;text-align:right">Debe</th><th></th></tr>' + tb + '</table>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center"><input id="liqDeuFecha" type="date" class="fil-sel" style="font-size:12px">'
     + '<input id="liqDeuConc" type="text" placeholder="Concepto (ej. Taller Bogatell 1365NMH, fra. …)" class="fil-sel" style="flex:1;min-width:220px;font-size:12px">'
     + '<input id="liqDeuImp" type="text" placeholder="Importe sin IVA" class="fil-sel" style="width:120px;font-size:12px">'
     + '<button class="btn bs" style="font-size:12px" onclick="liqDeudaAnadir(1)" title="Nos debe más (taller, recambio…)">+ Nos debe</button>'
     + '<button class="btn bs" style="font-size:12px" onclick="liqDeudaAnadir(-1)" title="Se le descuenta en su factura">− Descontado</button></div></details>';
+}
+// v1390 (JC 04/12/2026): al GUARDAR la liquidación, las líneas 'Gasto a descontar' se apuntan SOLAS como
+// '− Descontado' en sus cuentas internas (ref liq:<clave>|<año-mes>). Si se vuelve a guardar, se sustituyen (no se
+// duplican). Solo si ese subcontratado ya lleva cuentas internas (tiene algún movimiento): a los demás no se les toca.
+async function _liqDeudaSync(d) {
+  const ref = 'liq:' + d.key + '|' + d.anio + '-' + _p2(d.mes);
+  const { data: ya, error: e1 } = await sb.from('subcontratado_deuda').select('id,ref').eq('subcontratado', d.key);
+  if (e1) throw e1;
+  if (!(ya || []).length) return;   // no lleva cuentas internas
+  const gastos = _liqLineas.filter(l => l.tipo === 'gasto' && Number(l.importe));
+  const { error: e2 } = await sb.from('subcontratado_deuda').delete().eq('subcontratado', d.key).eq('ref', ref);
+  if (e2) throw e2;
+  if (gastos.length) {
+    const fecha = d.anio + '-' + _p2(d.mes) + '-' + _p2(new Date(d.anio, d.mes, 0).getDate());
+    const filas = gastos.map(l => ({ subcontratado: d.key, fecha, ref, importe: -Math.abs(_liqC(l.importe)),
+      concepto: 'Descontado en factura de ' + _LIQ_MESES[d.mes - 1] + ' ' + d.anio + (l.concepto ? ' (' + String(l.concepto) + ')' : '') }));
+    const { error: e3 } = await sb.from('subcontratado_deuda').insert(filas);
+    if (e3) throw e3;
+    toast('🔒 Apuntado en sus cuentas internas: −' + gastos.reduce((a, l) => a + Math.abs(Number(l.importe)), 0).toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €', 'ok');
+  }
+  delete _liqDeuda[d.key];
 }
 async function liqDeudaAnadir(signo) {
   const key = _liqDatos && _liqDatos.key; if (!key) return;
