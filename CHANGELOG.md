@@ -1,3 +1,10 @@
+## v1391 — 04/12/2026
+- Liquidación subcontratados: botón nuevo, "📅 Buscar albaranes olvidados de meses anteriores". Busca los albaranes del subcontratado de los 3 meses anteriores que no entraron en ninguna liquidación guardada. Marcas los que quieras y pulsas "Pasar los marcados a <mes>".
+- Esos albaranes salen en la liquidación del mes en un apartado propio, "📅 ALBARANES DE MESES ANTERIORES", cada uno con su mes ("de octubre 2026") y un botón "↩ devolver" por si te equivocas. Llevan el precio y el tramo de su mes.
+- En el Excel van en azul, con la columna "DE OTRO MES". En la factura, el concepto dice cuántos albaranes de otros meses incluye.
+- En su mes original salen fuera, como "pasado a la liquidación de <mes>", para que no se paguen dos veces.
+- Base de datos: columna nueva `albaranes.liq_mes`.
+
 ## v1390 — 04/12/2026
 - Liquidación subcontratados: al guardar, las líneas "Gasto a descontar" se apuntan solas como descontado (🔗) en las cuentas internas del subcontratado. Si guardas otra vez, se sustituyen y no se duplican. Solo pasa con los subcontratados que ya llevan cuentas internas (de momento, Miguel Ángel).
 - Base de datos: índice nuevo en `autofacturas_lineas.numero_albaran`, para que la liquidación de las cisternas no se corte por tiempo al buscar las preliquidaciones.

@@ -10770,6 +10770,20 @@ function liqFiltrarSel(q) {
   sel.innerHTML = keys.length ? keys.map(k => '<option value="' + esc(k) + '">' + esc(LIQ_AUTONOMOS[k].corto) + '</option>').join('') : '<option value="">(ninguno)</option>';
   if (keys.includes(prev)) sel.value = prev;
 }
+// v1391: una fila de la liquidación a partir de un albarán (precio y tramo de SU mes). null si no es de este subcontratado.
+const _LIQ_COLS = 'id,albaran,fecha,proveedor,obra,planta,tractora,tm,producto,transportista,precio,revisar_pago,estado_facturacion,liq_mes';
+function _liqFilaDe(r, key, f) {
+  const t = fixTransportista(String(r.transportista || getTransportista(r.tractora) || '').trim());
+  if (String(t || '').toUpperCase() !== key) return null;
+  const cfg = LIQ_AUTONOMOS[key], an = f.getFullYear(), me = f.getMonth() + 1;
+  const precio = cfg.cisterna ? 0 : _resFactPrecio(r);
+  const origen = String(r.planta || r.origen || ''), destino = String(r.obra || r.destino || '');
+  let tramo = '';
+  if (!cfg.cisterna) { try { tramo = _tarifaTramoDe(origen, destino, an, me, f.getDate()) || ''; } catch (e) {} }
+  return { f, fecha: _p2(f.getDate()) + '/' + _p2(me) + '/' + an, albaran: String(r.albaran || ''), tractora: String(r.tractora || ''),
+    origen, destino, producto: String(r.producto || ''), proveedor: String(r.proveedor || ''), tm: parseFloat(r.tm) || 0, precioBase: precio, tramo,
+    revisarPago: !!r.revisar_pago, noFact: r.estado_facturacion === 'no_facturable' };
+}
 async function liqCalcular() {
   const out = document.getElementById('liqAutOut');
   if (!out) return;
@@ -10782,19 +10796,20 @@ async function liqCalcular() {
   const filas = [];
   (records || []).forEach(r => {
     if (r._dup) return;
-    const t = fixTransportista(String(r.transportista || getTransportista(r.tractora) || '').trim());
-    if (String(t || '').toUpperCase() !== key) return;
     const f = _resFactParseFecha(r.fecha);
     if (!f || f.getFullYear() !== anio || f.getMonth() + 1 !== mes) return;
-    const precio = LIQ_AUTONOMOS[key].cisterna ? 0 : _resFactPrecio(r);
-    const tm = parseFloat(r.tm) || 0;
-    const origen = String(r.planta || r.origen || ''), destino = String(r.obra || r.destino || '');
-    let tramo = '';
-    if (!LIQ_AUTONOMOS[key].cisterna) { try { tramo = _tarifaTramoDe(origen, destino, anio, mes, f.getDate()) || ''; } catch (e) {} }
-    filas.push({ f, fecha: _p2(f.getDate()) + '/' + _p2(mes) + '/' + anio, albaran: String(r.albaran || ''), tractora: String(r.tractora || ''),
-      origen, destino, producto: String(r.producto || ''), proveedor: String(r.proveedor || ''), tm, precioBase: precio, tramo, revisarPago: !!r.revisar_pago, noFact: r.estado_facturacion === 'no_facturable' });
+    const x = _liqFilaDe(r, key, f); if (!x) return;
+    if (r.liq_mes && r.liq_mes !== ym) x.movido = r.liq_mes;   // v1391: pasado a la liquidación de otro mes
+    filas.push(x);
   });
-  filas.sort((a, b) => (a.f - b.f) || a.albaran.localeCompare(b.albaran, 'es', { numeric: true }));
+  // v1391 (JC 04/12/2026): albaranes OLVIDADOS de meses anteriores que se han pasado a ESTE mes (albaranes.liq_mes).
+  try {
+    const { data: atr, error: eA } = await sb.from('albaranes').select(_LIQ_COLS).eq('liq_mes', ym);
+    if (eA) throw eA;
+    (atr || []).forEach(r => { const f = _resFactParseFecha(r.fecha); if (!f || (f.getFullYear() === anio && f.getMonth() + 1 === mes)) return;
+      const x = _liqFilaDe(r, key, f); if (!x) return; x.atrasado = _LIQ_MESES[f.getMonth()] + ' ' + f.getFullYear(); x.idAlb = r.id; filas.push(x); });
+  } catch (e) { console.error('[v1391] albaranes de meses anteriores:', e); toast('No se pudieron leer los albaranes pasados de meses anteriores', 'err'); }
+  filas.sort((a, b) => ((a.atrasado ? 1 : 0) - (b.atrasado ? 1 : 0)) || (a.f - b.f) || a.albaran.localeCompare(b.albaran, 'es', { numeric: true }));
   const cont = {}; filas.forEach(x => { const k = x.albaran.replace(/^0+/, ''); if (k) cont[k] = (cont[k] || 0) + 1; });
   const repetidos = Object.keys(cont).filter(k => cont[k] > 1);
   const hoy = new Date(); const lim = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
@@ -10830,7 +10845,9 @@ async function liqCalcular() {
       if (String(g.numero || '') && String(g.numero) === String(_liqDatos.numero)) _liqDatos.numUsado = _LIQ_MESES[g.mes - 1] + ' ' + g.anio;
       (g.albaranes || []).forEach(n => { pagados[n] = _LIQ_MESES[g.mes - 1] + ' ' + g.anio + (g.numero ? ' (fra. ' + g.numero + ')' : ''); });
     });
-    filas.forEach(x => { const n = _liqNormAlb(x.albaran); if (n && pagados[n]) x.yaLiq = pagados[n]; });
+    filas.forEach(x => { const n = _liqNormAlb(x.albaran); if (n && pagados[n]) x.yaLiq = pagados[n];
+      if (x.movido && !x.yaLiq) x.yaLiq = 'pasado a la liquidación de ' + _LIQ_MESES[parseInt(x.movido.slice(5, 7), 10) - 1] + ' ' + x.movido.slice(0, 4); });   // v1391
+    _liqDatos.pagados = pagados;
     const G = _liqDatos.guardada;
     if (G && G.datos) {
       const D = G.datos;
@@ -10936,6 +10953,7 @@ function liqRender() {
   if (sinPrecio.length) avisos.push(sinPrecio.length + ' albarán(es) SIN PRECIO (van a 0 €): ' + [...new Set(sinPrecio.map(x => x.origen + ' → ' + x.destino))].slice(0, 6).map(esc).join(' · ') + (c.cisterna ? '. No están en ninguna preliquidación subida: escribe su precio a mano en la columna €/TN (el precio FINAL que cobra).' : '. Ponles tarifa en Tarifas por servicio (y vuelve a Calcular) o escribe el precio a mano en la columna €/TN.'));
   if (d.repetidos.length) avisos.push('Nº de albarán repetido: ' + d.repetidos.slice(0, 10).map(esc).join(', ') + ' — revisa que no sea el mismo viaje dos veces.');
   if (avisos.length) h += '<div style="background:rgba(198,40,40,.08);border:1px solid #c62828;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#8b1a1a;line-height:1.6">' + avisos.map(a => '⚠️ ' + a).join('<br>') + '</div>';
+  h += '<div style="margin-bottom:8px"><button class="btn bs" style="font-size:12px;border:1px solid #1d4ed8;color:#1d4ed8;font-weight:700" onclick="liqBuscarOlvidados()" title="Albaranes de ' + esc(c.corto) + ' de los 3 meses anteriores que NO entraron en ninguna liquidación guardada">📅 Buscar albaranes olvidados de meses anteriores</button><div id="liqOlvBox"></div></div>';   // v1391
   if (!d.filas.length) { h += '<div style="padding:12px;color:var(--mu)">No hay albaranes de ' + esc(c.corto) + ' en ' + _LIQ_MESES[d.mes - 1] + ' ' + d.anio + '.</div>'; }
   else {
     const act = _liqActivas(); const quit = d.filas.length - act.length;
@@ -10944,9 +10962,11 @@ function liqRender() {
     h += '<div id="liqTablaScroll" style="overflow-x:auto;max-height:420px;overflow-y:auto;border:1px solid var(--bd);border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:var(--s2);text-align:left;position:sticky;top:0">' +
       ['Entra','Fecha','Nº albarán','Tractora','Origen','Destino','Material','TN','€/TN','Importe'].map((x, i) => '<th style="padding:6px' + (i >= 7 ? ';text-align:right' : '') + '">' + x + '</th>').join('') + '</tr></thead><tbody>';
     d.filas.forEach((x, i) => {
+      if (x.atrasado && !(i > 0 && d.filas[i - 1].atrasado))   // v1391: apartado propio para los de meses anteriores
+        h += '<tr><td colspan="10" style="padding:7px 8px;background:#dbeafe;color:#1e3a8a;font-weight:800;border-top:2px solid #1d4ed8">📅 ALBARANES DE MESES ANTERIORES pasados a esta liquidación (se les olvidó en su mes)</td></tr>';
       const fuera = _liqEsFuera(x);
       const rojo = fuera ? ';background:rgba(245,158,11,.16);text-decoration:line-through;color:#8a5a00' : (!_liqPrecioDe(x) ? ';background:rgba(198,40,40,.10)' : '');
-      h += '<tr style="border-top:1px solid var(--bd)' + rojo + '"><td style="padding:5px 6px;text-align:center"><input type="checkbox"' + (fuera ? '' : ' checked') + ' onchange="liqToggleFila(' + i + ')" title="Quitar / volver a meter en la liquidación"></td><td style="padding:5px 6px;white-space:nowrap">' + esc(x.fecha) + '</td><td style="padding:5px 6px">' + (x.revisarPago ? '<span title="Marcado en el albarán: ya pagado al subcontratado">🟠 </span>' : '') + (x.noFact ? '<span title="Marcado NO FACTURABLE: no se factura al cliente. Revisa si se le paga al subcontratado">🚫 </span>' : '') + (x.yaLiq ? '<span title="Ya liquidado en ' + esc(x.yaLiq) + '">💾 </span>' : '') + esc(x.albaran) + (x.yaLiq ? '<div style="font-size:10.5px;color:#8a5a00;text-decoration:none">ya liquidado en ' + esc(x.yaLiq) + '</div>' : '') + '</td><td style="padding:5px 6px">' + esc(x.tractora) +
+      h += '<tr style="border-top:1px solid var(--bd)' + rojo + '"><td style="padding:5px 6px;text-align:center"><input type="checkbox"' + (fuera ? '' : ' checked') + ' onchange="liqToggleFila(' + i + ')" title="Quitar / volver a meter en la liquidación"></td><td style="padding:5px 6px;white-space:nowrap">' + esc(x.fecha) + (x.atrasado ? '<div style="font-size:10.5px;color:#1d4ed8;font-weight:700">📅 de ' + esc(x.atrasado) + ' <button class="btn bs" style="font-size:10px;padding:1px 5px" title="Devolverlo a su mes (sale de esta liquidación)" onclick="liqAtrasDevolver(\'' + x.idAlb + '\')">↩ devolver</button></div>' : '') + '</td><td style="padding:5px 6px">' + (x.revisarPago ? '<span title="Marcado en el albarán: ya pagado al subcontratado">🟠 </span>' : '') + (x.noFact ? '<span title="Marcado NO FACTURABLE: no se factura al cliente. Revisa si se le paga al subcontratado">🚫 </span>' : '') + (x.yaLiq ? '<span title="Ya liquidado en ' + esc(x.yaLiq) + '">💾 </span>' : '') + esc(x.albaran) + (x.yaLiq ? '<div style="font-size:10.5px;color:#8a5a00;text-decoration:none">' + (x.movido ? '' : 'ya liquidado en ') + esc(x.yaLiq) + '</div>' : '') + '</td><td style="padding:5px 6px">' + esc(x.tractora) +
         '</td><td style="padding:5px 6px">' + esc(x.origen) + '</td><td style="padding:5px 6px">' + esc(x.destino) + '</td><td style="padding:5px 6px">' + esc(x.producto) +
         '</td><td style="padding:5px 6px;text-align:right">' + x.tm.toLocaleString('es-ES', { maximumFractionDigits: 3 }) + '</td><td style="padding:3px 6px;text-align:right"><input value="' + (_liqPrecioDe(x) ? String(Math.round(_liqPrecioDe(x) * 10000) / 10000).replace('.', ',') : '') + '" data-liqp="' + i + '" placeholder="SIN PRECIO" title="Escribe el precio final (€/TN) para cambiarlo; déjalo vacío para volver al calculado" onchange="liqSetPrecio(' + i + ', this.value)" style="width:74px;padding:3px 5px;text-align:right;border:1px solid ' + (_liqPrecioMan.has(_liqIdFila(x)) ? '#2563eb;background:#eff6ff;font-weight:700' : (!_liqPrecioDe(x) ? '#c62828' : 'var(--bd)')) + ';border-radius:5px"></td>' +
         '<td style="padding:5px 6px;text-align:right">' + E(_liqImp(x)) + '</td></tr>';
@@ -10987,6 +11007,61 @@ function liqRender() {
   const _vSc2 = document.getElementById('liqTablaScroll'); if (_vSc2 && _vTop) _vSc2.scrollTop = _vTop;
   if (_vMismo) window.scrollTo(0, _vWin);
   if (_vFoco != null) { const f = out.querySelector('input[data-liqp="' + _vFoco + '"]'); if (f) { try { f.focus({ preventScroll: true }); f.select(); } catch (e) {} } }
+}
+// v1391 (JC 04/12/2026): ALBARANES OLVIDADOS. Busca los albaranes de este subcontratado de los 3 meses anteriores que
+// NO entraron en ninguna liquidación guardada; se marcan y pasan a la liquidación del mes que estás viendo
+// (albaranes.liq_mes = 'AAAA-MM'). Ahí salen en un apartado propio "de octubre 2026" y entran en Excel y factura.
+let _liqOlv = [];
+function _liqConcepto(d) {   // v1391: si entran albaranes de meses anteriores, se dice en el concepto
+  const atr = _liqActivas().filter(x => x.atrasado); const meses = [...new Set(atr.map(x => x.atrasado.toUpperCase()))];
+  return 'TRABAJOS REALIZADOS EN EL MES DE ' + _LIQ_MESES[d.mes - 1].toUpperCase() + ' DE ' + d.anio + (atr.length ? ' (INCLUYE ' + atr.length + ' ALBARÁN' + (atr.length > 1 ? 'ES' : '') + ' DE ' + meses.join(' Y ') + ')' : '') + ', SEGÚN CUADRANTE ADJUNTO.';
+}
+async function liqBuscarOlvidados() {
+  const d = _liqDatos, box = document.getElementById('liqOlvBox'); if (!d || !box) return;
+  box.innerHTML = '<div style="padding:8px;color:var(--mu);font-size:12px">Buscando en los 3 meses anteriores…</div>';
+  const ym = d.anio + '-' + _p2(d.mes); const pag = d.pagados || {};
+  const out = [];
+  try {
+    for (let k = 1; k <= 3; k++) {
+      const dt = new Date(d.anio, d.mes - 1 - k, 1), mm = _p2(dt.getMonth() + 1), aa = dt.getFullYear();
+      for (let desde = 0; ; desde += 1000) {
+        const { data, error } = await sb.from('albaranes').select(_LIQ_COLS).like('fecha', '%/' + mm + '/' + aa + '%').range(desde, desde + 999);
+        if (error) throw error;
+        (data || []).forEach(r => { if (r.liq_mes) return; const f = _resFactParseFecha(r.fecha); if (!f || f.getMonth() + 1 !== dt.getMonth() + 1 || f.getFullYear() !== aa) return;
+          const x = _liqFilaDe(r, d.key, f); if (!x) return; const n = _liqNormAlb(x.albaran); if (n && pag[n]) return;
+          x.idAlb = r.id; x.mesTxt = _LIQ_MESES[f.getMonth()] + ' ' + aa; out.push(x); });
+        if (!data || data.length < 1000) break;
+      }
+    }
+  } catch (e) { box.innerHTML = '<div style="color:#b91c1c;font-size:12px;padding:6px">No se pudo buscar: ' + esc(e.message || e) + '</div>'; return; }
+  out.sort((a, b) => a.f - b.f);
+  _liqOlv = out;
+  const mesTxt = _LIQ_MESES[d.mes - 1] + ' ' + d.anio;
+  if (!out.length) { box.innerHTML = '<div style="padding:8px;color:#15803d;font-size:12.5px;font-weight:700">✅ No hay albaranes olvidados de ' + esc(d.cfg.corto) + ' en los 3 meses anteriores.</div>'; return; }
+  let t = '<div style="margin-top:8px;border:2px solid #1d4ed8;border-radius:8px;padding:8px 10px;background:#eff6ff"><div style="font-weight:800;color:#1e3a8a;margin-bottom:6px">📅 ' + out.length + ' albarán(es) de meses anteriores que NO entraron en ninguna liquidación. Marca los que quieras pasar a ' + esc(mesTxt) + ':</div>'
+    + '<div style="max-height:260px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#dbeafe"><th></th><th style="text-align:left;padding:4px">Mes</th><th style="text-align:left;padding:4px">Fecha</th><th style="text-align:left;padding:4px">Nº albarán</th><th style="text-align:left;padding:4px">Tractora</th><th style="text-align:left;padding:4px">Origen → Destino</th><th style="text-align:right;padding:4px">TN</th><th style="text-align:right;padding:4px">Importe</th></tr>';
+  out.forEach((x, i) => { t += '<tr style="border-top:1px solid #bfdbfe"><td style="padding:4px"><input type="checkbox" data-olv="' + i + '"></td><td style="padding:4px">' + esc(x.mesTxt) + '</td><td style="padding:4px">' + esc(x.fecha) + '</td><td style="padding:4px">' + (x.noFact ? '🚫 ' : '') + (x.revisarPago ? '🟠 ' : '') + esc(x.albaran) + '</td><td style="padding:4px">' + esc(x.tractora) + '</td><td style="padding:4px">' + esc(x.origen) + ' → ' + esc(x.destino) + '</td><td style="padding:4px;text-align:right">' + x.tm.toLocaleString('es-ES', { maximumFractionDigits: 3 }) + '</td><td style="padding:4px;text-align:right">' + _feFmt(_liqR2(x.tm * (x.precioBase || 0))) + '</td></tr>'; });
+  t += '</table></div><div style="margin-top:8px;display:flex;gap:6px"><button class="btn" style="background:#1d4ed8;border-color:#1d4ed8;color:#fff;font-weight:800" onclick="liqOlvPasar()">➡ Pasar los marcados a ' + esc(mesTxt) + '</button><button class="btn bs" onclick="document.getElementById(\'liqOlvBox\').innerHTML=\'\'">Cerrar</button></div>'
+    + '<div style="font-size:11px;color:var(--mu);margin-top:4px">🟠 = marcado como ya pagado al subcontratado · 🚫 = no facturable. Los cisternas cogen el precio de su preliquidación.</div></div>';
+  box.innerHTML = t;
+}
+async function liqOlvPasar() {
+  const d = _liqDatos; if (!d) return;
+  const sel = [...document.querySelectorAll('#liqOlvBox input[data-olv]:checked')].map(c => _liqOlv[+c.dataset.olv]).filter(Boolean);
+  if (!sel.length) { toast('Marca algún albarán', 'warn'); return; }
+  const ym = d.anio + '-' + _p2(d.mes);
+  const { error } = await sb.from('albaranes').update({ liq_mes: ym }).in('id', sel.map(x => x.idAlb));
+  if (error) { toast('No se pudo pasar: ' + error.message, 'err'); return; }
+  (records || []).forEach(r => { if (sel.some(x => x.idAlb === r.id)) r.liq_mes = ym; });
+  toast('📅 ' + sel.length + ' albarán(es) pasados a ' + _LIQ_MESES[d.mes - 1] + ' ' + d.anio + '. Revisa y GUARDA la liquidación.', 'ok');
+  await liqCalcular();
+}
+async function liqAtrasDevolver(id) {
+  if (!confirm('¿Devolver este albarán a su mes? Sale de esta liquidación.')) return;
+  const { error } = await sb.from('albaranes').update({ liq_mes: null }).eq('id', id);
+  if (error) { toast('No se pudo: ' + error.message, 'err'); return; }
+  (records || []).forEach(r => { if (r.id === id) r.liq_mes = null; });
+  await liqCalcular();
 }
 // v1387 (JC 04/12/2026): CUENTAS INTERNAS (deuda) de cada subcontratado: lo que nos debe (talleres, recambios…
 // SIN IVA) y lo que se le descuenta cada mes. Es COSA INTERNA: NO sale en el Excel, ni en la factura, ni en el correo.
@@ -11110,7 +11185,7 @@ async function liqFacturaPDF(opts) {   // v1380: opts.devolver = no descarga, de
     const cols = [[X0, 60, 'CANTIDAD'], [X0 + 60, 265, 'CONCEPTO / DESCRIPCIÓN'], [X0 + 325, 85, 'PRECIO'], [X0 + 410, 95, 'TOTAL']];
     caja(X0, y, X1 - X0, 18, azul);
     cols.forEach(cc => { const t = _liqPdfTxt(cc[2]); tx(t, cc[0] + (cc[1] - fB.widthOfTextAtSize(t, 8.5)) / 2, y + 5.5, 8.5, fB, blanco); });
-    const conc = partir('TRABAJOS REALIZADOS EN EL MES DE ' + _LIQ_MESES[d.mes - 1].toUpperCase() + ' DE ' + d.anio + ', SEGÚN CUADRANTE ADJUNTO.', fN, 9, 255);
+    const conc = partir(_liqConcepto(d), fN, 9, 255);
     const alto = 8 + conc.length * 12;
     y -= alto;
     cols.forEach(cc => borde(cc[0], y, cc[1], alto));
@@ -11183,7 +11258,9 @@ function liqExcel(opts) {   // v1380: opts.devolver = no descarga, devuelve { by
   activas.forEach((x, i) => {
     const r = i + 2;
     // v779: fila SIN PRECIO (no está en ninguna preliquidación ni puesto a mano) → a 0 y en ROSA, para que se vea que algo falla.
-    const rosa = !_liqPrecioDe(x) ? s0 => Object.assign({}, s0, { fill: { patternType: 'solid', fgColor: { rgb: 'F8C8D0' } } }) : s0 => s0;
+    const rosa = !_liqPrecioDe(x) ? s0 => Object.assign({}, s0, { fill: { patternType: 'solid', fgColor: { rgb: 'F8C8D0' } } })
+      : (x.atrasado ? s0 => Object.assign({}, s0, { fill: { patternType: 'solid', fgColor: { rgb: 'DBEAFE' } } }) : s0 => s0);   // v1391: azul = de un mes anterior
+    if (x.atrasado) put(A, 'K' + r, 'ALBARÁN DE ' + x.atrasado.toUpperCase(), rosa(sTxt));
     put(A, 'A' + r, x.fecha, rosa(sTxt)); put(A, 'B' + r, x.tractora, rosa(sTxt));
     put(A, 'C' + r, { t: 'n', v: x.tm }, rosa(sNum)); put(A, 'D' + r, { t: 'n', v: _liqPrecioDe(x) }, rosa({ font: { name: 'Arial', sz: 10 }, border: bd, numFmt: '#,##0.00##' }));
     put(A, 'E' + r, { t: 'n', f: 'ROUND(C' + r + '*D' + r + ',2)', v: _liqImp(x) }, rosa(sEur));
@@ -11194,8 +11271,9 @@ function liqExcel(opts) {   // v1380: opts.devolver = no descarga, devuelve { by
   const rTot = last + 3;
   put(A, 'D' + rTot, 'TOTAL ALBARANES', sLbl);
   put(A, 'E' + rTot, { t: 'n', f: 'SUM(E2:E' + Math.max(2, last) + ')', v: activas.reduce((a, x) => a + _liqImp(x), 0) }, sEurB);
-  A['!ref'] = 'A1:J' + rTot;
-  A['!cols'] = [{ wch: 11 }, { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 8 }, { wch: 18 }, { wch: 28 }, { wch: 30 }, { wch: 34 }];
+  if (activas.some(x => x.atrasado)) put(A, 'K1', 'DE OTRO MES', sHead);   // v1391
+  A['!ref'] = (activas.some(x => x.atrasado) ? 'A1:K' : 'A1:J') + rTot;
+  A['!cols'] = [{ wch: 11 }, { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 8 }, { wch: 18 }, { wch: 28 }, { wch: 30 }, { wch: 34 }, { wch: 26 }];
   XLSX.utils.book_append_sheet(wb, A, 'Albaranes');
   // ---------- Factura ----------
   const F = {};
@@ -11211,7 +11289,7 @@ function liqExcel(opts) {   // v1380: opts.devolver = no descarga, devuelve { by
   const T = _liqTotales();
   put(F, 'B13', 'CANTIDAD', sHead); put(F, 'C13', 'CONCEPTO / DESCRIPCIÓN', sHead); put(F, 'D13', '', sHead); put(F, 'E13', 'PRECIO', sHead); put(F, 'F13', 'TOTAL', sHead);
   put(F, 'B14', { t: 'n', v: 1 }, sTxt);
-  put(F, 'C14', 'TRABAJOS REALIZADOS EN EL MES DE ' + _LIQ_MESES[d.mes - 1].toUpperCase() + ' DE ' + d.anio + ', SEGÚN CUADRANTE ADJUNTO.', sTxt); put(F, 'D14', '', sTxt);
+  put(F, 'C14', _liqConcepto(d), sTxt); put(F, 'D14', '', sTxt);
   put(F, 'E14', { t: 'n', f: 'Albaranes!E' + rTot, v: T.subAlb }, sEur);
   put(F, 'F14', { t: 'n', f: 'B14*E14', v: T.subAlb }, sEur);
   let r = 16;
