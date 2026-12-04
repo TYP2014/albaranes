@@ -12510,6 +12510,16 @@ function _facturacionModalHtml(r) {
       </button>
     </div>
     <div style="margin-top:6px">
+      <button onclick="event.stopPropagation();marcarLiqMesSig('${id}')"
+        style="width:100%;padding:8px 6px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:700;
+               border:1px solid ${r.liq_mes ? '#1d4ed8' : 'var(--bd)'};
+               background:${r.liq_mes ? '#1d4ed8' : 'var(--bg2)'};
+               color:${r.liq_mes ? '#fff' : 'var(--tx)'}"
+        title="Se le olvidó al subcontratado en su mes: pasa a su liquidación del MES SIGUIENTE, en el apartado 'Albaranes de meses anteriores'. Al cliente se le factura igual.">
+        📅 ${r.liq_mes ? 'EN LA LIQUIDACIÓN DE ' + _liqMesTxt(r.liq_mes).toUpperCase() + ' (pulsa para quitar)' : 'Pasar a la liquidación del subcontratado del mes siguiente'}
+      </button>
+    </div>
+    <div style="margin-top:6px">
       <button onclick="event.stopPropagation();marcarRevisarGeneral('${id}')"
         style="width:100%;padding:8px 6px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:700;
                border:1px solid ${r.marca_revisar ? '#ca8a04' : 'var(--bd)'};
@@ -12623,6 +12633,25 @@ async function marcarOfertado(id) {
 }
 // v252: alterna la marca naranja "revisar antes de abonar" (albaranes sustitutos
 // ya pagados al transportista). Guardado instantáneo, mismo patrón que facturación.
+// v1393 (JC 04/12/2026): desde el propio albarán, pasarlo a la liquidación del subcontratado del MES SIGUIENTE
+// (albaranes.liq_mes). Misma marca que el botón 📅 de la Liquidación subcontratados.
+function _liqMesTxt(ym) { const m = String(ym || '').match(/^(\d{4})-(\d{2})$/); return m ? _LIQ_MESES[+m[2] - 1] + ' ' + m[1] : String(ym || ''); }
+async function marcarLiqMesSig(id) {
+  const r = records.find(x => String(x.db_id) === String(id) || String(x._id) === String(id));
+  if (!r) { toast('No encuentro el albarán', 'err'); return; }
+  if (!r.db_id) { toast('Este albarán aún no está guardado en la base de datos', 'err'); return; }
+  if (!_puedeVerFacturacion()) { toast('No tienes permiso', 'err'); return; }
+  let nuevo = null;
+  if (!r.liq_mes) { const f = _resFactParseFecha(r.fecha); if (!f) { toast('El albarán no tiene fecha', 'err'); return; }
+    const sig = new Date(f.getFullYear(), f.getMonth() + 1, 1); nuevo = sig.getFullYear() + '-' + _p2(sig.getMonth() + 1); }
+  const antes = r.liq_mes; r.liq_mes = nuevo;
+  if (editId && (String(editId) === String(id))) { const cont = document.getElementById('mFacturacion'); if (cont) cont.innerHTML = _facturacionModalHtml(r); }
+  try {
+    const { error } = await sb.from('albaranes').update({ liq_mes: nuevo }).eq('id', r.db_id);
+    if (error) throw error;
+    toast(nuevo ? '📅 Pasa a la liquidación de ' + _liqMesTxt(nuevo) + ' de ' + (r.transportista || 'su subcontratado') : 'Quitado: vuelve a la liquidación de su mes', 'ok');
+  } catch (e) { r.liq_mes = antes; toast('⚠️ No se pudo guardar: ' + (e.message || e), 'err'); }
+}
 async function marcarRevisarPago(id) {
   const r = records.find(x => String(x.db_id) === String(id) || String(x._id) === String(id));
   if (!r) { toast('No encuentro el albarán', 'err'); return; }

@@ -1,3 +1,6 @@
+## v1393 — 04/12/2026
+- Ficha del albarán (Facturación): botón azul nuevo, "📅 Pasar a la liquidación del subcontratado del mes siguiente". El albarán sale en la liquidación de su subcontratado del mes siguiente, en el apartado "Albaranes de meses anteriores". Si lo vuelves a pulsar, se quita. Es la misma marca que el botón de buscar olvidados de la liquidación.
+
 ## v1392 — 04/12/2026
 - Albaranes olvidados: solo se buscan en los meses que tienen su liquidación guardada en la app. Agosto y los anteriores se hicieron a mano y salían todos como olvidados. Si un albarán lo quitaste tú a mano en su mes, sale avisado: "(lo quitaste a mano en su mes)".
 
