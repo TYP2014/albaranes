@@ -1,3 +1,6 @@
+## v1392 — 04/12/2026
+- Albaranes olvidados: solo se buscan en los meses que tienen su liquidación guardada en la app. Agosto y los anteriores se hicieron a mano y salían todos como olvidados. Si un albarán lo quitaste tú a mano en su mes, sale avisado: "(lo quitaste a mano en su mes)".
+
 ## v1391 — 04/12/2026
 - Liquidación subcontratados: botón nuevo, "📅 Buscar albaranes olvidados de meses anteriores". Busca los albaranes del subcontratado de los 3 meses anteriores que no entraron en ninguna liquidación guardada. Marcas los que quieras y pulsas "Pasar los marcados a <mes>".
 - Esos albaranes salen en la liquidación del mes en un apartado propio, "📅 ALBARANES DE MESES ANTERIORES", cada uno con su mes ("de octubre 2026") y un botón "↩ devolver" por si te equivocas. Llevan el precio y el tramo de su mes.

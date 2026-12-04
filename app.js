@@ -10839,6 +10839,8 @@ async function liqCalcular() {
     const { data: guard, error } = await sb.from('liquidaciones').select('anio,mes,numero,total,albaranes,datos,updated_at').eq('subcontratado', key);
     if (error) throw error;
     const pagados = {};
+    _liqDatos.mesesGuard = new Set((guard || []).map(g => g.anio + '-' + _p2(g.mes)));   // v1391
+    _liqDatos.quitadosOtros = new Set(); (guard || []).forEach(g => ((g.datos && g.datos.quitados) || []).forEach(k => _liqDatos.quitadosOtros.add(k)));
     (guard || []).forEach(g => {
       const esEste = g.anio === anio && g.mes === mes;
       if (esEste) { _liqDatos.guardada = g; return; }
@@ -10953,7 +10955,7 @@ function liqRender() {
   if (sinPrecio.length) avisos.push(sinPrecio.length + ' albarán(es) SIN PRECIO (van a 0 €): ' + [...new Set(sinPrecio.map(x => x.origen + ' → ' + x.destino))].slice(0, 6).map(esc).join(' · ') + (c.cisterna ? '. No están en ninguna preliquidación subida: escribe su precio a mano en la columna €/TN (el precio FINAL que cobra).' : '. Ponles tarifa en Tarifas por servicio (y vuelve a Calcular) o escribe el precio a mano en la columna €/TN.'));
   if (d.repetidos.length) avisos.push('Nº de albarán repetido: ' + d.repetidos.slice(0, 10).map(esc).join(', ') + ' — revisa que no sea el mismo viaje dos veces.');
   if (avisos.length) h += '<div style="background:rgba(198,40,40,.08);border:1px solid #c62828;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#8b1a1a;line-height:1.6">' + avisos.map(a => '⚠️ ' + a).join('<br>') + '</div>';
-  h += '<div style="margin-bottom:8px"><button class="btn bs" style="font-size:12px;border:1px solid #1d4ed8;color:#1d4ed8;font-weight:700" onclick="liqBuscarOlvidados()" title="Albaranes de ' + esc(c.corto) + ' de los 3 meses anteriores que NO entraron en ninguna liquidación guardada">📅 Buscar albaranes olvidados de meses anteriores</button><div id="liqOlvBox"></div></div>';   // v1391
+  h += '<div style="margin-bottom:8px"><button class="btn bs" style="font-size:12px;border:1px solid #1d4ed8;color:#1d4ed8;font-weight:700" onclick="liqBuscarOlvidados()" title="Albaranes de ' + esc(c.corto) + ' de los 3 meses anteriores (ya liquidados en la app) que NO entraron en su liquidación guardada">📅 Buscar albaranes olvidados de meses anteriores</button><div id="liqOlvBox"></div></div>';   // v1391
   if (!d.filas.length) { h += '<div style="padding:12px;color:var(--mu)">No hay albaranes de ' + esc(c.corto) + ' en ' + _LIQ_MESES[d.mes - 1] + ' ' + d.anio + '.</div>'; }
   else {
     const act = _liqActivas(); const quit = d.filas.length - act.length;
@@ -11024,12 +11026,13 @@ async function liqBuscarOlvidados() {
   try {
     for (let k = 1; k <= 3; k++) {
       const dt = new Date(d.anio, d.mes - 1 - k, 1), mm = _p2(dt.getMonth() + 1), aa = dt.getFullYear();
+      if (!(d.mesesGuard && d.mesesGuard.has(aa + '-' + mm))) continue;   // ese mes no se liquidó en la app (se hizo a mano): no se mira
       for (let desde = 0; ; desde += 1000) {
         const { data, error } = await sb.from('albaranes').select(_LIQ_COLS).like('fecha', '%/' + mm + '/' + aa + '%').range(desde, desde + 999);
         if (error) throw error;
         (data || []).forEach(r => { if (r.liq_mes) return; const f = _resFactParseFecha(r.fecha); if (!f || f.getMonth() + 1 !== dt.getMonth() + 1 || f.getFullYear() !== aa) return;
           const x = _liqFilaDe(r, d.key, f); if (!x) return; const n = _liqNormAlb(x.albaran); if (n && pag[n]) return;
-          x.idAlb = r.id; x.mesTxt = _LIQ_MESES[f.getMonth()] + ' ' + aa; out.push(x); });
+          x.idAlb = r.id; x.mesTxt = _LIQ_MESES[f.getMonth()] + ' ' + aa; x.quitadoAMano = !!(d.quitadosOtros && d.quitadosOtros.has(_liqPk(x))); out.push(x); });
         if (!data || data.length < 1000) break;
       }
     }
@@ -11040,7 +11043,7 @@ async function liqBuscarOlvidados() {
   if (!out.length) { box.innerHTML = '<div style="padding:8px;color:#15803d;font-size:12.5px;font-weight:700">✅ No hay albaranes olvidados de ' + esc(d.cfg.corto) + ' en los 3 meses anteriores.</div>'; return; }
   let t = '<div style="margin-top:8px;border:2px solid #1d4ed8;border-radius:8px;padding:8px 10px;background:#eff6ff"><div style="font-weight:800;color:#1e3a8a;margin-bottom:6px">📅 ' + out.length + ' albarán(es) de meses anteriores que NO entraron en ninguna liquidación. Marca los que quieras pasar a ' + esc(mesTxt) + ':</div>'
     + '<div style="max-height:260px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#dbeafe"><th></th><th style="text-align:left;padding:4px">Mes</th><th style="text-align:left;padding:4px">Fecha</th><th style="text-align:left;padding:4px">Nº albarán</th><th style="text-align:left;padding:4px">Tractora</th><th style="text-align:left;padding:4px">Origen → Destino</th><th style="text-align:right;padding:4px">TN</th><th style="text-align:right;padding:4px">Importe</th></tr>';
-  out.forEach((x, i) => { t += '<tr style="border-top:1px solid #bfdbfe"><td style="padding:4px"><input type="checkbox" data-olv="' + i + '"></td><td style="padding:4px">' + esc(x.mesTxt) + '</td><td style="padding:4px">' + esc(x.fecha) + '</td><td style="padding:4px">' + (x.noFact ? '🚫 ' : '') + (x.revisarPago ? '🟠 ' : '') + esc(x.albaran) + '</td><td style="padding:4px">' + esc(x.tractora) + '</td><td style="padding:4px">' + esc(x.origen) + ' → ' + esc(x.destino) + '</td><td style="padding:4px;text-align:right">' + x.tm.toLocaleString('es-ES', { maximumFractionDigits: 3 }) + '</td><td style="padding:4px;text-align:right">' + _feFmt(_liqR2(x.tm * (x.precioBase || 0))) + '</td></tr>'; });
+  out.forEach((x, i) => { t += '<tr style="border-top:1px solid #bfdbfe"><td style="padding:4px"><input type="checkbox" data-olv="' + i + '"></td><td style="padding:4px">' + esc(x.mesTxt) + '</td><td style="padding:4px">' + esc(x.fecha) + '</td><td style="padding:4px">' + (x.noFact ? '🚫 ' : '') + (x.revisarPago ? '🟠 ' : '') + esc(x.albaran) + (x.quitadoAMano ? ' <span style="color:#b45309;font-size:10.5px">(lo quitaste a mano en su mes)</span>' : '') + '</td><td style="padding:4px">' + esc(x.tractora) + '</td><td style="padding:4px">' + esc(x.origen) + ' → ' + esc(x.destino) + '</td><td style="padding:4px;text-align:right">' + x.tm.toLocaleString('es-ES', { maximumFractionDigits: 3 }) + '</td><td style="padding:4px;text-align:right">' + _feFmt(_liqR2(x.tm * (x.precioBase || 0))) + '</td></tr>'; });
   t += '</table></div><div style="margin-top:8px;display:flex;gap:6px"><button class="btn" style="background:#1d4ed8;border-color:#1d4ed8;color:#fff;font-weight:800" onclick="liqOlvPasar()">➡ Pasar los marcados a ' + esc(mesTxt) + '</button><button class="btn bs" onclick="document.getElementById(\'liqOlvBox\').innerHTML=\'\'">Cerrar</button></div>'
     + '<div style="font-size:11px;color:var(--mu);margin-top:4px">🟠 = marcado como ya pagado al subcontratado · 🚫 = no facturable. Los cisternas cogen el precio de su preliquidación.</div></div>';
   box.innerHTML = t;
