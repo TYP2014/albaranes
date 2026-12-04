@@ -10980,11 +10980,57 @@ function liqRender() {
   const est = G ? '<span style="color:#15803d;font-weight:700">Guardada el ' + new Date(G.updated_at).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · total ' + E(G.total) + '</span>' + (Math.abs(Number(G.total) - T.total) > 0.005 ? ' <span style="color:#c62828;font-weight:700">· ⚠️ has cambiado algo desde que se guardó: vuelve a guardar</span>' : '') + ' <button class="btn bs" style="font-size:10px;padding:3px 8px;margin-left:6px" onclick="liqBorrarGuardada()">🗑 Borrar guardada</button>' : '<span style="color:var(--mu)">Sin guardar</span>';
   h += '<div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:12px">' + est + (d.numUsado ? ' <span style="color:#c62828;font-weight:700">· ⚠️ el nº ' + esc(d.numero) + ' ya se usó en ' + esc(d.numUsado) + '</span>' : '') + '</div><div style="display:flex;gap:8px"><button class="btn bs" onclick="liqGuardar()" title="Apunta esta liquidación: precios a mano, líneas, quitados y los albaranes pagados (para que no se paguen dos veces)">Guardar liquidación</button>' + (c.facturaPropia ? '' : '<button class="btn bs" onclick="_liqConfirmNoFact() && liqFacturaPDF()" title="Descarga solo la FACTURA en PDF, con su nombre puesto (también sale sola al guardar)">Factura PDF</button>') + '<button class="btn bp" onclick="liqExcel()">Descargar Excel (Albaranes + Factura + Resumen)</button>' +
     '<button class="btn" style="background:#15803d;border-color:#15803d;color:#fff;font-weight:800" onclick="liqEnviarAbrir()" title="Manda el Excel' + (c.facturaPropia ? '' : ' y la factura en PDF') + ' por correo al subcontratado, sin descargar nada">Enviar por correo</button></div></div>';
-  out.innerHTML = h;
+  out.innerHTML = h + '<div id="liqDeudaBox" style="margin-top:16px"></div>';
+  _liqDeudaPintar(d.key);   // v1387: cuentas internas (deuda) del subcontratado
   // v1068: devolver la vista a donde estaba
   const _vSc2 = document.getElementById('liqTablaScroll'); if (_vSc2 && _vTop) _vSc2.scrollTop = _vTop;
   if (_vMismo) window.scrollTo(0, _vWin);
   if (_vFoco != null) { const f = out.querySelector('input[data-liqp="' + _vFoco + '"]'); if (f) { try { f.focus({ preventScroll: true }); f.select(); } catch (e) {} } }
+}
+// v1387 (JC 04/12/2026): CUENTAS INTERNAS (deuda) de cada subcontratado: lo que nos debe (talleres, recambios…
+// SIN IVA) y lo que se le descuenta cada mes. Es COSA INTERNA: NO sale en el Excel, ni en la factura, ni en el correo.
+// Tabla subcontratado_deuda (importe + = nos debe más · − = se le descuenta). El saldo es la suma.
+const _liqDeuda = {};
+async function _liqDeudaPintar(key, recargar) {
+  const box = document.getElementById('liqDeudaBox'); if (!box || !key) return;
+  if (recargar || !_liqDeuda[key]) {
+    try { const { data, error } = await sb.from('subcontratado_deuda').select('*').eq('subcontratado', key).order('fecha', { ascending: true, nullsFirst: true }).order('created_at');
+      if (error) throw error; _liqDeuda[key] = data || []; }
+    catch (e) { box.innerHTML = '<div style="color:var(--erd);font-size:12px">No se pudieron leer las cuentas internas: ' + esc(e.message || e) + '</div>'; return; }
+  }
+  const L = _liqDeuda[key]; let saldo = 0;
+  const f2 = n => Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  let tb = '';
+  L.forEach(m => { saldo = Math.round((saldo + Number(m.importe)) * 100) / 100;
+    const neg = Number(m.importe) < 0;
+    tb += '<tr><td style="padding:4px 8px;white-space:nowrap">' + (m.fecha ? m.fecha.split('-').reverse().join('/') : '') + '</td><td style="padding:4px 8px">' + esc(m.concepto) + (m.ref ? ' <span style="color:var(--mu);font-size:11px">(' + esc(m.ref) + ')</span>' : '') + '</td>'
+      + '<td style="padding:4px 8px;text-align:right;white-space:nowrap;color:' + (neg ? '#15803d' : '#b91c1c') + '">' + f2(m.importe) + '</td><td style="padding:4px 8px;text-align:right;white-space:nowrap;font-weight:700">' + f2(saldo) + '</td>'
+      + '<td style="padding:4px 4px"><button class="btn bs" style="font-size:11px;padding:2px 6px" title="Borrar este movimiento" onclick="liqDeudaBorrar(\'' + m.id + '\')">🗑</button></td></tr>'; });
+  if (!L.length) tb = '<tr><td colspan="5" style="padding:8px;color:var(--mu)">Sin movimientos. No debe nada.</td></tr>';
+  box.innerHTML = '<details' + (L.length ? ' open' : '') + ' style="border:2px dashed #b45309;border-radius:8px;padding:8px 12px;background:#fffbeb">'
+    + '<summary style="cursor:pointer;font-weight:800;color:#92400e">🔒 Cuentas internas de ' + esc(LIQ_AUTONOMOS[key] ? LIQ_AUTONOMOS[key].corto : key) + ' — NOS DEBE: <span style="color:' + (saldo > 0 ? '#b91c1c' : '#15803d') + '">' + f2(saldo) + '</span>'
+    + ' <span style="font-weight:400;font-size:11.5px;color:var(--mu)">(solo oficina; NO sale en Excel, factura ni correo)</span></summary>'
+    + '<table style="border-collapse:collapse;font-size:12.5px;margin-top:8px;width:100%"><tr style="background:#fef3c7"><th style="padding:4px 8px;text-align:left">Fecha</th><th style="padding:4px 8px;text-align:left">Concepto</th><th style="padding:4px 8px;text-align:right">Importe</th><th style="padding:4px 8px;text-align:right">Debe</th><th></th></tr>' + tb + '</table>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center"><input id="liqDeuFecha" type="date" class="fil-sel" style="font-size:12px">'
+    + '<input id="liqDeuConc" type="text" placeholder="Concepto (ej. Taller Bogatell 1365NMH, fra. …)" class="fil-sel" style="flex:1;min-width:220px;font-size:12px">'
+    + '<input id="liqDeuImp" type="text" placeholder="Importe sin IVA" class="fil-sel" style="width:120px;font-size:12px">'
+    + '<button class="btn bs" style="font-size:12px" onclick="liqDeudaAnadir(1)" title="Nos debe más (taller, recambio…)">+ Nos debe</button>'
+    + '<button class="btn bs" style="font-size:12px" onclick="liqDeudaAnadir(-1)" title="Se le descuenta en su factura">− Descontado</button></div></details>';
+}
+async function liqDeudaAnadir(signo) {
+  const key = _liqDatos && _liqDatos.key; if (!key) return;
+  const conc = (document.getElementById('liqDeuConc') || {}).value || '', fecha = (document.getElementById('liqDeuFecha') || {}).value || null;
+  const _ri = String((document.getElementById('liqDeuImp') || {}).value || '').trim(); const n = parseFloat(_ri.includes(',') ? _ri.replace(/\./g, '').replace(',', '.') : _ri);
+  if (!conc.trim() || !(n > 0)) { toast('Pon concepto e importe', 'warn'); return; }
+  const { error } = await sb.from('subcontratado_deuda').insert({ subcontratado: key, fecha, concepto: conc.trim(), importe: Math.round(signo * n * 100) / 100 });
+  if (error) { toast('No se pudo guardar: ' + error.message, 'err'); return; }
+  toast('✅ Anotado en sus cuentas internas'); _liqDeudaPintar(key, true);
+}
+async function liqDeudaBorrar(id) {
+  const key = _liqDatos && _liqDatos.key; if (!key || !confirm('¿Borrar este movimiento de sus cuentas internas?')) return;
+  const { error } = await sb.from('subcontratado_deuda').delete().eq('id', id);
+  if (error) { toast('No se pudo borrar: ' + error.message, 'err'); return; }
+  _liqDeudaPintar(key, true);
 }
 // v789 (JC 05/10/2026): FACTURA EN PDF directo (sin abrir el Excel ni Ctrl+P), solo para los que les HACEMOS
 // la factura (no las simulaciones). Se descarga sola al pulsar 💾 Guardar liquidación (si se vuelve a guardar,
