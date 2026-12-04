@@ -1,3 +1,6 @@
+## v1389 — 04/12/2026
+- Factura PDF de subcontratados: el desglose (subtotal, alquiler, pronto pago, gastos, IVA, paralizaciones…) empieza a la izquierda. Los conceptos largos bajan de línea en vez de pisar el importe.
+
 ## v1388 — 04/12/2026
 - Liquidación subcontratados: el resumen de la factura ocupa todo el ancho de la pantalla. Los conceptos largos bajan de línea en vez de salirse por la derecha, y los importes no se parten.
 

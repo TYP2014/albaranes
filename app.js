@@ -11097,7 +11097,9 @@ async function liqFacturaPDF(opts) {   // v1380: opts.devolver = no descarga, de
     txR(eur(T.subAlb), X0 + 405, yT, 9); txR(eur(T.subAlb), X1 - 5, yT, 9);
     // Desglose (mismo orden que la pestaña Factura del Excel)
     y -= 26;
-    const linea = (txt, v, bold, size) => { const s = size || 9.5; tx(txt, 300, y, s, bold ? fB : fN); txR(eur(v), X1 - 5, y, s, bold ? fB : fN); y -= 15; };
+    // v1389 (JC): el desglose empieza a la IZQUIERDA (X0) y el concepto largo baja de línea; el importe siempre a la derecha.
+    const linea = (txt, v, bold, size) => { const s = size || 9.5, f = bold ? fB : fN; const ls = partir(txt, f, s, X1 - X0 - 110);
+      ls.forEach((l, i) => tx(l, X0, y - i * (s + 3), s, f)); txR(eur(v), X1 - 5, y, s, f); y -= 15 + (ls.length - 1) * (s + 3); };
     const antes = _liqLineas.filter(l => (l.tipo === 'iva' || l.tipo === 'alquiler') && Number(l.importe));
     linea(antes.length ? 'SUBTOTAL ALBARANES' : 'SUBTOTAL', T.subAlb, true);
     if (antes.length) {
@@ -11112,7 +11114,7 @@ async function liqFacturaPDF(opts) {   // v1380: opts.devolver = no descarga, de
     _liqLineas.filter(l => l.tipo === 'siniva' && Number(l.importe)).forEach(l => linea(String(l.concepto || 'HORAS PARALIZACIÓN').toUpperCase() + ' (exento de IVA)', _liqC(Math.abs(l.importe) * (1 - c.pp / 100))));
     _liqLineas.filter(l => l.tipo === 'suplido' && Number(l.importe)).forEach(l => linea(String(l.concepto || 'SUPLIDOS').toUpperCase() + ' (suplido, sin IVA)', Math.abs(l.importe)));
     y -= 6;
-    page.drawLine({ start: { x: 300, y: y + 14 }, end: { x: X1, y: y + 14 }, thickness: 0.8, color: negro });
+    page.drawLine({ start: { x: X0, y: y + 14 }, end: { x: X1, y: y + 14 }, thickness: 0.8, color: negro });
     linea('TOTAL FACTURA', T.total, true, 12);
     // Cuadro fiscal
     y -= 20;
