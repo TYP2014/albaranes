@@ -1,3 +1,7 @@
+## v1394 — 05/12/2026
+- ITV › Próximas citas: si la cita tiene guardado su correo de Applus, el botón "✏️ Modificar / anular" abre ese correo (resguardo, en el Hotmail trans.yportes). Ahí se pulsa "Acceder a su Reserva" para modificarla o anularla. Si la cita no tiene correo guardado, abre la web de Applus como antes.
+- Base de datos: columna nueva `itv_citas.email_url`. Se han rellenado 8 de las 10 citas próximas. La 9074NMT y la 7091NND no están en ese Hotmail.
+
 ## v1393 — 04/12/2026
 - Ficha del albarán (Facturación): botón azul nuevo, "📅 Pasar a la liquidación del subcontratado del mes siguiente". El albarán sale en la liquidación de su subcontratado del mes siguiente, en el apartado "Albaranes de meses anteriores". Si lo vuelves a pulsar, se quita. Es la misma marca que el botón de buscar olvidados de la liquidación.
 

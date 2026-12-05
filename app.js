@@ -18765,6 +18765,13 @@ function _itvCitaEsIA(r) { return /(^|[\/_])cita_(ITV_)?[A-Z0-9]{6,8}[_.]/i.test
 function _itvQuienCita(r) { return _itvCitaEsIA(r) ? '🤖 IA (CITAS-ITV)' : (_itvCitaQuien[r.user_id] || ''); }
 async function itvCitaModificar(id) {
   const r = (itvCitasRecords || []).find(x => x.db_id === id); if (!r) return;
+  // v1394 (JC 05/12/2026): si sabemos cuál es el CORREO de Applus de esta cita (resguardo en el Hotmail), se abre
+  // ese correo y ahí se pulsa "Acceder a su Reserva" → anular. Si no, como antes: la web de Applus.
+  if (r.email_url && /^https:\/\/outlook\.(live|office)\.com\//.test(r.email_url)) {
+    window.open(r.email_url, '_blank', 'noopener');
+    toast('Abierto el correo de Applus de la ' + (r.matricula || '') + ': pulsa "Acceder a su Reserva" para modificarla o anularla', 'ok');
+    return;
+  }
   try { await navigator.clipboard.writeText(String(r.matricula || '')); } catch (e) {}
   window.open(_ITV_APPLUS_RESERVA, '_blank', 'noopener');
   toast('Matrícula ' + (r.matricula || '') + ' copiada. En Applus: "Modificar Reserva" → pega la matrícula y pon el email o teléfono con que se cogió la cita', 'ok');
