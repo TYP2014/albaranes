@@ -1,3 +1,6 @@
+## v1396 — 06/12/2026
+- Vacaciones › Semana: los colores son los mismos que los del calendario (vacaciones verde, asunto propio morado, baja naranja, permiso azul, falta rojo, excedencia gris) y llevan leyenda debajo de los días.
+
 ## v1395 — 06/12/2026
 - Vacaciones: columna nueva "SEMANA" entre Periodos y los botones. Para cada trabajador salen los 7 días (de lunes a domingo) con color si ese día no está: V = vacaciones (naranja), AP = asunto propio (azul), P = permiso (morado), B = baja (rojo), F = falta (negro), E = excedencia (gris). Los festivos salen en rojo claro y hoy va recuadrado. Las flechas ‹ › cambian de semana. En sábado y domingo enseña ya la semana siguiente.
 

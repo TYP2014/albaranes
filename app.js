@@ -26122,10 +26122,10 @@ function switchVacEmpresa(emp) {
 // libra cada día (puentes, la semana que viene…). Lunes a domingo; si hoy es sábado o domingo, empieza en el lunes
 // siguiente. Flechas ‹ › para moverse de semana. Colores por tipo de ausencia (lo anotado en los periodos).
 let _vacSemOff = 0;
-const _VAC_SEM_TIPOS = {
-  vacaciones: ['#f59e0b', 'V', 'Vacaciones'], asuntos_propios: ['#2563eb', 'AP', 'Asunto propio'],
-  permiso_retribuido: ['#7c3aed', 'P', 'Permiso retribuido'], baja_medica: ['#dc2626', 'B', 'Baja'],
-  falta_injustificada: ['#111827', 'F', 'Falta injustificada'], excedencia: ['#6b7280', 'E', 'Excedencia']
+const _VAC_SEM_TIPOS = {   // mismos colores que el calendario (VAC_COL), letra negra encima
+  vacaciones: [VAC_COL.vacaciones, 'V', 'Vacaciones'], asuntos_propios: [VAC_COL.asuntos_propios, 'AP', 'Asunto propio'],
+  permiso_retribuido: [VAC_COL.permiso_retribuido, 'P', 'Permiso retribuido'], baja_medica: [VAC_COL.baja_medica, 'B', 'Baja'],
+  falta_injustificada: [VAC_COL.falta_injustificada, 'F', 'Falta injustificada'], excedencia: [VAC_COL.excedencia, 'E', 'Excedencia']
 };
 function _vacIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function _vacSemDias() {
@@ -26144,7 +26144,8 @@ function _vacSemCab() {
     + '<button class="btn bs" style="padding:1px 7px;font-size:12px" onclick="_vacSemOff++;renderVac()" title="Semana siguiente">›</button>'
     + (_vacSemOff ? '<button class="btn bs" style="padding:1px 6px;font-size:10.5px" onclick="_vacSemOff=0;renderVac()">HOY</button>' : '') + '</div>'
     + '<div style="display:flex;gap:2px">' + D.map((d, i) => { const iso = _vacIso(d), fest = _vacEsFestivo(iso);
-      return '<div style="width:27px;text-align:center;font-size:10.5px;line-height:1.15;border-radius:4px;padding:1px 0;' + (fest ? 'background:#fee2e2;color:#b91c1c;' : (i >= 5 ? 'color:#94a3b8;' : '')) + (iso === hoy ? 'outline:2px solid #0b2545;' : '') + '" title="' + (fest ? 'FESTIVO' : '') + '">' + L[i] + '<br>' + d.getDate() + '</div>'; }).join('') + '</div>';
+      return '<div style="width:27px;text-align:center;font-size:10.5px;line-height:1.15;border-radius:4px;padding:1px 0;' + (fest ? 'background:#fee2e2;color:#b91c1c;' : (i >= 5 ? 'color:#94a3b8;' : '')) + (iso === hoy ? 'outline:2px solid #0b2545;' : '') + '" title="' + (fest ? 'FESTIVO' : '') + '">' + L[i] + '<br>' + d.getDate() + '</div>'; }).join('') + '</div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:3px;max-width:205px">' + Object.values(_VAC_SEM_TIPOS).map(t => '<span style="background:' + t[0] + ';color:#111;font-size:9.5px;font-weight:700;border-radius:3px;padding:0 3px" title="' + t[2] + '">' + t[1] + ' ' + t[2].split(' ')[0] + '</span>').join('') + '</div>';
 }
 function _vacSemFila(tid) {
   const D = _vacSemDias(), hoy = _vacIso(new Date());
@@ -26153,7 +26154,7 @@ function _vacSemFila(tid) {
     const iso = _vacIso(d), p = per.find(x => x.fecha_inicio <= iso && x.fecha_fin >= iso);
     const t = p ? (_VAC_SEM_TIPOS[p.tipo] || ['#64748b', '•', p.tipo]) : null, fest = _vacEsFestivo(iso);
     const bg = t ? t[0] : (fest ? '#fee2e2' : (i >= 5 ? '#f1f5f9' : '#fff'));
-    return '<div style="width:27px;height:22px;border:1px solid ' + (t ? t[0] : '#cbd5e1') + ';border-radius:4px;background:' + bg + ';color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;' + (iso === hoy ? 'outline:2px solid #0b2545;' : '') + '" title="' + d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) + (t ? ': ' + t[2] + (p.observaciones ? ' · ' + String(p.observaciones).replace(/"/g, '') : '') : (fest ? ': festivo' : '')) + '">' + (t ? t[1] : '') + '</div>';
+    return '<div style="width:27px;height:22px;border:1px solid ' + (t ? t[0] : '#cbd5e1') + ';border-radius:4px;background:' + bg + ';color:#111;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;' + (iso === hoy ? 'outline:2px solid #0b2545;' : '') + '" title="' + d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) + (t ? ': ' + t[2] + (p.observaciones ? ' · ' + String(p.observaciones).replace(/"/g, '') : '') : (fest ? ': festivo' : '')) + '">' + (t ? t[1] : '') + '</div>';
   }).join('') + '</div>';
 }
 // Helper: comprueba si una fecha (YYYY-MM-DD) es festivo
