@@ -1,3 +1,6 @@
+## v1395 — 06/12/2026
+- Vacaciones: columna nueva "SEMANA" entre Periodos y los botones. Para cada trabajador salen los 7 días (de lunes a domingo) con color si ese día no está: V = vacaciones (naranja), AP = asunto propio (azul), P = permiso (morado), B = baja (rojo), F = falta (negro), E = excedencia (gris). Los festivos salen en rojo claro y hoy va recuadrado. Las flechas ‹ › cambian de semana. En sábado y domingo enseña ya la semana siguiente.
+
 ## v1394 — 05/12/2026
 - ITV › Próximas citas: si la cita tiene guardado su correo de Applus, el botón "✏️ Modificar / anular" abre ese correo (resguardo, en el Hotmail trans.yportes). Ahí se pulsa "Acceder a su Reserva" para modificarla o anularla. Si la cita no tiene correo guardado, abre la web de Applus como antes.
 - Base de datos: columna nueva `itv_citas.email_url`. Se han rellenado 8 de las 10 citas próximas. La 9074NMT y la 7091NND no están en ese Hotmail.

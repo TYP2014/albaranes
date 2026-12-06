@@ -26118,6 +26118,44 @@ function switchVacEmpresa(emp) {
   renderVac();
 }
 
+// v1395 (JC 06/12/2026): mini-calendario de UNA SEMANA en la tabla de Vacaciones, para ver de un vistazo quién
+// libra cada día (puentes, la semana que viene…). Lunes a domingo; si hoy es sábado o domingo, empieza en el lunes
+// siguiente. Flechas ‹ › para moverse de semana. Colores por tipo de ausencia (lo anotado en los periodos).
+let _vacSemOff = 0;
+const _VAC_SEM_TIPOS = {
+  vacaciones: ['#f59e0b', 'V', 'Vacaciones'], asuntos_propios: ['#2563eb', 'AP', 'Asunto propio'],
+  permiso_retribuido: ['#7c3aed', 'P', 'Permiso retribuido'], baja_medica: ['#dc2626', 'B', 'Baja'],
+  falta_injustificada: ['#111827', 'F', 'Falta injustificada'], excedencia: ['#6b7280', 'E', 'Excedencia']
+};
+function _vacIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function _vacSemDias() {
+  const h = new Date(); h.setHours(0, 0, 0, 0);
+  const dw = (h.getDay() + 6) % 7;   // 0 = lunes
+  const lun = new Date(h); lun.setDate(h.getDate() - dw + (dw >= 5 ? 7 : 0) + _vacSemOff * 7);
+  return Array.from({ length: 7 }, (_, i) => { const d = new Date(lun); d.setDate(lun.getDate() + i); return d; });
+}
+function _vacSemCab() {
+  const D = _vacSemDias(), hoy = _vacIso(new Date()), L = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  const f = d => d.getDate() + '/' + (d.getMonth() + 1);
+  const ley = Object.values(_VAC_SEM_TIPOS).map(t => t[1] + ' = ' + t[2]).join(' · ');
+  return '<div style="display:flex;align-items:center;gap:4px;margin-bottom:3px;font-size:11.5px;font-weight:700;white-space:nowrap">'
+    + '<button class="btn bs" style="padding:1px 7px;font-size:12px" onclick="_vacSemOff--;renderVac()" title="Semana anterior">‹</button>'
+    + '<span title="' + ley + '">SEMANA ' + f(D[0]) + ' – ' + f(D[6]) + '</span>'
+    + '<button class="btn bs" style="padding:1px 7px;font-size:12px" onclick="_vacSemOff++;renderVac()" title="Semana siguiente">›</button>'
+    + (_vacSemOff ? '<button class="btn bs" style="padding:1px 6px;font-size:10.5px" onclick="_vacSemOff=0;renderVac()">HOY</button>' : '') + '</div>'
+    + '<div style="display:flex;gap:2px">' + D.map((d, i) => { const iso = _vacIso(d), fest = _vacEsFestivo(iso);
+      return '<div style="width:27px;text-align:center;font-size:10.5px;line-height:1.15;border-radius:4px;padding:1px 0;' + (fest ? 'background:#fee2e2;color:#b91c1c;' : (i >= 5 ? 'color:#94a3b8;' : '')) + (iso === hoy ? 'outline:2px solid #0b2545;' : '') + '" title="' + (fest ? 'FESTIVO' : '') + '">' + L[i] + '<br>' + d.getDate() + '</div>'; }).join('') + '</div>';
+}
+function _vacSemFila(tid) {
+  const D = _vacSemDias(), hoy = _vacIso(new Date());
+  const per = (vacPeriodos || []).filter(p => p.trabajador_id === tid && p.fecha_inicio && p.fecha_fin);
+  return '<div style="display:flex;gap:2px">' + D.map((d, i) => {
+    const iso = _vacIso(d), p = per.find(x => x.fecha_inicio <= iso && x.fecha_fin >= iso);
+    const t = p ? (_VAC_SEM_TIPOS[p.tipo] || ['#64748b', '•', p.tipo]) : null, fest = _vacEsFestivo(iso);
+    const bg = t ? t[0] : (fest ? '#fee2e2' : (i >= 5 ? '#f1f5f9' : '#fff'));
+    return '<div style="width:27px;height:22px;border:1px solid ' + (t ? t[0] : '#cbd5e1') + ';border-radius:4px;background:' + bg + ';color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;' + (iso === hoy ? 'outline:2px solid #0b2545;' : '') + '" title="' + d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) + (t ? ': ' + t[2] + (p.observaciones ? ' · ' + String(p.observaciones).replace(/"/g, '') : '') : (fest ? ': festivo' : '')) + '">' + (t ? t[1] : '') + '</div>';
+  }).join('') + '</div>';
+}
 // Helper: comprueba si una fecha (YYYY-MM-DD) es festivo
 function _vacEsFestivo(fechaStr) {
   return vacFestivos.some(f => f.fecha === fechaStr);
@@ -26267,6 +26305,7 @@ function renderVac() {
             <th style="padding:11px 10px;font-size:13px;font-weight:700;letter-spacing:.4px">VACACIONES (usadas / bolsa)</th>
             <th style="padding:11px 10px;font-size:13px;font-weight:700;letter-spacing:.4px">ASUNTOS PROPIOS</th>
             <th style="padding:11px 10px;font-size:13px;font-weight:700;letter-spacing:.4px">PERIODOS</th>
+            <th style="padding:6px 10px">${_vacSemCab()}</th>
             <th style="padding:11px 10px"></th>
           </tr>
         </thead>
@@ -26295,6 +26334,7 @@ function renderVac() {
             </td>
             <td style="padding:11px 10px">${s.ap_disfrutados}/${VAC_DIAS_ASUNTOS_PROPIOS} <span style="color:var(--tx)">(${s.ap_restantes} rest.)</span></td>
             <td style="padding:11px 10px">${s.periodos.length}</td>
+            <td style="padding:6px 10px">${_vacSemFila(t.id)}</td>
             <td style="padding:11px 10px;text-align:right;white-space:nowrap">
               <button class="btn bs" style="font-size:13px;padding:8px 14px;font-weight:700;color:#111;margin-right:5px" onclick="openVacTrabajadorDetalle('${t.id}')">VER PERIODOS</button>
               <button class="btn bs" style="font-size:13px;padding:8px 14px;font-weight:700;color:#111" onclick="openTrabajadorModal('${t.id}')">EDITAR</button>
