@@ -26157,6 +26157,35 @@ function _vacSemFila(tid) {
     return '<div style="width:44px;height:32px;border:1px solid ' + (t ? t[0] : '#cbd5e1') + ';border-radius:5px;background:' + bg + ';color:#111;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;' + (iso === hoy ? 'outline:2px solid #0b2545;' : '') + '" title="' + d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) + (t ? ': ' + t[2] + (p.observaciones ? ' · ' + String(p.observaciones).replace(/"/g, '') : '') : (fest ? ': festivo' : '')) + '">' + (t ? t[1] : '') + '</div>';
   }).join('') + '</div>';
 }
+// v1398 (JC 06/12/2026): botón "🎉 Festivos" en Vacaciones: lista del año y, para el admin, añadir / quitar días.
+// (Tabla vacaciones_festivos; solo el admin puede cambiarla por permisos de la BD.)
+function vacFestivosAbrir() {
+  let ov = document.getElementById('vacFestOv');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'vacFestOv'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:40px 10px;overflow:auto'; ov.onclick = e => { if (e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
+  const anio = vacAnioActivo || new Date().getFullYear(), esAdm = (typeof currentRole !== 'undefined' && currentRole === 'admin') || window._esAdmin === true;
+  const L = (vacFestivos || []).filter(f => String(f.fecha).slice(0, 4) === String(anio)).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+  const dia = f => new Date(f + 'T00:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  ov.innerHTML = '<div style="background:#fff;border-radius:10px;padding:18px 20px;max-width:620px;width:100%;font-family:var(--mn)">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-weight:800;font-size:16px">🎉 Festivos ' + anio + ' <span style="font-weight:400;font-size:12px;color:var(--mu)">(nacionales y de Cataluña; los locales, si se añaden)</span></div><button class="btn bs" onclick="document.getElementById(\'vacFestOv\').remove()">✕</button></div>'
+    + '<table style="width:100%;border-collapse:collapse;font-size:13.5px">' + (L.length ? L.map(f => '<tr style="border-top:1px solid #e2e8f0"><td style="padding:6px 4px;white-space:nowrap">' + dia(f.fecha) + '</td><td style="padding:6px 4px;font-weight:700">' + esc(f.nombre || '') + '</td><td style="padding:6px 4px;color:var(--mu);font-size:12px">' + esc(f.ambito || '') + '</td><td style="padding:6px 4px;text-align:right">' + (esAdm ? '<button class="btn bs" style="font-size:11px;padding:2px 8px;color:#b91c1c" onclick="vacFestivoQuitar(\'' + f.id + '\')">Quitar</button>' : '') + '</td></tr>').join('') : '<tr><td style="padding:10px;color:var(--mu)">No hay festivos apuntados para ' + anio + '.</td></tr>') + '</table>'
+    + (esAdm ? '<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:2px solid #e2e8f0;padding-top:10px"><input id="vacFestF" type="date" class="fil-sel"><input id="vacFestN" type="text" placeholder="Nombre (ej. Fiesta local Sant Vicenç)" class="fil-sel" style="flex:1;min-width:180px"><select id="vacFestA" class="fil-sel"><option value="local">local</option><option value="autonomico">autonómico</option><option value="nacional">nacional</option></select><button class="btn bp" onclick="vacFestivoAnadir()">+ Añadir</button></div>' : '<div style="margin-top:10px;font-size:12px;color:var(--mu)">Solo el administrador puede cambiar los festivos.</div>')
+    + '<div style="margin-top:8px;font-size:11.5px;color:var(--mu)">Cambia el año arriba a la derecha (selector "Año") para ver otro año. Los festivos no cuentan como laborables en las vacaciones.</div></div>';
+}
+async function vacFestivoAnadir() {
+  const f = (document.getElementById('vacFestF') || {}).value, n = ((document.getElementById('vacFestN') || {}).value || '').trim(), a = (document.getElementById('vacFestA') || {}).value || 'local';
+  if (!f || !n) { toast('Pon fecha y nombre', 'warn'); return; }
+  if ((vacFestivos || []).some(x => x.fecha === f)) { toast('Ese día ya está como festivo', 'warn'); return; }
+  const { data, error } = await sb.from('vacaciones_festivos').insert({ fecha: f, nombre: n, ambito: a }).select().single();
+  if (error) { toast('No se pudo añadir: ' + error.message, 'err'); return; }
+  vacFestivos.push(data); toast('🎉 Festivo añadido: ' + f.split('-').reverse().join('/')); vacFestivosAbrir(); renderVac();
+}
+async function vacFestivoQuitar(id) {
+  const f = (vacFestivos || []).find(x => x.id === id); if (!f) return;
+  if (!confirm('¿Quitar ' + f.fecha.split('-').reverse().join('/') + ' (' + (f.nombre || '') + ') de los festivos?')) return;
+  const { error } = await sb.from('vacaciones_festivos').delete().eq('id', id);
+  if (error) { toast('No se pudo quitar: ' + error.message, 'err'); return; }
+  vacFestivos = vacFestivos.filter(x => x.id !== id); toast('Festivo quitado'); vacFestivosAbrir(); renderVac();
+}
 // Helper: comprueba si una fecha (YYYY-MM-DD) es festivo
 function _vacEsFestivo(fechaStr) {
   return vacFestivos.some(f => f.fecha === fechaStr);

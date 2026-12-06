@@ -1,3 +1,7 @@
+## v1398 — 06/12/2026
+- Vacaciones: botón nuevo, "🎉 Festivos" (al lado de "Ver archivados"). Enseña los festivos del año elegido. El admin puede añadir días (por ejemplo, los dos festivos locales) y quitarlos.
+- Revisados los festivos de 2027 con el calendario oficial de Cataluña (Orden EMT/52/2026, DOGC 01/04/2026): los 12 que había en la app son correctos.
+
 ## v1397 — 06/12/2026
 - Vacaciones › Semana: las casillas, las letras y la leyenda son más grandes.
 - Calendario de festivos: se quita el lunes 07/12/2026 ("Constitución, lunes"), que en Cataluña no es festivo. El martes 08/12 sigue como festivo.
