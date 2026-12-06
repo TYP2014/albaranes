@@ -1,3 +1,7 @@
+## v1397 — 06/12/2026
+- Vacaciones › Semana: las casillas, las letras y la leyenda son más grandes.
+- Calendario de festivos: se quita el lunes 07/12/2026 ("Constitución, lunes"), que en Cataluña no es festivo. El martes 08/12 sigue como festivo.
+
 ## v1396 — 06/12/2026
 - Vacaciones › Semana: los colores son los mismos que los del calendario (vacaciones verde, asunto propio morado, baja naranja, permiso azul, falta rojo, excedencia gris) y llevan leyenda debajo de los días.
 
