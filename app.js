@@ -26435,7 +26435,7 @@ async function vacWaAbrir() {
   const L = (vacPeriodos || []).filter(p => ok.has(p.trabajador_id) && p.fecha_fin && p.fecha_fin >= hoy).sort((a, b) => a.fecha_inicio < b.fecha_inicio ? -1 : a.fecha_inicio > b.fecha_inicio ? 1 : 0);
   let tel = '', quien = 'logística';
   try { const { data } = await sb.from('app_ajustes').select('valor').eq('clave', 'whatsapp_logistica').maybeSingle(); if (data && data.valor) { tel = data.valor.tel || ''; quien = data.valor.nombre || quien; } } catch (e) { console.warn('[v1413] tel logística:', e); }
-  _vacWa = { L, sel: new Set(), tel, quien, nota: '' };
+  _vacWa = { L, sel: new Set(), tel, quien, nota: '', dest: 'socio', otroTel: '' };
   let ov = document.getElementById('vacWaOv');
   if (!ov) { ov = document.createElement('div'); ov.id = 'vacWaOv'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:30px 10px;overflow:auto'; ov.onclick = e => { if (e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
   _vacWaPintar();
@@ -26455,16 +26455,29 @@ function _vacWaPintar() {
   const txt = _vacWaTexto(), n = _vacWa.sel.size;
   ov.innerHTML = '<div style="background:#fff;border-radius:10px;padding:18px 20px;max-width:760px;width:100%;font-family:var(--mn)">'
     + '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800;font-size:16px">📲 WhatsApp a ' + esc(_vacWa.quien) + '</div><button class="btn bs" onclick="document.getElementById(\'vacWaOv\').remove()">Cerrar</button></div>'
-    + '<div style="font-size:12.5px;color:#475569;margin:6px 0 8px">Marca las ausencias que quieras avisar (las de hoy en adelante). Salen de lo anotado en la app.</div>'
+    + '<div style="font-size:12.5px;color:#475569;margin:6px 0 6px">Marca las ausencias que quieras avisar (las de hoy en adelante). Salen de lo anotado en la app.</div>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center"><span style="font-size:12px;font-weight:700">Marcar:</span>' + [['hoy', 'Las de hoy'], ['sem', 'Esta semana'], ['sig', 'Semana que viene'], ['nada', 'Ninguna']].map(x => '<button class="btn bs" style="font-size:12px;padding:4px 10px" onclick="vacWaMarcar(\'' + x[0] + '\')">' + x[1] + '</button>').join('') + '</div>'
     + '<div style="max-height:330px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px;padding:0 8px">' + (filas || '<div style="padding:12px;color:#64748b">No hay ausencias anotadas de hoy en adelante.</div>') + '</div>'
     + '<div style="margin-top:10px"><label style="font-size:12px">Añadir algo más (opcional)<br><textarea rows="2" oninput="_vacWa.nota=this.value;document.getElementById(\'vacWaPrev\').textContent=_vacWaTexto()" style="width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-family:inherit;font-size:14px">' + esc(_vacWa.nota) + '</textarea></label></div>'
     + '<div style="margin-top:8px;font-size:12px;font-weight:700">Así sale el mensaje:</div><pre id="vacWaPrev" style="white-space:pre-wrap;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:8px 10px;font-size:13.5px;min-height:40px;margin:4px 0 0">' + esc(txt || '— marca alguna ausencia —') + '</pre>'
-    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap"><span style="font-size:12px;color:#475569">Se abre en el chat de <b>' + esc(_vacWa.quien) + '</b>' + (_vacWa.tel ? ' (' + esc(_vacWa.tel.replace(/^34/, '')) + ')' : ' — <b style="color:#b91c1c">sin número guardado</b>') + '</span>'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap"><div style="font-size:13px;display:flex;flex-direction:column;gap:4px">'
+    + '<label style="cursor:pointer"><input type="radio" name="vacWaDest"' + (_vacWa.dest === 'socio' ? ' checked' : '') + ' onchange="_vacWa.dest=\'socio\';_vacWaPintar()"> A <b>' + esc(_vacWa.quien) + '</b>' + (_vacWa.tel ? ' (' + esc(_vacWa.tel.replace(/^34/, '')) + ')' : ' — <b style="color:#b91c1c">sin número guardado</b>') + '</label>'
+    + '<label style="cursor:pointer"><input type="radio" name="vacWaDest"' + (_vacWa.dest === 'otro' ? ' checked' : '') + ' onchange="_vacWa.dest=\'otro\';_vacWaPintar()"> A otra persona: <input type="tel" inputmode="numeric" placeholder="móvil (o vacío = eliges en WhatsApp)" value="' + esc(_vacWa.otroTel) + '" oninput="_vacWa.otroTel=this.value" onfocus="if(_vacWa.dest!==\'otro\'){_vacWa.dest=\'otro\';this.closest(\'label\').querySelector(\'input[type=radio]\').checked=true}" style="padding:4px 6px;border:1px solid #cbd5e1;border-radius:5px;width:230px;font-size:13px"></label></div>'
     + '<button class="btn" style="background:#25D366;color:#fff;font-weight:800;padding:10px 20px" onclick="vacWaEnviar()"' + (txt ? '' : ' disabled') + '>📲 Abrir WhatsApp' + (n ? ' (' + n + ')' : '') + '</button></div></div>';
+}
+function vacWaMarcar(q) {
+  if (!_vacWa) return;
+  if (q === 'nada') { _vacWa.sel.clear(); _vacWaPintar(); return; }
+  let a, b;
+  if (q === 'hoy') { a = b = _vacIso(new Date()); }
+  else { const h = new Date(); h.setHours(0, 0, 0, 0); const lun = new Date(h); lun.setDate(h.getDate() - ((h.getDay() + 6) % 7) + (q === 'sig' ? 7 : 0)); const dom = new Date(lun); dom.setDate(lun.getDate() + 6); a = _vacIso(lun); b = _vacIso(dom); }
+  _vacWa.L.forEach(p => { if (p.fecha_inicio <= b && p.fecha_fin >= a) _vacWa.sel.add(p.id); });
+  _vacWaPintar();
 }
 function vacWaEnviar() {
   const txt = _vacWaTexto(); if (!txt) { toast('Marca alguna ausencia', 'warn'); return; }
-  const tel = String(_vacWa.tel || '').replace(/\D/g, '');
+  let tel = String(_vacWa.dest === 'otro' ? (_vacWa.otroTel || '') : (_vacWa.tel || '')).replace(/\D/g, '');
+  if (tel.length === 9) tel = '34' + tel;   // móvil español sin prefijo
   window.open('https://wa.me/' + (tel || '') + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
 }
 // Helper: comprueba si una fecha (YYYY-MM-DD) es festivo

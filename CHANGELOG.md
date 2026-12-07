@@ -1,3 +1,6 @@
+## v1414 — 07/12/2026
+- WhatsApp a logística: atajos "Marcar: Las de hoy / Esta semana / Semana que viene / Ninguna" y elegir destino: Manuel (por defecto) u otra persona (móvil escrito o, vacío, se elige el contacto en WhatsApp).
+
 ## v1413 — 07/12/2026
 - Vacaciones: botón "📲 WhatsApp a logística". Se marcan una o varias ausencias anotadas (vacaciones, bajas, permisos, un día suelto…) de hoy en adelante y se abre WhatsApp en el chat de Manuel con el mensaje escrito (quién, qué, del día al día y cuándo vuelve). El número se guarda en app_ajustes (whatsapp_logistica).
 
