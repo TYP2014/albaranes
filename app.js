@@ -44967,7 +44967,7 @@ function openDecaModal(id) {
     <div class="fg" style="margin-bottom:10px"><label class="fl">Mercancía</label>
       <input class="fi" id="decaF_mercancia" value="${v('mercancia')}" placeholder="Ej. Cemento a granel"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-      <div class="fg"><label class="fl">Peso (kg)</label><input class="fi" type="number" step="1" id="decaF_peso_kg" value="${v('peso_kg')}"></div>
+      <div class="fg"><label class="fl">Peso NETO (kg) <span style="color:#b91c1c;font-weight:800">· sin la tara del camión</span></label><input class="fi" type="number" step="1" id="decaF_peso_kg" value="${v('peso_kg')}"></div>
       <div class="fg"><label class="fl">Bultos (si los hay)</label><input class="fi" id="decaF_bultos" value="${v('bultos')}" placeholder="opcional"></div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
@@ -46462,7 +46462,7 @@ function _xpPintar() {
     lbl('Remolque') + _xpCampoRemolque(inp) +
     lbl('Conductor') + _xpCampoConductor(inp) +
     _xpCampoCargador(inp) +
-    lbl('3. Kilos del ticket de báscula') + '<input id="xpPeso" type="number" inputmode="numeric" style="' + inp + ';font-size:22px" placeholder="28480">' +
+    lbl('3. Kilos NETOS de la mercancía') + '<div style="background:#fee2e2;border:2px solid #b91c1c;color:#7f1d1d;border-radius:8px;padding:8px 10px;margin:4px 0 6px;font-size:15px;font-weight:800;line-height:1.35">⚠️ PON EL PESO NETO (solo la carga, unos 28.000-30.000 kg).<br>NO pongas el BRUTO del camión (camión + carga, 40.000 kg o más).</div>' + '<input id="xpPeso" type="number" inputmode="numeric" style="' + inp + ';font-size:22px" placeholder="NETO, ej. 28480">' +
     '<button id="xpBtnGen" onclick="_xpGenerar()" style="margin-top:22px;width:100%;padding:16px;border:none;border-radius:10px;background:var(--ac);color:#fff;font-size:18px;font-weight:600;font-family:var(--ss);cursor:pointer">📄 Generar DeCA</button>' +
     '<div id="xpResultado"></div>' +
     '<div style="font-size:13px;color:var(--mu);margin:26px 0 8px">Mis DeCA de hoy y de ayer</div><div id="xpHoy"></div>' +
@@ -46482,6 +46482,8 @@ async function _xpGenerar() {
   if (!tractora) { toast('Elige el camión', 'err'); return; }
   if (!remolque) { toast('Pon la matrícula del remolque', 'err'); return; }
   if (!peso || peso < 1000 || peso > 45000) { toast('Los kilos no cuadran (entre 1.000 y 45.000)', 'err'); return; }
+  // v1411 (JC 07/12/2026): el peso va NETO. Más de 35.000 kg es casi seguro el BRUTO del camión.
+  if (peso > 35000 && !confirm('⚠️ Has puesto ' + peso.toLocaleString('es-ES') + ' kg.\n\nEso parece el peso BRUTO (camión + carga).\nEn el DeCA va el peso NETO (solo la mercancía, unos 28.000-30.000 kg).\n\nCancelar = corregir el peso\nAceptar = dejarlo así')) { const p = document.getElementById('xpPeso'); if (p) { p.focus(); p.select(); } return; }
   let origen, destino, mercancia;
   origen = _xpLeerSelect('xpOrigen'); destino = _xpLeerSelect('xpDestino'); mercancia = _xpLeerSelect('xpMerc');   // v787
   if (!_xpCargViaje()) { toast('Elige el cliente (quién os contrata)', 'err'); return; }
