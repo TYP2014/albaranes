@@ -1,3 +1,6 @@
+## v1418 — 07/12/2026
+- Seguridad: aviso de "equipo nuevo". Para los usuarios de oficina (admin, Marta, Mª del Mar), cada navegador queda apuntado (tabla app_dispositivos). Si se entra con ese usuario desde un equipo/navegador desconocido, llega un correo a juancarlos@ttesyportes2014.com con usuario, día, hora y equipo. El primer equipo de cada usuario se apunta sin avisar.
+
 ## v1417 — 07/12/2026
 - ITV "Modificar/anular": acepta también enlaces a correos de Microsoft 365 (outlook.office.com / outlook.cloud.microsoft), para las citas cogidas con administracion@ u oficina@.
 

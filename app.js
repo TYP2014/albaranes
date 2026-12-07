@@ -1465,6 +1465,41 @@ function userName(uid) {
   return u.name;
 }
 
+// ============================================================================
+// v1418 (JC 07/12/2026): AVISO DE "NUEVO DISPOSITIVO". Cada navegador donde se entra a la app guarda un
+// identificador propio (localStorage). Para la oficina (admin, Marta, Mª del Mar) se apunta en app_dispositivos;
+// si se entra con ese usuario desde un equipo/navegador que no estaba apuntado (y no es el primero), se manda
+// un correo a juancarlos@ttesyportes2014.com con usuario, día, hora y equipo. El primer equipo de cada usuario
+// se apunta en silencio. No bloquea nada: solo avisa.
+// ============================================================================
+const _DISP_OFICINA = ['6f657be7-1edd-4d5d-9895-cc6777ebbca1', '5059731a-3e41-4578-b61e-96f20b6d8cc8'];
+function _dispNavegador() {
+  const u = navigator.userAgent || '';
+  const so = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS X|Macintosh/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'otro sistema';
+  const nav = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'navegador';
+  return nav + ' en ' + so;
+}
+async function _dispControlar(user, profile) {
+  if (!user || !(currentRole === 'admin' || _DISP_OFICINA.includes(user.id))) return;
+  let dev = null;
+  try { dev = localStorage.getItem('typ_dev_id'); if (!dev) { dev = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)); localStorage.setItem('typ_dev_id', dev); } } catch (e) { return; }
+  const nav = _dispNavegador();
+  try {
+    const { data: mios, error } = await sb.from('app_dispositivos').select('dev_id').eq('user_id', user.id);
+    if (error) throw error;
+    if ((mios || []).some(d => d.dev_id === dev)) { await sb.from('app_dispositivos').update({ ultima_vez: new Date().toISOString(), navegador: nav }).eq('user_id', user.id).eq('dev_id', dev); return; }
+    const { error: eI } = await sb.from('app_dispositivos').insert({ user_id: user.id, dev_id: dev, navegador: nav });
+    if (eI) throw eI;
+    if (!(mios || []).length) return;   // primer equipo de este usuario: se apunta sin avisar
+    const ahora = new Date(), quien = (profile && profile.name) || user.email || '';
+    const txt = 'AVISO DE SEGURIDAD — App de albaranes\n\nSe ha entrado con el usuario "' + quien + '" (' + (user.email || '') + ') desde un EQUIPO O NAVEGADOR NUEVO que la app no conocía:\n\n'
+      + '• Día y hora: ' + ahora.toLocaleString('es-ES') + '\n• Equipo: ' + nav + '\n• Equipos ya conocidos de este usuario: ' + mios.length + '\n\n'
+      + 'Si has sido tú (portátil, móvil nuevo, otro navegador o has borrado el historial), no hay que hacer nada.\n'
+      + 'Si NO has sido tú: cambia la contraseña de ese usuario cuanto antes y avisa a Claude para revisar y cerrar la sesión.';
+    const r = await _feLlamar({ empresa: 'TYP', destino: 'cliente', para: 'juancarlos@ttesyportes2014.com', cc: '', asunto: '⚠️ App albaranes: entrada desde un equipo nuevo — ' + quien, texto: txt, doc_tipo: 'aviso_dispositivo', doc_id: dev });
+    if (!r || !r.ok) console.warn('[v1418] aviso dispositivo no enviado:', r && r.error);
+  } catch (e) { console.warn('[v1418] control de dispositivo:', e); }
+}
 async function onLogin(user) {
   currentUser = user;
   // Get role from profiles table
@@ -1484,6 +1519,7 @@ async function onLogin(user) {
     if (!_dpe && _dp) Object.assign(window._decaPerfil, { transportista: _dp.deca_transportista || '', solo: !!_dp.solo_deca, baja: !!_dp.deca_baja, dni: _dp.deca_dni || '', ver: _dp.deca_ver_origen || '' });
   } catch (e) { console.warn('[v753] perfil DeCA', e); }
   try { _errFlush(); if (currentRole === 'admin') { _errBadge(); setInterval(_errBadge, 10 * 60 * 1000); } } catch (e) {} // v706: chivato de errores
+  try { _dispControlar(user, profile); } catch (e) {} // v1418: aviso de entrada desde un equipo nuevo
   try { checkFactVencidas(); } catch (e) {} // v708: aviso facturas vencidas sin cobrar
   try { liqInitCard(); } catch (e) {} // v709: liquidacion de autonomos (solo admin/Marta/MdM)
   try { fiInitCard(); } catch (e) {} // v818: factura Hispalis / Transmargaz (solo admin)
