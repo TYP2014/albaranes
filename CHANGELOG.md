@@ -1,3 +1,6 @@
+## v1408 — 07/12/2026
+- Registro de facturas de subcontratados: columna "Nos factura a" (TYP / HISPALIS / IMPORT) en todos. En rojo con ⚠️ si no coincide con la empresa de su liquidación. En los meses que faltan sale a qué empresa debe facturar.
+
 ## v1407 — 07/12/2026
 - Registro de facturas de subcontratados: Portes 2014 Import se muestra como IMPORT (campo "Nos factura a", "paga", avisos). Se puede escribir IMPORT o PORTES; por dentro sigue siendo PORTES.
 
