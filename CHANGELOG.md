@@ -1,3 +1,6 @@
+## v1416 — 07/12/2026
+- DeCA: "✉️ sin enviar" solo en los de los últimos 3 días (los antiguos no se marcan, para no llenar la lista de avisos).
+
 ## v1415 — 07/12/2026
 - DeCA: debajo del nº sale "✉️ fecha hora · destinatario" si se ha enviado por correo, o "✉️ sin enviar". Se marca solo al enviar con ✉️ EMAIL (columnas deca.email_enviado_at / email_enviado_a; rellenados los envíos de hoy).
 - WhatsApp a logística: las fechas de otro año llevan el año (15/01/2027).
