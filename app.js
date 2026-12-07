@@ -34403,13 +34403,14 @@ async function _factTraerLineas(mes, proveedor, cols) {
 
 // J28: cuenta cuántas líneas tiene cada PDF cargado del mes → [{fichero, n}] ordenado.
 function _factContarArchivos(data) {
-  const c = {}, url = {};
+  const c = {}, url = {}, mes = {};
   (data || []).forEach(L => {
     if (!L.fichero) return;
     c[L.fichero] = (c[L.fichero] || 0) + 1;
     if (L.fichero_url && !url[L.fichero]) url[L.fichero] = L.fichero_url;
+    if (L.mes && !mes[L.fichero]) mes[L.fichero] = L.mes;   // v1412: de qué mes es cada autofactura
   });
-  return Object.keys(c).sort().map(f => ({ fichero: f, n: c[f], url: url[f] || null }));
+  return Object.keys(c).sort().map(f => ({ fichero: f, n: c[f], url: url[f] || null, mes: mes[f] || null }));
 }
 
 // J29: VER SUBIDAS — lista los PDF cargados de un mes SIN cruzar nada (rápido).
@@ -34458,18 +34459,29 @@ async function factBorrarSubida(mes, proveedor, fichero, nLineas) {
 }
 
 // J28: bloque HTML con la lista de PDF cargados del mes (para el informe).
-function _factBloqueArchivos(arr, esc) {
+function _factBloqueArchivos(arr, esc, mesActual) {
   if (!arr || !arr.length) return '';
-  let h = '<div style="margin-bottom:16px;padding:10px 12px;background:var(--bg2,#1a1a1a);border:1px solid var(--bd);border-radius:8px">';
-  h += '<div style="font-weight:700;color:var(--mu);font-size:11px;margin-bottom:6px">📎 AUTOFACTURAS CARGADAS ESTE MES (' + arr.length + ')</div>';
-  h += '<div style="font-size:11px;line-height:1.7;font-family:var(--mn)">';
-  arr.forEach(a => {
+  const lista = (L) => L.map(a => {
     const nom = a.url
       ? '<a href="' + a.url + '" target="_blank" rel="noopener" style="color:#7cc4ff;text-decoration:underline">' + esc(a.fichero) + '</a> 🔗'
       : esc(a.fichero);
-    h += '<div>• ' + nom + ' <span style="color:var(--mu)">(' + a.n + ' líneas)</span></div>';
-  });
-  h += '</div></div>';
+    return '<div>• ' + nom + ' <span style="color:var(--mu)">(' + a.n + ' líneas)</span></div>';
+  }).join('');
+  let h = '<div style="margin-bottom:16px;padding:10px 12px;background:var(--bg2,#1a1a1a);border:1px solid var(--bd);border-radius:8px">';
+  // v1412 (JC 07/12/2026): con el mes del repaso, separar las de ESTE mes de las del mes anterior (que solo se cargan para cruzar)
+  const otras = mesActual ? arr.filter(a => a.mes && a.mes !== mesActual) : [];
+  if (otras.length) {
+    const deEste = arr.filter(a => !otras.includes(a)), mesOtro = [...new Set(otras.map(a => a.mes))].sort().map(_factMesBonito).join(', ');
+    h += '<div style="font-weight:700;color:var(--mu);font-size:11px;margin-bottom:6px">📎 AUTOFACTURAS DE ' + esc(_factMesBonito(mesActual)).toUpperCase() + ' (' + deEste.length + ')</div>';
+    h += '<div style="font-size:11px;line-height:1.7;font-family:var(--mn)">' + (lista(deEste) || '<div style="color:var(--mu)">— ninguna —</div>') + '</div>';
+    h += '<div style="font-weight:700;color:#d4a017;font-size:11px;margin:12px 0 6px;border-top:1px dashed var(--bd);padding-top:10px">🔁 DE ' + esc(mesOtro).toUpperCase() + ' — SOLO PARA CRUZAR (' + otras.length + ')</div>';
+    h += '<div style="font-size:10.5px;color:var(--mu);margin-bottom:4px">Se cargan para que los albaranes de finales del mes anterior salgan como abonados. No son de este mes.</div>';
+    h += '<div style="font-size:11px;line-height:1.7;font-family:var(--mn);opacity:.8">' + lista(otras) + '</div>';
+  } else {
+    h += '<div style="font-weight:700;color:var(--mu);font-size:11px;margin-bottom:6px">📎 AUTOFACTURAS CARGADAS ESTE MES (' + arr.length + ')</div>';
+    h += '<div style="font-size:11px;line-height:1.7;font-family:var(--mn)">' + lista(arr) + '</div>';
+  }
+  h += '</div>';
   return h;
 }
 
@@ -37689,7 +37701,7 @@ function _factHolcimMostrarInforme() {
   const _fSin = (u.sinAlbaran || []).filter(L => !_sel || _famLinea(L) === _sel);
 
   let h = '';
-  h += _factBloqueArchivos(_factHolcimArchivos, esc);
+  h += _factBloqueArchivos(_factHolcimArchivos, esc, _factHolcimMesActual);
 
   // v107J44 — barra de botones por FAMILIA (repaso por familia/servicio)
   h += '<div style="margin-bottom:14px;padding:10px;background:var(--s2);border-radius:8px">';

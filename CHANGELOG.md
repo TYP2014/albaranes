@@ -1,3 +1,6 @@
+## v1412 — 07/12/2026
+- Repaso autofactura Holcim: la lista de PDF se separa en "Autofacturas de <mes>" y "De <mes anterior> — solo para cruzar" (antes salían todas juntas como "cargadas este mes").
+
 ## v1411 — 07/12/2026
 - DeCA exprés: el campo de kilos dice "Kilos NETOS de la mercancía" con un cartel rojo: poner el NETO, no el bruto del camión. Si se ponen más de 35.000 kg pregunta antes de crear el DeCA.
 - DeCA (oficina): la etiqueta del peso dice "Peso NETO (kg) · sin la tara del camión".
