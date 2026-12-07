@@ -1,3 +1,10 @@
+## v1400 — 07/12/2026
+- Facturación › Subcontratados: tarjeta nueva, **REGISTRO DE FACTURAS DE SUBCONTRATADOS** (tabla `subcontratado_facturas`), debajo de la liquidación.
+  - **Facturas que hace la app** (José Miguel, Joaquín, Miguel Ángel, Ciprián): al GUARDAR la liquidación, su PDF se guarda en el registro y se manda solo a Quipu GASTOS de la empresa que les paga. Solo se manda una vez. Si se vuelve a guardar y el total cambia, avisa para reenviarla.
+  - **Facturas que nos mandan** (Fran, Antonio, Aridflot, Satig, OP Trans): botón "📤 Subir factura". La IA (Haiku 4.5) lee el nº, la fecha, el CIF del cliente, la base, el IVA, el IRPF y el total. Los compara con su liquidación guardada de ese mes (✓ cuadra o ✗ diferencia) y, al guardar, la factura va a Quipu GASTOS.
+  - Por subcontratado y año. Salen en naranja los meses con liquidación guardada a los que les falta la factura. Hay botones para ver el PDF, enviar o reenviar a Quipu y borrar (las subidas).
+- Portero del correo (`enviar-correo` v7): destino nuevo `quipu_gastos`. La dirección de gastos de cada empresa la pone el servidor (`correo_robots.quipu_gastos`).
+
 ## v1399 — 07/12/2026
 - Liquidación subcontratados › Enviar por correo: cada subcontratado tiene su correo por defecto (tabla nueva `liq_emails`). Se guarda solo la primera vez que le envías algo; la próxima vez sale ya puesto, también la copia. Si lo cambias, se guarda el nuevo.
 - Arreglo: los envíos de liquidaciones no quedaban apuntados porque `correos_enviados.doc_id` era de tipo uuid. Ahora es texto, y "Ya enviada el…" funciona también en las liquidaciones.

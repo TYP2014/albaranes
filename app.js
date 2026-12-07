@@ -10758,6 +10758,7 @@ function liqInitCard() {
     const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);   // por defecto: el mes anterior
     mes.value = d.getFullYear() + '-' + _p2(d.getMonth() + 1);
   }
+  try { subfInit(); } catch (e) { console.error('[v1400] registro facturas subcontratados:', e); }
 }
 // v781: BUSCADOR del subcontratado: al escribir ('mi') se quedan solo los que tienen una palabra que EMPIEZA así
 // (José Miguel, Miguel Ángel) y se elige el primero. Sin acentos ni mayúsculas. Vacío = todos.
@@ -10909,6 +10910,7 @@ async function liqGuardar() {
     if (error) throw error;
     d.guardada = data;
     toast('💾 Liquidación guardada: ' + d.cfg.corto + ' · ' + _LIQ_MESES[d.mes - 1] + ' ' + d.anio, 'ok');
+    if (!d.cfg.facturaPropia) { try { await _subfRegistrarApp(d); } catch (e3) { console.error('[v1400] registrar factura app:', e3); toast('⚠️ Liquidación guardada, pero la factura no se pudo apuntar en el registro / Quipu: ' + (e3.message || e3), 'warn'); } }
     try { await _liqDeudaSync(d); } catch (e2) { console.error('[v1390] cuentas internas:', e2); toast('⚠️ Liquidación guardada, pero no se pudo apuntar el descuento en sus cuentas internas', 'warn'); }
     liqRender();
     if (!d.cfg.facturaPropia) await liqFacturaPDF();   // v789: al guardar sale el PDF de la factura (otra vez si se vuelve a guardar)
@@ -11009,6 +11011,188 @@ function liqRender() {
   const _vSc2 = document.getElementById('liqTablaScroll'); if (_vSc2 && _vTop) _vSc2.scrollTop = _vTop;
   if (_vMismo) window.scrollTo(0, _vWin);
   if (_vFoco != null) { const f = out.querySelector('input[data-liqp="' + _vFoco + '"]'); if (f) { try { f.focus({ preventScroll: true }); f.select(); } catch (e) {} } }
+}
+// ============================================================================
+// v1400 (JC 07/12/2026): REGISTRO DE FACTURAS DE SUBCONTRATADOS (tabla subcontratado_facturas).
+//  · Las que HACE LA APP (José Miguel, Joaquín, Miguel Ángel, Ciprián): al GUARDAR la liquidación se guarda
+//    su PDF en el registro y se manda SOLO a Quipu GASTOS de la empresa que les paga (una vez; si se vuelve a
+//    guardar se actualiza el PDF y, si ya estaba en Quipu, se avisa para reenviar a mano si cambió).
+//  · Las que NOS MANDAN (Fran, Antonio, Aridflot, Satig, OP Trans…): se SUBEN aquí; la IA lee nº, fecha,
+//    base, IVA, IRPF y total, se comparan con su liquidación guardada de ese mes y, al guardar, van a Quipu.
+//  · Quipu GASTOS: la dirección la pone el servidor (enviar-correo, destino 'quipu_gastos').
+// ============================================================================
+let _subf = { filas: [], liqs: [], sub: '', anio: new Date().getFullYear() };
+const _SUBF_CIF = { B90172735: 'TYP', B90286337: 'HISPALIS', B02657435: 'PORTES' };
+const _subfE = n => (n == null || n === '' || isNaN(n)) ? '—' : Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const _subfSlug = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+function subfInit() {
+  const card = document.getElementById('subfCard'); if (!card) return;
+  if (!_liqPuede()) { card.style.display = 'none'; return; }
+  card.style.display = ''; subfCargar();
+}
+async function subfCargar() {
+  const out = document.getElementById('subfOut'); if (!out) return;
+  out.innerHTML = '<div style="color:var(--mu);font-size:12px">Cargando…</div>';
+  try {
+    const [a, b] = await Promise.all([
+      sb.from('subcontratado_facturas').select('*').eq('anio', _subf.anio).order('mes', { ascending: false }),
+      sb.from('liquidaciones').select('subcontratado,anio,mes,total,numero,cliente:datos->>cliente').eq('anio', _subf.anio)]);
+    if (a.error) throw a.error; if (b.error) throw b.error;
+    _subf.filas = a.data || []; _subf.liqs = b.data || [];
+  } catch (e) { out.innerHTML = '<div style="color:#b91c1c;font-size:12px">No se pudo cargar el registro: ' + esc(e.message || e) + '</div>'; return; }
+  subfRender();
+}
+function _subfLiq(sub, anio, mes) { return (_subf.liqs || []).find(l => l.subcontratado === sub && l.anio === anio && l.mes === mes); }
+function subfRender() {
+  const out = document.getElementById('subfOut'); if (!out) return;
+  const keys = Object.keys(LIQ_AUTONOMOS), cor = k => (LIQ_AUTONOMOS[k] && LIQ_AUTONOMOS[k].corto) || k;
+  const fil = r => !_subf.sub || r.subcontratado === _subf.sub;
+  const rows = _subf.filas.filter(fil).map(r => ({ t: 'f', r }));
+  // Meses con liquidación guardada de los que hacen su factura y aún no la hemos subido
+  (_subf.liqs || []).filter(l => fil(l) && LIQ_AUTONOMOS[l.subcontratado] && LIQ_AUTONOMOS[l.subcontratado].facturaPropia && !_subf.filas.some(f => f.subcontratado === l.subcontratado && f.mes === l.mes && f.origen === 'subida'))
+    .forEach(l => rows.push({ t: 'falta', r: l }));
+  rows.sort((x, y) => (y.r.mes - x.r.mes) || cor(x.r.subcontratado).localeCompare(cor(y.r.subcontratado)));
+  const anios = []; for (let y = new Date().getFullYear(); y >= 2026; y--) anios.push(y);
+  let h = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'
+    + '<select class="fil-sel" onchange="_subf.sub=this.value;subfRender()"><option value="">Todos los subcontratados</option>' + keys.map(k => '<option value="' + esc(k) + '"' + (_subf.sub === k ? ' selected' : '') + '>' + esc(cor(k)) + '</option>').join('') + '</select>'
+    + '<select class="fil-sel" onchange="_subf.anio=+this.value;subfCargar()">' + anios.map(y => '<option' + (y === _subf.anio ? ' selected' : '') + '>' + y + '</option>').join('') + '</select>'
+    + '<button class="btn bp" style="margin-left:auto" onclick="subfSubirAbrir()">📤 Subir factura de un subcontratado</button></div>';
+  if (!rows.length) h += '<div style="padding:12px;color:var(--mu);font-size:13px">No hay facturas en ' + _subf.anio + '.</div>';
+  else {
+    const th = 'padding:6px 8px;text-align:left;font-size:12px;border-bottom:2px solid var(--bd)';
+    h += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="' + th + '">Mes</th><th style="' + th + '">Subcontratado</th><th style="' + th + '">Factura</th><th style="' + th + '">Nº</th><th style="' + th + '">Fecha</th><th style="' + th + ';text-align:right">Base</th><th style="' + th + ';text-align:right">Total</th><th style="' + th + ';text-align:right">Liquidación</th><th style="' + th + '">Quipu</th><th style="' + th + '"></th></tr>';
+    rows.forEach(({ t, r }) => {
+      const td = 'padding:6px 8px;border-bottom:1px solid var(--bd)', mesTxt = _LIQ_MESES[r.mes - 1] + ' ' + r.anio;
+      if (t === 'falta') { h += '<tr style="background:#fff7ed"><td style="' + td + '">' + esc(mesTxt) + '</td><td style="' + td + ';font-weight:700">' + esc(cor(r.subcontratado)) + '</td><td style="' + td + ';color:#b45309;font-weight:700" colspan="5">⏳ Falta su factura (liquidación guardada: ' + _subfE(r.total) + ')</td><td style="' + td + '"></td><td style="' + td + '" colspan="2"><button class="btn bs" style="font-size:11.5px" onclick="subfSubirAbrir(\'' + esc(r.subcontratado) + '\',\'' + r.anio + '-' + _p2(r.mes) + '\')">📤 Subir</button></td></tr>'; return; }
+      const liq = _subfLiq(r.subcontratado, r.anio, r.mes), lt = liq ? Number(liq.total) : (r.liq_total != null ? Number(r.liq_total) : null);
+      const dif = (lt != null && r.total != null) ? Math.round((Number(r.total) - lt) * 100) / 100 : null;
+      const cuadra = dif == null ? '' : (Math.abs(dif) <= 1 ? '<span style="color:#15803d;font-weight:800"> ✓</span>' : '<div style="color:#b91c1c;font-weight:800;font-size:11.5px">no cuadra: ' + (dif > 0 ? '+' : '') + _subfE(dif) + '</div>');
+      h += '<tr><td style="' + td + '">' + esc(mesTxt) + '</td><td style="' + td + ';font-weight:700">' + esc(cor(r.subcontratado)) + '</td><td style="' + td + '">' + (r.origen === 'app' ? '🧾 Hecha por la app' : '📤 Nos la mandó') + '</td><td style="' + td + '">' + esc(r.numero || '') + '</td><td style="' + td + ';white-space:nowrap">' + (r.fecha ? r.fecha.split('-').reverse().join('/') : '') + '</td><td style="' + td + ';text-align:right">' + _subfE(r.base) + '</td><td style="' + td + ';text-align:right;font-weight:700">' + _subfE(r.total) + '</td><td style="' + td + ';text-align:right">' + _subfE(lt) + cuadra + '</td>'
+        + '<td style="' + td + ';white-space:nowrap">' + (r.quipu_at ? '<span style="color:#15803d;font-weight:700" title="Enviada a Quipu gastos">✓ ' + new Date(r.quipu_at).toLocaleDateString('es-ES') + '</span> <button class="btn bs" style="font-size:10.5px;padding:1px 6px" onclick="subfQuipu(\'' + r.id + '\',true)">Reenviar</button>' : '<button class="btn bs" style="font-size:11.5px;color:#b45309" onclick="subfQuipu(\'' + r.id + '\')">Enviar a Quipu</button>') + '</td>'
+        + '<td style="' + td + ';white-space:nowrap">' + (r.file_path ? '<button class="btn bs" style="font-size:11.5px" onclick="subfVer(\'' + r.id + '\')">📄 Ver</button> ' : '') + (r.origen === 'subida' ? '<button class="btn bs" style="font-size:11.5px;color:#b91c1c" onclick="subfBorrar(\'' + r.id + '\')">🗑</button>' : '') + '</td></tr>';
+    });
+    h += '</table></div>';
+  }
+  out.innerHTML = h;
+}
+async function subfVer(id) {
+  const r = _subf.filas.find(x => x.id === id); if (!r || !r.file_path) return;
+  const { data, error } = await sb.storage.from('documentos').createSignedUrl(r.file_path, 600);
+  if (error) { toast('No se pudo abrir: ' + error.message, 'err'); return; }
+  window.open(data.signedUrl, '_blank', 'noopener');
+}
+async function _subfBlob(path) { const { data, error } = await sb.storage.from('documentos').download(path); if (error) throw error; return new Uint8Array(await data.arrayBuffer()); }
+async function _subfMandarQuipu(r, bytes) {
+  const emp = r.empresa || 'TYP', cor = (LIQ_AUTONOMOS[r.subcontratado] && LIQ_AUTONOMOS[r.subcontratado].corto) || r.subcontratado;
+  const nombre = r.file_name || ('Factura ' + cor + ' ' + _LIQ_MESES[r.mes - 1] + ' ' + r.anio + '.pdf');
+  const tipo = /\.pdf$/i.test(nombre) ? 'application/pdf' : (/\.png$/i.test(nombre) ? 'image/png' : 'image/jpeg');
+  const res = await _feLlamar({ empresa: emp, destino: 'quipu_gastos', asunto: 'Factura ' + cor + (r.numero ? ' nº ' + r.numero : '') + ' · ' + _LIQ_MESES[r.mes - 1] + ' ' + r.anio,
+    texto: 'Factura de ' + cor + ' de ' + _LIQ_MESES[r.mes - 1] + ' ' + r.anio + (r.total != null ? ' · total ' + _subfE(r.total) : '') + '.', adjuntos: [{ nombre, tipo, base64: _feB64(bytes) }], doc_tipo: 'subfactura', doc_id: r.id });
+  if (!res || !res.ok) throw new Error((res && res.error) || 'Quipu no contestó');
+  const at = new Date().toISOString(); await sb.from('subcontratado_facturas').update({ quipu_at: at, updated_at: at }).eq('id', r.id); r.quipu_at = at;
+}
+async function subfQuipu(id, reenviar) {
+  const r = _subf.filas.find(x => x.id === id); if (!r) return;
+  if (reenviar && !confirm('Esta factura YA se mandó a Quipu el ' + new Date(r.quipu_at).toLocaleDateString('es-ES') + '.\n¿Mandarla otra vez? (en Quipu saldrá dos veces si no borras la anterior)')) return;
+  if (!r.file_path) { toast('No tiene archivo guardado', 'err'); return; }
+  try { toast('Enviando a Quipu…'); await _subfMandarQuipu(r, await _subfBlob(r.file_path)); toast('✅ Enviada a Quipu gastos (' + (r.empresa || '') + ')', 'ok'); subfRender(); }
+  catch (e) { toast('⚠️ No se envió a Quipu: ' + (e.message || e), 'err'); }
+}
+async function subfBorrar(id) {
+  const r = _subf.filas.find(x => x.id === id); if (!r) return;
+  if (!confirm('¿Borrar del registro la factura ' + (r.numero || '') + ' de ' + r.subcontratado + '?' + (r.quipu_at ? '\n\nOJO: ya está en Quipu; allí NO se borra.' : ''))) return;
+  const { error } = await sb.from('subcontratado_facturas').delete().eq('id', id);
+  if (error) { toast('No se pudo borrar: ' + error.message, 'err'); return; }
+  if (r.file_path) { try { await sb.storage.from('documentos').remove([r.file_path]); } catch (e) {} }
+  toast('Borrada del registro'); subfCargar();
+}
+// Al GUARDAR una liquidación de las que hace la app
+async function _subfRegistrarApp(d) {
+  const P = await liqFacturaPDF({ devolver: true }); if (!P) throw new Error('no se pudo hacer el PDF');
+  const T = _liqTotales(), emp = d.cliente || d.cfg.cliente || 'TYP';
+  const path = 'subfacturas/' + _subfSlug(d.key) + '/' + d.anio + '-' + _p2(d.mes) + '_app.pdf';
+  const up = await sb.storage.from('documentos').upload(path, new Blob([P.bytes], { type: 'application/pdf' }), { upsert: true, contentType: 'application/pdf' });
+  if (up.error) throw up.error;
+  const { data: ya } = await sb.from('subcontratado_facturas').select('*').eq('subcontratado', d.key).eq('anio', d.anio).eq('mes', d.mes).eq('origen', 'app').maybeSingle();
+  const hoy = new Date(), campos = { empresa: emp, numero: String(d.numero || ''), fecha: ya && ya.fecha ? ya.fecha : hoy.getFullYear() + '-' + _p2(hoy.getMonth() + 1) + '-' + _p2(hoy.getDate()),
+    base: T.base, iva: T.iva, irpf: T.irpf, total: T.total, liq_total: T.total, file_path: path, file_name: P.nombre, updated_at: hoy.toISOString() };
+  let r;
+  if (ya) { const { data, error } = await sb.from('subcontratado_facturas').update(campos).eq('id', ya.id).select().single(); if (error) throw error; r = data; }
+  else { const { data, error } = await sb.from('subcontratado_facturas').insert(Object.assign({ subcontratado: d.key, anio: d.anio, mes: d.mes, origen: 'app' }, campos)).select().single(); if (error) throw error; r = data; }
+  if (!r.quipu_at) { await _subfMandarQuipu(r, P.bytes); toast('🧾 Factura apuntada en el registro y enviada a Quipu gastos', 'ok'); }
+  else if (ya && Math.abs(Number(ya.total || 0) - Number(T.total || 0)) > 0.009) toast('⚠️ Esta factura ya estaba en Quipu (' + new Date(r.quipu_at).toLocaleDateString('es-ES') + ') y el total ha cambiado: reenvíala desde el Registro de facturas', 'warn');
+  if (_subf.anio === d.anio) subfCargar();
+}
+// ---- SUBIR la factura que nos manda un subcontratado ----
+let _subfUp = null;
+function subfSubirAbrir(sub, ym) {
+  const keys = Object.keys(LIQ_AUTONOMOS), def = sub || (keys.find(k => LIQ_AUTONOMOS[k].facturaPropia) || keys[0]);
+  const d0 = new Date(); d0.setDate(1); d0.setMonth(d0.getMonth() - 1);
+  _subfUp = { sub: def, ym: ym || (d0.getFullYear() + '-' + _p2(d0.getMonth() + 1)), file: null, bytes: null, leido: null, estado: '', guardando: false };
+  document.getElementById('subfOv')?.remove();
+  const ov = document.createElement('div'); ov.id = 'subfOv'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9100;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 8px';
+  ov.innerHTML = '<div id="subfBox" style="background:#fff;color:#111;border-radius:12px;padding:18px 20px;width:min(680px,94vw);font-family:var(--mn)"></div>';
+  document.body.appendChild(ov); _subfUpRender();
+}
+function _subfUpRender() {
+  const box = document.getElementById('subfBox'); if (!box || !_subfUp) return;
+  const U = _subfUp, keys = Object.keys(LIQ_AUTONOMOS), [yy, mm] = U.ym.split('-').map(Number), liq = _subfLiq(U.sub, yy, mm);
+  const inp = 'padding:6px 8px;border:1px solid #ccc;border-radius:6px;font-size:13.5px;width:100%;box-sizing:border-box';
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800;font-size:16px">📤 Subir factura de un subcontratado</div><button class="btn bs" onclick="document.getElementById(\'subfOv\').remove();_subfUp=null">✕</button></div>'
+    + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><select class="fil-sel" onchange="_subfUp.sub=this.value;_subfUpRender()">' + keys.map(k => '<option value="' + esc(k) + '"' + (k === U.sub ? ' selected' : '') + '>' + esc(LIQ_AUTONOMOS[k].corto) + (LIQ_AUTONOMOS[k].facturaPropia ? '' : ' (se la hacemos nosotros)') + '</option>').join('') + '</select>'
+    + '<input type="month" class="fil-sel" value="' + U.ym + '" onchange="_subfUp.ym=this.value;_subfUpRender()"></div>'
+    + '<div style="margin-top:8px;font-size:12.5px">' + (liq ? 'Su liquidación guardada de ' + _LIQ_MESES[mm - 1] + ': <b>' + _subfE(liq.total) + '</b> · paga <b>' + esc(liq.cliente || '') + '</b>' : '<span style="color:#b45309">No hay liquidación guardada de ese mes: no se podrá comparar.</span>') + '</div>'
+    + '<div style="margin-top:10px"><input type="file" id="subfFile" accept="application/pdf,image/*" onchange="subfLeer(this.files[0])"></div>';
+  if (U.estado) h += '<div style="margin-top:8px;font-size:13px;color:#444">' + esc(U.estado) + '</div>';
+  if (U.leido) {
+    const L = U.leido, f = (k, t) => '<label style="font-size:11.5px">' + t + '<br><input style="' + inp + '" value="' + esc(L[k] == null ? '' : String(L[k])) + '" oninput="_subfUp.leido.' + k + '=this.value"></label>';
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">' + f('numero', 'Nº factura') + f('fecha', 'Fecha (aaaa-mm-dd)') + f('empresa', 'Nos factura a (TYP / HISPALIS / PORTES)') + f('base', 'Base') + f('iva', 'IVA') + f('irpf', 'IRPF') + f('total', 'TOTAL') + '</div>';
+    const tot = parseFloat(String(L.total).replace(',', '.'));
+    if (liq && !isNaN(tot)) { const dif = Math.round((tot - Number(liq.total)) * 100) / 100;
+      h += Math.abs(dif) <= 1 ? '<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#dcfce7;color:#15803d;font-weight:800">✓ Cuadra con su liquidación (' + _subfE(liq.total) + ')</div>'
+        : '<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#fee2e2;color:#b91c1c;font-weight:800">✗ NO cuadra: su factura ' + _subfE(tot) + ' · liquidación ' + _subfE(liq.total) + ' · diferencia ' + (dif > 0 ? '+' : '') + _subfE(dif) + '</div>'; }
+    if (liq && L.empresa && liq.cliente && String(L.empresa).toUpperCase() !== String(liq.cliente).toUpperCase()) h += '<div style="margin-top:6px;color:#b91c1c;font-weight:700;font-size:12.5px">⚠️ La factura va a ' + esc(L.empresa) + ' pero su liquidación es de ' + esc(liq.cliente) + '.</div>';
+    h += '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn bs" onclick="document.getElementById(\'subfOv\').remove();_subfUp=null">Cancelar</button><button class="btn" style="background:#15803d;color:#fff;font-weight:800"' + (U.guardando ? ' disabled' : '') + ' onclick="subfGuardarSubida()">' + (U.guardando ? 'Guardando…' : 'Guardar y enviar a Quipu gastos') + '</button></div>';
+  }
+  box.innerHTML = h;
+}
+async function subfLeer(file) {
+  if (!file || !_subfUp) return;
+  const U = _subfUp; U.file = file; U.bytes = new Uint8Array(await file.arrayBuffer()); U.leido = null; U.estado = '🤖 Leyendo la factura…'; _subfUpRender();
+  const [yy, mm] = U.ym.split('-').map(Number), liq = _subfLiq(U.sub, yy, mm);
+  try {
+    const esPdf = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name);
+    const blk = esPdf ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: _feB64(U.bytes) } } : { type: 'image', source: { type: 'base64', media_type: file.type || 'image/jpeg', data: _feB64(U.bytes) } };
+    const prompt = 'Es una factura de un transportista subcontratado a una empresa de transportes. Devuelve SOLO un JSON (sin texto alrededor) con: {"numero":"nº de factura","fecha":"AAAA-MM-DD (fecha de la factura)","cif_cliente":"CIF/NIF del CLIENTE (a quién va dirigida, NO el del emisor)","base":número,"iva":número (cuota de IVA en euros),"irpf":número (retención en euros, positivo; 0 si no hay),"total":número (TOTAL a pagar)}. Números con punto decimal, sin símbolo €. Si un dato no aparece, null.';
+    const res = await fetch(IA_PROXY_URL, { method: 'POST', headers: await _iaCabeceras(), body: JSON.stringify({ model: 'claude-haiku-4-5', max_tokens: 800, messages: [{ role: 'user', content: [blk, { type: 'text', text: prompt }] }] }) });
+    if (!res.ok) throw new Error('IA HTTP ' + res.status);
+    const j = await res.json(), t = j.content.map(x => x.text || '').join('').replace(/```json|```/g, '').trim();
+    const L = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+    const cif = String(L.cif_cliente || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    L.empresa = _SUBF_CIF[cif] || (liq && liq.cliente) || '';
+    U.leido = L; U.estado = '';
+  } catch (e) { console.error('[v1400] IA factura subcontratado:', e); U.leido = { numero: '', fecha: '', empresa: (liq && liq.cliente) || '', base: '', iva: '', irpf: '', total: '' }; U.estado = '⚠️ La IA no pudo leerla (' + (e.message || e) + '): rellena los datos a mano.'; }
+  _subfUpRender();
+}
+async function subfGuardarSubida() {
+  const U = _subfUp; if (!U || !U.leido || U.guardando) return;
+  const L = U.leido, emp = String(L.empresa || '').toUpperCase().trim();
+  if (!['TYP', 'HISPALIS', 'PORTES'].includes(emp)) { toast('Pon a qué empresa nos factura: TYP, HISPALIS o PORTES', 'err'); return; }
+  const num = v => { let t = String(v == null ? '' : v).replace(/[€\s]/g, ''); if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); const x = parseFloat(t); return isNaN(x) ? null : Math.round(x * 100) / 100; };
+  const [yy, mm] = U.ym.split('-').map(Number), liq = _subfLiq(U.sub, yy, mm);
+  U.guardando = true; _subfUpRender();
+  try {
+    const ext = (U.file.name.match(/\.[a-z0-9]+$/i) || ['.pdf'])[0].toLowerCase();
+    const path = 'subfacturas/' + _subfSlug(U.sub) + '/' + U.ym + '_' + Date.now() + ext;
+    const up = await sb.storage.from('documentos').upload(path, U.file, { upsert: false, contentType: U.file.type || undefined }); if (up.error) throw up.error;
+    const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(L.fecha || '').trim()) ? String(L.fecha).trim() : null;
+    const { data: r, error } = await sb.from('subcontratado_facturas').insert({ subcontratado: U.sub, anio: yy, mes: mm, origen: 'subida', empresa: emp, numero: String(L.numero || ''), fecha,
+      base: num(L.base), iva: num(L.iva), irpf: num(L.irpf), total: num(L.total), liq_total: liq ? Number(liq.total) : null, file_path: path, file_name: U.file.name }).select().single();
+    if (error) throw error;
+    try { await _subfMandarQuipu(r, U.bytes); toast('✅ Factura guardada y enviada a Quipu gastos (' + emp + ')', 'ok'); }
+    catch (e2) { toast('⚠️ Guardada en el registro, pero NO se envió a Quipu: ' + (e2.message || e2) + ' (reinténtalo desde el registro)', 'err'); }
+    document.getElementById('subfOv')?.remove(); _subfUp = null; _subf.anio = yy; subfCargar();
+  } catch (e) { U.guardando = false; _subfUpRender(); toast('No se pudo guardar: ' + (e.message || e), 'err'); }
 }
 // v1391 (JC 04/12/2026): ALBARANES OLVIDADOS. Busca los albaranes de este subcontratado de los 3 meses anteriores que
 // NO entraron en ninguna liquidación guardada; se marcan y pasan a la liquidación del mes que estás viendo
