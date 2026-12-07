@@ -44877,6 +44877,7 @@ function _decaRender() {
               <button class="btn bs" style="font-size:12px;padding:9px 14px;letter-spacing:.5px" onclick="openDecaModal('${d.id}')">VER / EDITAR</button>
               ${anul ? '' : `<button class="btn bi" style="font-size:12px;padding:9px 14px;margin-left:8px;letter-spacing:.5px" onclick="abrirDecaPDF('${d.id}')" title="${d.file_url ? 'Abrir el PDF' : 'Generar el PDF con el QR'}">${d.file_url ? 'VER PDF' : 'GENERAR PDF'}</button>`}
               ${anul ? '' : `<button class="btn bs" style="font-size:12px;padding:9px 14px;margin-left:8px;letter-spacing:.5px" onclick="compartirDecaPDF('${d.id}')" title="Copia el enlace y abre WhatsApp">ENVIAR</button>`}
+              ${anul ? '' : `<button class="btn bs" style="font-size:12px;padding:9px 14px;margin-left:8px;letter-spacing:.5px" onclick="decaEmailAbrir('${d.id}')" title="Enviar el PDF por correo">✉️ EMAIL</button>`}
               ${anul ? '' : `<button class="btn br" style="font-size:12px;padding:9px 14px;margin-left:8px;letter-spacing:.5px" onclick="anularDeca('${d.id}')" title="Marcar como anulado (no se borra)">ANULAR</button>`}
             </td>
           </tr>`;
@@ -45574,6 +45575,17 @@ function abrirDecaPDF(id) {
 }
 
 // Copia el enlace y abre WhatsApp con el mensaje listo para el conductor.
+// v1409 (JC 07/12/2026): enviar el DeCA por correo (misma ventana de envío que la documentación: elige desde qué correo, para, cc, asunto y texto).
+async function decaEmailAbrir(id) {
+  let d = _decaLista.find(x => String(x.id) === String(id)); if (!d) return;
+  if (!d.file_url) { await generarDecaPDF(id, false); d = _decaLista.find(x => String(x.id) === String(id)); }
+  if (!d || !d.file_url) { toast('No se pudo generar el PDF del DeCA', 'err'); return; }
+  const ue = String(d.empresa || '').toUpperCase(), emp = ue.startsWith('HISP') ? 'HISPALIS' : ue.startsWith('PORTES') ? 'PORTES' : 'TYP';
+  const nomEmp = (_LIQ_CLIENTES[emp] || _LIQ_CLIENTES.TYP)[0][1], num = d.numero || 'DeCA', mat = d.tractora || '';
+  const docs = [{ v: d, mat: num, etq: (mat ? mat + ' ' : '') + _decaFechaEs(d.fecha_carga), url: d.file_url, ext: 'pdf', sel: true }];
+  _vdeAbrir({ L: [{ id: String(d.id) }], docs, emp, docTipo: 'deca', asunto: 'DeCA ' + num + ' - ' + _decaFechaEs(d.fecha_carga) + (mat ? ' - ' + mat : '') + ' - ' + nomEmp,
+    texto: 'Buenos días:\n\nAdjuntamos el Documento de Control Administrativo (DeCA) ' + num + ' del ' + _decaFechaEs(d.fecha_carga) + '.\n' + (d.origen || '') + ' → ' + (d.destino || '') + (mat ? '\nMatrícula: ' + mat : '') + '\n\nUn saludo,\nDepartamento de Administración\n' + nomEmp });
+}
 async function compartirDecaPDF(id) {
   const d = _decaLista.find(x => String(x.id) === String(id));
   if (!d) return;

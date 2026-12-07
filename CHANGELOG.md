@@ -1,3 +1,6 @@
+## v1409 — 07/12/2026
+- DeCA: botón ✉️ EMAIL en cada documento. Abre la ventana de envío (enviar desde, para, cc, asunto, texto) con el PDF del DeCA adjunto; sale por el correo de la empresa con su pie legal. El ENVIAR de WhatsApp sigue igual.
+
 ## v1408 — 07/12/2026
 - Registro de facturas de subcontratados: columna "Nos factura a" (TYP / HISPALIS / IMPORT) en todos. En rojo con ⚠️ si no coincide con la empresa de su liquidación. En los meses que faltan sale a qué empresa debe facturar.
 
