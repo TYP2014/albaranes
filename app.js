@@ -20226,7 +20226,7 @@ function renderFactEmit() {
        + '<td style="padding:13px 10px;font-weight:bold;white-space:nowrap">' /* v1040: n\u00ba en columna fija, PDF alineado */ + '<span style="display:inline-block;min-width:13ch;vertical-align:middle">' + esc(f.numero || '\u2014') + '</span>' + (f.file_url ? ' <a href="' + f.file_url + '" target="_blank" title="Ver el PDF de la factura" style="text-decoration:none;display:inline-block;padding:4px 10px;border-radius:6px;border:1.5px solid var(--ac);color:var(--ac);font-size:11px;font-weight:700;letter-spacing:.5px;margin-left:6px;vertical-align:middle">PDF</a>' : '') + '</td>'
        + '<td style="padding:13px 10px">' + fmtF(f.fecha) + '</td>'
        + '<td style="padding:13px 10px">' + _feSubidaCelda(f) + '</td>'
-       + '<td style="padding:13px 10px">' + esc(f.empresa || '\u2014') + '</td>'
+       + '<td style="padding:13px 10px;font-weight:800">' + esc(f.empresa || '\u2014') + '</td>'   // v1402 (JC): empresa en negrita
        + '<td style="padding:13px 10px">' + esc(f.cliente || '\u2014') + ((f.cliente && !_esClienteFEoficial(f.cliente)) ? ' <span title="Este nombre no esta en la lista oficial de clientes. Si es un cliente nuevo, avisa para a\u00f1adirlo." style="color:#b34700;font-size:11px;font-weight:bold;white-space:nowrap">\u26a0 no oficial</span>' : '') + '</td>'
        + '<td style="padding:13px 10px;text-align:right">' + _feFmt(f.base) + '</td>'
        + '<td style="padding:13px 10px;text-align:right">' + _feFmt(f.iva) + '</td>'

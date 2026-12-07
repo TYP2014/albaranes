@@ -1,3 +1,6 @@
+## v1402 — 07/12/2026
+- F. Emitidas: el nombre de la empresa (TYP2014 / HISPALIS / PORTES 2014 IMPORT) sale en negrita, con el mismo tamaño de letra.
+
 ## v1401 — 07/12/2026
 - F. Emitidas: columna nueva, **SUBIDA**, al lado de la fecha de la factura. Dice cuándo se subió o se hizo en la app (día y hora) y quién lo hizo. El "quién" sale del historial, que se guarda desde el 22/11/2026.
 
