@@ -1,3 +1,6 @@
+## v1404 — 07/12/2026
+- Registro de facturas de subcontratados: cada subcontratado tiene su propia pestaña con sus facturas, y ya no salen todos mezclados. Cada pestaña lleva el nº de facturas y, en naranja, los meses a los que les falta la factura (⏳). Se abre la del subcontratado que tengas elegido en la liquidación y cambia sola al calcular otro. El botón dice "Subir factura de <nombre>".
+
 ## v1403 — 07/12/2026
 - Subir factura de un subcontratado: botón nuevo, "Solo guardar (ya está en Quipu)". Guarda la factura en el registro y la marca como ya en Quipu, sin volver a enviarla.
 
