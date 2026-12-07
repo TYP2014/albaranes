@@ -1,3 +1,6 @@
+## v1401 — 07/12/2026
+- F. Emitidas: columna nueva, **SUBIDA**, al lado de la fecha de la factura. Dice cuándo se subió o se hizo en la app (día y hora) y quién lo hizo. El "quién" sale del historial, que se guarda desde el 22/11/2026.
+
 ## v1400 — 07/12/2026
 - Facturación › Subcontratados: tarjeta nueva, **REGISTRO DE FACTURAS DE SUBCONTRATADOS** (tabla `subcontratado_facturas`), debajo de la liquidación.
   - **Facturas que hace la app** (José Miguel, Joaquín, Miguel Ángel, Ciprián): al GUARDAR la liquidación, su PDF se guarda en el registro y se manda solo a Quipu GASTOS de la empresa que les paga. Solo se manda una vez. Si se vuelve a guardar y el total cambia, avisa para reenviarla.

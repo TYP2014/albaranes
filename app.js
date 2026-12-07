@@ -19982,6 +19982,7 @@ async function loadFactEmit() {
     const { data, error } = await sb.from('facturas_emitidas').select('*').order('fecha', { ascending: false });
     if (error) throw error;
     _factEmit = data || [];
+    _feCargarQuien();   // v1401: quién la subió / hizo (historial), sin esperar
     await loadFePlazos(); // v723
     try { await firmarCampo(_factEmit, 'file_url'); } catch (e) { console.warn('[v322] firmado facturas emitidas:', e); }
     renderFactEmit();
@@ -20208,7 +20209,7 @@ function renderFactEmit() {
   const _idsVis1063 = arr.map(f => f.id), _todasVis1063 = _idsVis1063.length && _idsVis1063.every(id => _feSel.has(id));
   h += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:15px;font-family:var(--mn);color:var(--tx)"><thead><tr style="border-bottom:2px solid var(--bd);text-align:left;color:var(--ac);font-size:13px;letter-spacing:1px">'
      + '<th style="padding:13px 6px 13px 10px;width:28px"><input type="checkbox" title="Marcar / desmarcar todas las que se ven" style="width:18px;height:18px;cursor:pointer"' + (_todasVis1063 ? ' checked' : '') + ' onclick="_feSelTodas(' + esc2(JSON.stringify(_idsVis1063)) + ',this.checked)"></th>'
-     + '<th style="padding:13px 10px">N\u00ba</th><th style="padding:13px 10px">FECHA</th><th style="padding:13px 10px">EMPRESA</th><th style="padding:13px 10px">CLIENTE</th>'
+     + '<th style="padding:13px 10px">N\u00ba</th><th style="padding:13px 10px">FECHA</th><th style="padding:13px 10px" title="Cuándo se subió o se hizo en la app, y quién">SUBIDA</th><th style="padding:13px 10px">EMPRESA</th><th style="padding:13px 10px">CLIENTE</th>'
      + '<th style="padding:13px 10px;text-align:right">BASE</th><th style="padding:13px 10px;text-align:right">IVA</th><th style="padding:13px 10px;text-align:right">TOTAL</th>'
      + '<th style="padding:13px 10px">VENCE</th><th style="padding:13px 10px">ESTADO</th><th style="padding:13px 10px"></th></tr></thead><tbody>';
   arr.forEach(f => {
@@ -20224,6 +20225,7 @@ function renderFactEmit() {
        + '<td style="padding:13px 6px 13px 10px"><input type="checkbox" title="Marcar para sumar / cobrar junto con otras" style="width:18px;height:18px;cursor:pointer"' + (_marc1063 ? ' checked' : '') + ' onclick="_feToggleSel(\'' + f.id + '\',this.checked)"></td>'
        + '<td style="padding:13px 10px;font-weight:bold;white-space:nowrap">' /* v1040: n\u00ba en columna fija, PDF alineado */ + '<span style="display:inline-block;min-width:13ch;vertical-align:middle">' + esc(f.numero || '\u2014') + '</span>' + (f.file_url ? ' <a href="' + f.file_url + '" target="_blank" title="Ver el PDF de la factura" style="text-decoration:none;display:inline-block;padding:4px 10px;border-radius:6px;border:1.5px solid var(--ac);color:var(--ac);font-size:11px;font-weight:700;letter-spacing:.5px;margin-left:6px;vertical-align:middle">PDF</a>' : '') + '</td>'
        + '<td style="padding:13px 10px">' + fmtF(f.fecha) + '</td>'
+       + '<td style="padding:13px 10px">' + _feSubidaCelda(f) + '</td>'
        + '<td style="padding:13px 10px">' + esc(f.empresa || '\u2014') + '</td>'
        + '<td style="padding:13px 10px">' + esc(f.cliente || '\u2014') + ((f.cliente && !_esClienteFEoficial(f.cliente)) ? ' <span title="Este nombre no esta en la lista oficial de clientes. Si es un cliente nuevo, avisa para a\u00f1adirlo." style="color:#b34700;font-size:11px;font-weight:bold;white-space:nowrap">\u26a0 no oficial</span>' : '') + '</td>'
        + '<td style="padding:13px 10px;text-align:right">' + _feFmt(f.base) + '</td>'
@@ -20245,6 +20247,22 @@ function renderFactEmit() {
   _feRefoco();
 }
 
+// v1401 (JC 07/12/2026): columna SUBIDA en F. Emitidas = cuándo se subió o se hizo la factura (columna `creado`)
+// y quién (del historial facturacion_log, que existe desde el 22/11/2026).
+let _feQuien = {};
+async function _feCargarQuien() {
+  try {
+    const { data, error } = await sb.from('facturacion_log').select('registro_id,usuario_nombre').eq('tabla', 'facturas_emitidas').eq('accion', 'creada').limit(5000);
+    if (error) throw error;
+    (data || []).forEach(x => { const n = String(x.usuario_nombre || '').trim(); if (n) _feQuien[x.registro_id] = /^admin\b/i.test(n) ? 'Juan Carlos' : n.split(/\s+/).slice(0, 2).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' '); });
+    if (document.getElementById('factEmitBody')) renderFactEmit();
+  } catch (e) { console.warn('[v1401] quién subió la factura:', e); }
+}
+function _feSubidaCelda(f) {
+  if (!f.creado) return '\u2014';
+  const d = new Date(f.creado), q = _feQuien[String(f.id)];
+  return '<div style="white-space:nowrap">' + d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) + '</div><div style="font-size:12px;color:var(--mu);white-space:nowrap">' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + (q ? ' \u00b7 ' + esc(q) : '') + '</div>';
+}
 async function factEmitMarcarCobrada(id) {
   const hoy = new Date().toISOString().slice(0, 10);
   let f = prompt('Fecha de cobro (AAAA-MM-DD):', hoy);
