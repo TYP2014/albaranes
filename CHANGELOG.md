@@ -1,3 +1,7 @@
+## v1415 — 07/12/2026
+- DeCA: debajo del nº sale "✉️ fecha hora · destinatario" si se ha enviado por correo, o "✉️ sin enviar". Se marca solo al enviar con ✉️ EMAIL (columnas deca.email_enviado_at / email_enviado_a; rellenados los envíos de hoy).
+- WhatsApp a logística: las fechas de otro año llevan el año (15/01/2027).
+
 ## v1414 — 07/12/2026
 - WhatsApp a logística: atajos "Marcar: Las de hoy / Esta semana / Semana que viene / Ninguna" y elegir destino: Manuel (por defecto) u otra persona (móvil escrito o, vacío, se elige el contacto en WhatsApp).
 

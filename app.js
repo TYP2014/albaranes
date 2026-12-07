@@ -26420,7 +26420,7 @@ async function vacFestivoQuitar(id) {
 // en app_ajustes (clave whatsapp_logistica), no en el código. Solo lee; no cambia ninguna ausencia.
 let _vacWa = null;
 const _VAC_WA_TXT = { vacaciones: 'Vacaciones', asuntos_propios: 'Asunto propio', permiso_retribuido: 'Permiso retribuido', baja_medica: 'Baja', falta_injustificada: 'Falta', excedencia: 'Excedencia' };
-function _vacWaDia(iso) { const d = new Date(iso + 'T00:00:00'); return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()] + ' ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); }
+function _vacWaDia(iso) { const d = new Date(iso + 'T00:00:00'); return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()] + ' ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + (d.getFullYear() !== new Date().getFullYear() ? '/' + d.getFullYear() : ''); }   // v1415: año si no es el actual
 function _vacWaVuelve(iso) { const d = new Date(iso + 'T00:00:00'); for (let i = 0; i < 20; i++) { d.setDate(d.getDate() + 1); const x = _vacIso(d); if (d.getDay() !== 0 && d.getDay() !== 6 && !_vacEsFestivo(x)) return x; } return null; }
 function _vacWaLinea(p) {
   const t = (vacTrabajadores || []).find(x => x.id === p.trabajador_id), nom = t ? _nomTitulo(t.nombre) : '¿?', tipo = _VAC_WA_TXT[p.tipo] || p.tipo || 'Ausencia';
@@ -44942,7 +44942,7 @@ function _decaRender() {
           const mat = esc(d.tractora || '') + (d.semirremolque ? ' / ' + esc(d.semirremolque) : '');
           return `
           <tr style="border-bottom:1px solid var(--bd)">
-            <td style="padding:13px 10px;${est}"><strong>${esc(d.numero || '—')}</strong>${anul ? ' <span style="color:var(--er);text-decoration:none">ANULADO</span>' : ''}</td>
+            <td style="padding:13px 10px;${est}"><strong>${esc(d.numero || '—')}</strong>${anul ? ' <span style="color:var(--er);text-decoration:none">ANULADO</span>' : ''}${d.email_enviado_at ? '<div style="margin-top:3px;font-size:11px;font-weight:700;color:#15803d;white-space:nowrap" title="Enviado por correo a ' + esc(d.email_enviado_a || '') + '">✉️ ' + esc(new Date(d.email_enviado_at).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + ' · ' + esc(String(d.email_enviado_a || '').split(/[,;]/)[0].split('@')[0]) + '</div>' : (anul ? '' : '<div style="margin-top:3px;font-size:11px;color:#b45309;font-weight:700">✉️ sin enviar</div>')}</td>
             <td style="padding:13px 10px;${est}">${esc(_decaFechaEs(d.fecha_carga))}</td>
             <td style="padding:13px 10px;${est}">${esc(d.empresa || '')}</td>
             <td style="padding:13px 10px;${est}"><div style="max-width:260px;white-space:normal;overflow-wrap:anywhere">${esc(d.carg_nombre || '')}</div></td>
@@ -50625,6 +50625,12 @@ async function vdeCorreo() {
     _vde.estado = 'Enviando…'; _vdeRender();
     const dsd = String(_vde.desde || '').split('|')[1] || '';
     const r = await _feLlamar({ empresa: _vde.emp, desde: dsd || undefined, destino: 'cliente', para, cc: _vde.cc || '', asunto: _vde.asunto.trim(), texto: (_vde.texto || '').replace(/\s+$/, '') + '\n\n' + _fePieLegal(_vde.emp), adjuntos: adj, doc_tipo: _vde.docTipo || 'docs_vehiculo', doc_id: _vde.L[0].id });
+    if (r.ok && _vde.docTipo === 'deca') {   // v1415: marca de enviado en cada DeCA del correo
+      const ids = [...new Set(_vde.docs.filter(d => d.sel && d.v && d.v.id).map(d => String(d.v.id)))], cuando = new Date().toISOString();
+      try { const { error: eD } = await sb.from('deca').update({ email_enviado_at: cuando, email_enviado_a: para }).in('id', ids); if (eD) throw eD;
+        (_decaLista || []).forEach(x => { if (ids.includes(String(x.id))) { x.email_enviado_at = cuando; x.email_enviado_a = para; } }); try { _decaRender(); } catch (e2) {} }
+      catch (e) { console.warn('[v1415] marca enviado DeCA:', e); }
+    }
     _vde.hecho.push(r.ok ? { ok: true, txt: '✓ Enviado a ' + (r.para || para) + ' con ' + adj.length + ' adjunto(s)' } : { ok: false, txt: 'NO se envió: ' + (r.error || 'error') + (/MB/.test(r.error || '') ? ' → Envía menos documentos de golpe o usa WhatsApp.' : '') });
     toast(r.ok ? 'Documentación enviada' : '⚠️ No se envió: mira la ventana', r.ok ? 'ok' : 'err');
   } catch (e) { if (_vde) _vde.hecho.push({ ok: false, txt: e.message === 'Cancelado' ? 'No se ha enviado nada' : 'Error: ' + (e.message || e) }); }
