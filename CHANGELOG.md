@@ -1,3 +1,6 @@
+## v1413 — 07/12/2026
+- Vacaciones: botón "📲 WhatsApp a logística". Se marcan una o varias ausencias anotadas (vacaciones, bajas, permisos, un día suelto…) de hoy en adelante y se abre WhatsApp en el chat de Manuel con el mensaje escrito (quién, qué, del día al día y cuándo vuelve). El número se guarda en app_ajustes (whatsapp_logistica).
+
 ## v1412 — 07/12/2026
 - Repaso autofactura Holcim: la lista de PDF se separa en "Autofacturas de <mes>" y "De <mes anterior> — solo para cruzar" (antes salían todas juntas como "cargadas este mes").
 
