@@ -11074,7 +11074,7 @@ function subfRender() {
       const cuadra = dif == null ? '' : (Math.abs(dif) <= 1 ? '<span style="color:#15803d;font-weight:800"> ✓</span>' : '<div style="color:#b91c1c;font-weight:800;font-size:11.5px">no cuadra: ' + (dif > 0 ? '+' : '') + _subfE(dif) + '</div>');
       h += '<tr><td style="' + td + '">' + esc(mesTxt) + '</td><td style="' + td + '">' + (r.origen === 'app' ? '🧾 Hecha por la app' : '📤 Nos la mandó') + '</td><td style="' + td + '">' + esc(r.numero || '') + '</td><td style="' + td + ';white-space:nowrap">' + (r.fecha ? r.fecha.split('-').reverse().join('/') : '') + '</td><td style="' + td + ';text-align:right">' + _subfE(r.base) + '</td><td style="' + td + ';text-align:right;font-weight:700">' + _subfE(r.total) + '</td><td style="' + td + ';text-align:right">' + _subfE(lt) + cuadra + '</td>'
         + '<td style="' + td + ';white-space:nowrap">' + (r.quipu_at ? '<span style="color:#15803d;font-weight:700" title="Enviada a Quipu gastos">✓ ' + new Date(r.quipu_at).toLocaleDateString('es-ES') + '</span> <button class="btn bs" style="font-size:10.5px;padding:1px 6px" onclick="subfQuipu(\'' + r.id + '\',true)">Reenviar</button>' : '<button class="btn bs" style="font-size:11.5px;color:#b45309" onclick="subfQuipu(\'' + r.id + '\')">Enviar a Quipu</button>') + '</td>'
-        + '<td style="' + td + ';white-space:nowrap">' + (r.file_path ? '<button class="btn bs" style="font-size:11.5px" onclick="subfVer(\'' + r.id + '\')">📄 Ver</button> ' : '') + (r.origen === 'subida' ? '<button class="btn bs" style="font-size:11.5px;color:#b91c1c" onclick="subfBorrar(\'' + r.id + '\')">🗑</button>' : '') + '</td></tr>';
+        + '<td style="' + td + ';white-space:nowrap">' + (r.file_path ? '<button class="btn bs" style="font-size:11.5px" onclick="subfVer(\'' + r.id + '\')">📄 Ver</button> <button class="btn bs" style="font-size:11.5px" title="Descargar el PDF" onclick="subfDescargar(\'' + r.id + '\')">⬇</button> ' : '') + (r.origen === 'subida' ? '<button class="btn bs" style="font-size:11.5px;color:#b91c1c" onclick="subfBorrar(\'' + r.id + '\')">🗑</button>' : '') + '</td></tr>';
     });
     h += '</table></div>';
   }
@@ -11085,6 +11085,18 @@ async function subfVer(id) {
   const { data, error } = await sb.storage.from('documentos').createSignedUrl(r.file_path, 600);
   if (error) { toast('No se pudo abrir: ' + error.message, 'err'); return; }
   window.open(data.signedUrl, '_blank', 'noopener');
+}
+// v1405 (JC 07/12/2026): descargar el PDF de la factura con nombre claro (SUBCONTRATADO_AAAA-MM_NUMERO.pdf).
+async function subfDescargar(id) {
+  const r = _subf.filas.find(x => x.id === id); if (!r || !r.file_path) return;
+  try {
+    const bytes = await _subfBlob(r.file_path);
+    const limpio = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    const nom = limpio(r.subcontratado) + '_' + r.anio + '-' + String(r.mes).padStart(2, '0') + (r.numero ? '_' + limpio(r.numero) : '') + '.pdf';
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch (e) { console.error('[v1405] descargar factura:', e); toast('⚠️ No se pudo descargar: ' + (e.message || e), 'err'); }
 }
 async function _subfBlob(path) { const { data, error } = await sb.storage.from('documentos').download(path); if (error) throw error; return new Uint8Array(await data.arrayBuffer()); }
 async function _subfMandarQuipu(r, bytes) {
