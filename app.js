@@ -18978,7 +18978,7 @@ async function itvCitaModificar(id) {
   const r = (itvCitasRecords || []).find(x => x.db_id === id); if (!r) return;
   // v1394 (JC 05/12/2026): si sabemos cuál es el CORREO de Applus de esta cita (resguardo en el Hotmail), se abre
   // ese correo y ahí se pulsa "Acceder a su Reserva" → anular. Si no, como antes: la web de Applus.
-  if (r.email_url && /^https:\/\/outlook\.(live|office)\.com\//.test(r.email_url)) {
+  if (r.email_url && /^https:\/\/outlook\.((live|office)\.com|cloud\.microsoft)\//.test(r.email_url)) {   // v1417: también buzones de Microsoft 365 (administracion@ / oficina@)
     window.open(r.email_url, '_blank', 'noopener');
     toast('Abierto el correo de Applus de la ' + (r.matricula || '') + ': pulsa "Acceder a su Reserva" para modificarla o anularla', 'ok');
     return;

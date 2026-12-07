@@ -1,3 +1,6 @@
+## v1417 — 07/12/2026
+- ITV "Modificar/anular": acepta también enlaces a correos de Microsoft 365 (outlook.office.com / outlook.cloud.microsoft), para las citas cogidas con administracion@ u oficina@.
+
 ## v1416 — 07/12/2026
 - DeCA: "✉️ sin enviar" solo en los de los últimos 3 días (los antiguos no se marcan, para no llenar la lista de avisos).
 
