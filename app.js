@@ -11381,6 +11381,9 @@ async function liqEnviarAbrir() {
   const [r, prev] = await Promise.all([_feLlamar({ empresa: emp, ping: true }),
     sb.from('correos_enviados').select('created_at,para,ok').eq('doc_tipo', 'liquidacion').eq('doc_id', _liqDocId()).order('created_at', { ascending: false }).limit(20).then(x => x.data || [], () => [])]);
   if (!_le) return;
+  // v1399 (JC 07/12/2026): su correo POR DEFECTO (tabla liq_emails; se guarda solo al enviar)
+  try { const { data: le0 } = await sb.from('liq_emails').select('para,cc').eq('subcontratado', d.key).maybeSingle();
+    if (le0 && _le) { _le.para = le0.para || _le.para; if (le0.cc) _le.cc = le0.cc; _le.recordado = true; } } catch (e) {}
   if (!_le.para) {   // sin email en su ficha: el último al que se le mandó una liquidación
     try { const { data } = await sb.from('correos_enviados').select('para').eq('doc_tipo', 'liquidacion').eq('ok', true).like('doc_id', d.key.replace(/[%_]/g, '\\$&') + '|%').order('created_at', { ascending: false }).limit(1); if (data && data[0] && _le) _le.para = data[0].para || ''; } catch (e) {}
   }
@@ -11397,7 +11400,8 @@ function _leRender() {
   if (R && !R.ok) h += '<div style="margin-top:10px;background:rgba(198,40,40,.08);border:1px solid #c62828;border-radius:8px;padding:8px 12px;font-size:13px;color:#8b1a1a"><b>No se puede enviar desde la app:</b> ' + esc(R.error || '') + '</div>';
   if (listo) h += '<div style="margin-top:10px;font-size:13px">Sale desde <b>' + esc(R.remitente || R.cuenta || '') + '</b> (' + esc((_LIQ_CLIENTES[_le.emp] || [[0, _le.emp]])[0][1]) + ')' + (R.via ? ' <span style="color:#666">· ' + esc(R.via) + '</span>' : '') + '</div>';
   if (ok.length) h += '<div style="margin-top:8px;background:#fff7e6;border:1px solid #f59e0b;border-radius:8px;padding:8px 12px;font-size:13px;color:#7a4b00"><b>Ya enviada</b> el ' + esc(fh(ok[0].created_at)) + ' a ' + esc(ok[0].para || '') + (ok.length > 1 ? ' (' + ok.length + ' veces)' : '') + '. Si envías, le llegará otra vez.</div>';
-  if (!_le.para) h += '<div style="margin-top:8px;font-size:13px;color:#b45309;font-weight:700">No tengo su email apuntado: escríbelo abajo.</div>';
+  if (!_le.para) h += '<div style="margin-top:8px;font-size:13px;color:#b45309;font-weight:700">No tengo su email apuntado: escríbelo abajo (se queda guardado para la próxima vez).</div>';
+  else if (_le.recordado) h += '<div style="margin-top:8px;font-size:12.5px;color:#15803d;font-weight:700">✓ Su correo de siempre (si lo cambias, se guarda el nuevo al enviar).</div>';
   h += '<div style="margin-top:12px"><label style="font-size:12px">Para (email del subcontratado; varios separados por coma)<br><input value="' + _ofEA(_le.para) + '" oninput="_le.para=this.value" style="' + inp + ';font-weight:700"></label></div>' +
     '<div style="margin-top:8px"><label style="font-size:12px">Con copia a (opcional)<br><input value="' + _ofEA(_le.cc) + '" oninput="_le.cc=this.value" style="' + inp + '"></label></div>' +
     '<div style="margin-top:8px"><label style="font-size:12px">Asunto<br><input value="' + _ofEA(_le.asunto) + '" oninput="_le.asunto=this.value" style="' + inp + ';font-weight:700"></label></div>' +
@@ -11425,6 +11429,7 @@ async function liqEnviar() {
     _le.estado = 'Enviando…'; _leRender();
     const r = await _feLlamar({ empresa: _le.emp, destino: 'cliente', para, cc: _le.cc || '', asunto: _le.asunto.trim(), texto: String(_le.texto || '').replace(/\s+$/, '') + '\n\n' + _fePieLegal(_le.emp), adjuntos: adj, doc_tipo: 'liquidacion', doc_id: _liqDocId() });
     _le.hecho.push(r.ok ? { ok: true, txt: 'Enviada a ' + (r.para || para) + (_le.cc ? ' (copia a ' + _le.cc + ')' : '') + ' con ' + adj.length + ' adjunto(s)' } : { ok: false, txt: 'NO se envió: ' + (r.error || 'error') });
+    if (r.ok) { try { await sb.from('liq_emails').upsert({ subcontratado: _liqDatos.key, para, cc: String(_le.cc || '').trim() || null, updated_at: new Date().toISOString() }); _le.recordado = true; } catch (e) { console.warn('[v1399] guardar email por defecto:', e); } }
     if (r.ok) { try { const { data } = await sb.from('correos_enviados').select('created_at,para,ok').eq('doc_tipo', 'liquidacion').eq('doc_id', _liqDocId()).order('created_at', { ascending: false }).limit(20); if (_le) _le.previos = data || []; } catch (e) {} }
     toast(r.ok ? 'Liquidación enviada' : '⚠️ No se envió: mira el detalle en la ventana', r.ok ? 'ok' : 'err');
   } catch (e) { console.error('[v1380] enviar liquidación:', e); _le && _le.hecho.push({ ok: false, txt: 'NO se envió: ' + (e.message || e) }); toast('⚠️ No se pudo enviar: ' + (e.message || e), 'err'); }

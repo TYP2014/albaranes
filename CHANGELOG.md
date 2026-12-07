@@ -1,3 +1,7 @@
+## v1399 — 07/12/2026
+- Liquidación subcontratados › Enviar por correo: cada subcontratado tiene su correo por defecto (tabla nueva `liq_emails`). Se guarda solo la primera vez que le envías algo; la próxima vez sale ya puesto, también la copia. Si lo cambias, se guarda el nuevo.
+- Arreglo: los envíos de liquidaciones no quedaban apuntados porque `correos_enviados.doc_id` era de tipo uuid. Ahora es texto, y "Ya enviada el…" funciona también en las liquidaciones.
+
 ## v1398 — 06/12/2026
 - Vacaciones: botón nuevo, "🎉 Festivos" (al lado de "Ver archivados"). Enseña los festivos del año elegido. El admin puede añadir días (por ejemplo, los dos festivos locales) y quitarlos.
 - Revisados los festivos de 2027 con el calendario oficial de Cataluña (Orden EMT/52/2026, DOGC 01/04/2026): los 12 que había en la app son correctos.
