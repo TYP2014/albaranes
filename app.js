@@ -11024,6 +11024,9 @@ function liqRender() {
 // ============================================================================
 let _subf = { filas: [], liqs: [], sub: '', anio: new Date().getFullYear() };
 const _SUBF_CIF = { B90172735: 'TYP', B90286337: 'HISPALIS', B02657435: 'PORTES' };
+// v1407 (JC): en pantalla Portes 2014 Import se llama IMPORT (la clave interna sigue siendo PORTES).
+const _subfEmpTxt = k => (String(k || '').toUpperCase() === 'PORTES' ? 'IMPORT' : String(k || ''));
+const _subfEmpKey = t => { const u = String(t || '').toUpperCase().trim(); return (u === 'IMPORT' || u === 'PORTES') ? 'PORTES' : u; };
 const _subfE = n => (n == null || n === '' || isNaN(n)) ? '—' : Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const _subfSlug = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
 function subfInit() {
@@ -11112,7 +11115,7 @@ async function subfQuipu(id, reenviar) {
   const r = _subf.filas.find(x => x.id === id); if (!r) return;
   if (reenviar && !confirm('Esta factura YA se mandó a Quipu el ' + new Date(r.quipu_at).toLocaleDateString('es-ES') + '.\n¿Mandarla otra vez? (en Quipu saldrá dos veces si no borras la anterior)')) return;
   if (!r.file_path) { toast('No tiene archivo guardado', 'err'); return; }
-  try { toast('Enviando a Quipu…'); await _subfMandarQuipu(r, await _subfBlob(r.file_path)); toast('✅ Enviada a Quipu gastos (' + (r.empresa || '') + ')', 'ok'); subfRender(); }
+  try { toast('Enviando a Quipu…'); await _subfMandarQuipu(r, await _subfBlob(r.file_path)); toast('✅ Enviada a Quipu gastos (' + _subfEmpTxt(r.empresa) + ')', 'ok'); subfRender(); }
   catch (e) { toast('⚠️ No se envió a Quipu: ' + (e.message || e), 'err'); }
 }
 async function subfBorrar(id) {
@@ -11158,17 +11161,17 @@ function _subfUpRender() {
   let h = '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800;font-size:16px">📤 Subir factura de un subcontratado</div><button class="btn bs" onclick="document.getElementById(\'subfOv\').remove();_subfUp=null">✕</button></div>'
     + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><select class="fil-sel" onchange="_subfUp.sub=this.value;_subfUpRender()">' + keys.map(k => '<option value="' + esc(k) + '"' + (k === U.sub ? ' selected' : '') + '>' + esc(LIQ_AUTONOMOS[k].corto) + (LIQ_AUTONOMOS[k].facturaPropia ? '' : ' (se la hacemos nosotros)') + '</option>').join('') + '</select>'
     + '<input type="month" class="fil-sel" value="' + U.ym + '" onchange="_subfUp.ym=this.value;_subfUpRender()"></div>'
-    + '<div style="margin-top:8px;font-size:12.5px">' + (liq ? 'Su liquidación guardada de ' + _LIQ_MESES[mm - 1] + ': <b>' + _subfE(liq.total) + '</b> · paga <b>' + esc(liq.cliente || '') + '</b>' : '<span style="color:#b45309">No hay liquidación guardada de ese mes: no se podrá comparar.</span>') + '</div>'
+    + '<div style="margin-top:8px;font-size:12.5px">' + (liq ? 'Su liquidación guardada de ' + _LIQ_MESES[mm - 1] + ': <b>' + _subfE(liq.total) + '</b> · paga <b>' + esc(_subfEmpTxt(liq.cliente)) + '</b>' : '<span style="color:#b45309">No hay liquidación guardada de ese mes: no se podrá comparar.</span>') + '</div>'
     + '<div style="margin-top:10px"><input type="file" id="subfFile" accept="application/pdf,image/*" onchange="subfLeer(this.files[0])"></div>';
   if (U.estado) h += '<div style="margin-top:8px;font-size:13px;color:#444">' + esc(U.estado) + '</div>';
   if (U.leido) {
-    const L = U.leido, f = (k, t) => '<label style="font-size:11.5px">' + t + '<br><input style="' + inp + '" value="' + esc(L[k] == null ? '' : String(L[k])) + '" oninput="_subfUp.leido.' + k + '=this.value"></label>';
-    h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">' + f('numero', 'Nº factura') + f('fecha', 'Fecha (aaaa-mm-dd)') + f('empresa', 'Nos factura a (TYP / HISPALIS / PORTES)') + f('base', 'Base') + f('iva', 'IVA') + f('irpf', 'IRPF') + f('total', 'TOTAL') + '</div>';
+    const L = U.leido, f = (k, t) => '<label style="font-size:11.5px">' + t + '<br><input style="' + inp + '" value="' + esc(L[k] == null ? '' : String(k === 'empresa' ? _subfEmpTxt(L[k]) : L[k])) + '" oninput="_subfUp.leido.' + k + '=' + (k === 'empresa' ? '_subfEmpKey(this.value)' : 'this.value') + '"></label>';
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">' + f('numero', 'Nº factura') + f('fecha', 'Fecha (aaaa-mm-dd)') + f('empresa', 'Nos factura a (TYP / HISPALIS / IMPORT)') + f('base', 'Base') + f('iva', 'IVA') + f('irpf', 'IRPF') + f('total', 'TOTAL') + '</div>';
     const tot = parseFloat(String(L.total).replace(',', '.'));
     if (liq && !isNaN(tot)) { const dif = Math.round((tot - Number(liq.total)) * 100) / 100;
       h += Math.abs(dif) <= 1 ? '<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#dcfce7;color:#15803d;font-weight:800">✓ Cuadra con su liquidación (' + _subfE(liq.total) + ')</div>'
         : '<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#fee2e2;color:#b91c1c;font-weight:800">✗ NO cuadra: su factura ' + _subfE(tot) + ' · liquidación ' + _subfE(liq.total) + ' · diferencia ' + (dif > 0 ? '+' : '') + _subfE(dif) + '</div>'; }
-    if (liq && L.empresa && liq.cliente && String(L.empresa).toUpperCase() !== String(liq.cliente).toUpperCase()) h += '<div style="margin-top:6px;color:#b91c1c;font-weight:700;font-size:12.5px">⚠️ La factura va a ' + esc(L.empresa) + ' pero su liquidación es de ' + esc(liq.cliente) + '.</div>';
+    if (liq && L.empresa && liq.cliente && String(L.empresa).toUpperCase() !== String(liq.cliente).toUpperCase()) h += '<div style="margin-top:6px;color:#b91c1c;font-weight:700;font-size:12.5px">⚠️ La factura va a ' + esc(_subfEmpTxt(L.empresa)) + ' pero su liquidación es de ' + esc(_subfEmpTxt(liq.cliente)) + '.</div>';
     h += '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn bs" onclick="document.getElementById(\'subfOv\').remove();_subfUp=null">Cancelar</button><button class="btn bs" style="font-weight:800"' + (U.guardando ? ' disabled' : '') + ' onclick="subfGuardarSubida(true)" title="Ya la subiste tú a Quipu: solo se guarda en el registro">Solo guardar (ya está en Quipu)</button><button class="btn" style="background:#15803d;color:#fff;font-weight:800"' + (U.guardando ? ' disabled' : '') + ' onclick="subfGuardarSubida()">' + (U.guardando ? 'Guardando…' : 'Guardar y enviar a Quipu gastos') + '</button></div>';
   }
   box.innerHTML = h;
@@ -11193,8 +11196,8 @@ async function subfLeer(file) {
 }
 async function subfGuardarSubida(yaEnQuipu) {   // v1403: yaEnQuipu = solo guardar en el registro (ya la subió JC a Quipu)
   const U = _subfUp; if (!U || !U.leido || U.guardando) return;
-  const L = U.leido, emp = String(L.empresa || '').toUpperCase().trim();
-  if (!['TYP', 'HISPALIS', 'PORTES'].includes(emp)) { toast('Pon a qué empresa nos factura: TYP, HISPALIS o PORTES', 'err'); return; }
+  const L = U.leido, emp = _subfEmpKey(L.empresa);
+  if (!['TYP', 'HISPALIS', 'PORTES'].includes(emp)) { toast('Pon a qué empresa nos factura: TYP, HISPALIS o IMPORT', 'err'); return; }
   const num = v => { let t = String(v == null ? '' : v).replace(/[€\s]/g, ''); if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); const x = parseFloat(t); return isNaN(x) ? null : Math.round(x * 100) / 100; };
   const [yy, mm] = U.ym.split('-').map(Number), liq = _subfLiq(U.sub, yy, mm);
   U.guardando = true; _subfUpRender();

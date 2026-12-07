@@ -1,3 +1,6 @@
+## v1407 — 07/12/2026
+- Registro de facturas de subcontratados: Portes 2014 Import se muestra como IMPORT (campo "Nos factura a", "paga", avisos). Se puede escribir IMPORT o PORTES; por dentro sigue siendo PORTES.
+
 ## v1406 — 07/12/2026
 - Aridflot: su liquidación sale por defecto a PORTES 2014 IMPORT (siempre factura a Import). Corregidas en la BD las liquidaciones de sep, oct y nov 2026 (estaban como TYP).
 
