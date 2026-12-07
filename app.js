@@ -11152,7 +11152,7 @@ function _subfUpRender() {
       h += Math.abs(dif) <= 1 ? '<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#dcfce7;color:#15803d;font-weight:800">✓ Cuadra con su liquidación (' + _subfE(liq.total) + ')</div>'
         : '<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#fee2e2;color:#b91c1c;font-weight:800">✗ NO cuadra: su factura ' + _subfE(tot) + ' · liquidación ' + _subfE(liq.total) + ' · diferencia ' + (dif > 0 ? '+' : '') + _subfE(dif) + '</div>'; }
     if (liq && L.empresa && liq.cliente && String(L.empresa).toUpperCase() !== String(liq.cliente).toUpperCase()) h += '<div style="margin-top:6px;color:#b91c1c;font-weight:700;font-size:12.5px">⚠️ La factura va a ' + esc(L.empresa) + ' pero su liquidación es de ' + esc(liq.cliente) + '.</div>';
-    h += '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn bs" onclick="document.getElementById(\'subfOv\').remove();_subfUp=null">Cancelar</button><button class="btn" style="background:#15803d;color:#fff;font-weight:800"' + (U.guardando ? ' disabled' : '') + ' onclick="subfGuardarSubida()">' + (U.guardando ? 'Guardando…' : 'Guardar y enviar a Quipu gastos') + '</button></div>';
+    h += '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn bs" onclick="document.getElementById(\'subfOv\').remove();_subfUp=null">Cancelar</button><button class="btn bs" style="font-weight:800"' + (U.guardando ? ' disabled' : '') + ' onclick="subfGuardarSubida(true)" title="Ya la subiste tú a Quipu: solo se guarda en el registro">Solo guardar (ya está en Quipu)</button><button class="btn" style="background:#15803d;color:#fff;font-weight:800"' + (U.guardando ? ' disabled' : '') + ' onclick="subfGuardarSubida()">' + (U.guardando ? 'Guardando…' : 'Guardar y enviar a Quipu gastos') + '</button></div>';
   }
   box.innerHTML = h;
 }
@@ -11174,7 +11174,7 @@ async function subfLeer(file) {
   } catch (e) { console.error('[v1400] IA factura subcontratado:', e); U.leido = { numero: '', fecha: '', empresa: (liq && liq.cliente) || '', base: '', iva: '', irpf: '', total: '' }; U.estado = '⚠️ La IA no pudo leerla (' + (e.message || e) + '): rellena los datos a mano.'; }
   _subfUpRender();
 }
-async function subfGuardarSubida() {
+async function subfGuardarSubida(yaEnQuipu) {   // v1403: yaEnQuipu = solo guardar en el registro (ya la subió JC a Quipu)
   const U = _subfUp; if (!U || !U.leido || U.guardando) return;
   const L = U.leido, emp = String(L.empresa || '').toUpperCase().trim();
   if (!['TYP', 'HISPALIS', 'PORTES'].includes(emp)) { toast('Pon a qué empresa nos factura: TYP, HISPALIS o PORTES', 'err'); return; }
@@ -11187,9 +11187,11 @@ async function subfGuardarSubida() {
     const up = await sb.storage.from('documentos').upload(path, U.file, { upsert: false, contentType: U.file.type || undefined }); if (up.error) throw up.error;
     const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(L.fecha || '').trim()) ? String(L.fecha).trim() : null;
     const { data: r, error } = await sb.from('subcontratado_facturas').insert({ subcontratado: U.sub, anio: yy, mes: mm, origen: 'subida', empresa: emp, numero: String(L.numero || ''), fecha,
-      base: num(L.base), iva: num(L.iva), irpf: num(L.irpf), total: num(L.total), liq_total: liq ? Number(liq.total) : null, file_path: path, file_name: U.file.name }).select().single();
+      base: num(L.base), iva: num(L.iva), irpf: num(L.irpf), total: num(L.total), liq_total: liq ? Number(liq.total) : null, file_path: path, file_name: U.file.name,
+      quipu_at: yaEnQuipu ? new Date().toISOString() : null, notas: yaEnQuipu ? 'Subida a Quipu a mano' : null }).select().single();
     if (error) throw error;
-    try { await _subfMandarQuipu(r, U.bytes); toast('✅ Factura guardada y enviada a Quipu gastos (' + emp + ')', 'ok'); }
+    if (yaEnQuipu) toast('✅ Factura guardada en el registro (marcada como ya en Quipu)', 'ok');
+    else try { await _subfMandarQuipu(r, U.bytes); toast('✅ Factura guardada y enviada a Quipu gastos (' + emp + ')', 'ok'); }
     catch (e2) { toast('⚠️ Guardada en el registro, pero NO se envió a Quipu: ' + (e2.message || e2) + ' (reinténtalo desde el registro)', 'err'); }
     document.getElementById('subfOv')?.remove(); _subfUp = null; _subf.anio = yy; subfCargar();
   } catch (e) { U.guardando = false; _subfUpRender(); toast('No se pudo guardar: ' + (e.message || e), 'err'); }

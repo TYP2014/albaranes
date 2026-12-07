@@ -1,3 +1,6 @@
+## v1403 — 07/12/2026
+- Subir factura de un subcontratado: botón nuevo, "Solo guardar (ya está en Quipu)". Guarda la factura en el registro y la marca como ya en Quipu, sin volver a enviarla.
+
 ## v1402 — 07/12/2026
 - F. Emitidas: el nombre de la empresa (TYP2014 / HISPALIS / PORTES 2014 IMPORT) sale en negrita, con el mismo tamaño de letra.
 
