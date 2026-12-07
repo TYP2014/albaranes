@@ -45583,7 +45583,17 @@ async function decaEmailAbrir(id) {
   const ue = String(d.empresa || '').toUpperCase(), emp = ue.startsWith('HISP') ? 'HISPALIS' : ue.startsWith('PORTES') ? 'PORTES' : 'TYP';
   const nomEmp = (_LIQ_CLIENTES[emp] || _LIQ_CLIENTES.TYP)[0][1], num = d.numero || 'DeCA', mat = d.tractora || '';
   const docs = [{ v: d, mat: num, etq: (mat ? mat + ' ' : '') + _decaFechaEs(d.fecha_carga), url: d.file_url, ext: 'pdf', sel: true }];
-  _vdeAbrir({ L: [{ id: String(d.id) }], docs, emp, docTipo: 'deca', asunto: 'DeCA ' + num + ' - ' + _decaFechaEs(d.fecha_carga) + (mat ? ' - ' + mat : '') + ' - ' + nomEmp,
+  // v1410: correos ya usados en DeCA (los más usados primero) y se pone solo el último usado para el mismo origen
+  let sug = [], para = '';
+  try {
+    const { data } = await sb.from('correos_enviados').select('para,doc_id').eq('doc_tipo', 'deca').eq('ok', true).order('created_at', { ascending: false }).limit(300);
+    const cnt = new Map();
+    (data || []).forEach(r => String(r.para || '').split(/[,;\s]+/).filter(x => x.includes('@')).forEach(e => { const k = e.toLowerCase(); cnt.set(k, (cnt.get(k) || 0) + 1); }));
+    sug = [...cnt.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 12);
+    const mismo = (data || []).find(r => { const o = _decaLista.find(x => String(x.id) === String(r.doc_id)); return o && String(o.origen || '') === String(d.origen || ''); });
+    para = mismo ? mismo.para : '';
+  } catch (e) { console.warn('[v1410] correos DeCA:', e); }
+  _vdeAbrir({ L: [{ id: String(d.id) }], docs, emp, docTipo: 'deca', sugPara: sug, para, asunto: 'DeCA ' + num + ' - ' + _decaFechaEs(d.fecha_carga) + (mat ? ' - ' + mat : '') + ' - ' + nomEmp,
     texto: 'Buenos días:\n\nAdjuntamos el Documento de Control Administrativo (DeCA) ' + num + ' del ' + _decaFechaEs(d.fecha_carga) + '.\n' + (d.origen || '') + ' → ' + (d.destino || '') + (mat ? '\nMatrícula: ' + mat : '') + '\n\nUn saludo,\nDepartamento de Administración\n' + nomEmp });
 }
 async function compartirDecaPDF(id) {
@@ -50460,6 +50470,7 @@ function _vdeDesdeOpc() {
   return h;
 }
 function vdeDesde(v) { if (!_vde) return; _vde.desde = v; _vde.emp = v.split('|')[0]; const nom = (_LIQ_CLIENTES[_vde.emp] || _LIQ_CLIENTES.TYP)[0][1]; _vde.texto = String(_vde.texto || '').replace(/(Departamento de Administración\n)[^\n]*$/, '$1' + nom); _vdeRender(); }
+function vdeAddPara(e) { if (!_vde) return; const L = String(_vde.para || '').split(/[,;\s]+/).filter(Boolean); if (!L.some(x => x.toLowerCase() === e.toLowerCase())) L.push(e); _vde.para = L.join(', '); _vdeRender(); }
 function vdeCerrar() { if (_vde && _vde.enviando) return; document.getElementById('vdeOv')?.remove(); _vde = null; }
 function vdeSel(i, on) { if (_vde) { _vde.docs[i].sel = on; _vdeRender(); } }
 function vdeTodos(on) { if (_vde) { _vde.docs.forEach(d => d.sel = on); _vdeRender(); } }
@@ -50480,7 +50491,8 @@ function _vdeRender() {
     '<span style="font-size:12px;color:#475569">Se abre el menú de compartir: eliges WhatsApp y el contacto.</span></div>';
   h += '<div style="margin-top:14px;border-top:2px solid var(--bd);padding-top:10px"><div style="font-weight:800;font-size:15px">✉️ Por correo</div>' +
     '<div style="margin-top:6px"><label style="font-size:12px;color:#111">Enviar desde<br><select onchange="vdeDesde(this.value)" style="' + inp + ';font-weight:700">' + _vdeDesdeOpc() + '</select></label></div>' +
-    '<div style="margin-top:6px"><label style="font-size:12px;color:#111">Para (varios separados por coma)<br><input value="' + _ofEA(_vde.para) + '" oninput="_vde.para=this.value" style="' + inp + ';font-weight:700"></label></div>' +
+    '<div style="margin-top:6px"><label style="font-size:12px;color:#111">Para (varios separados por coma)<br><input value="' + _ofEA(_vde.para) + '" oninput="_vde.para=this.value" style="' + inp + ';font-weight:700"></label>' +
+      ((_vde.sugPara || []).length ? '<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:5px;align-items:center"><span style="font-size:11.5px;color:#475569">Ya usados (clic para añadir):</span>' + _vde.sugPara.map(e => '<button class="btn bs" style="font-size:11.5px;padding:2px 8px;text-transform:none;letter-spacing:0" onclick="vdeAddPara(\'' + _ofEA(e) + '\')">' + esc(e) + '</button>').join('') + '</div>' : '') + '</div>' +
     '<div style="margin-top:6px"><label style="font-size:12px;color:#111">Con copia a (opcional)<br><input value="' + _ofEA(_vde.cc) + '" oninput="_vde.cc=this.value" style="' + inp + '"></label></div>' +
     '<div style="margin-top:6px"><label style="font-size:12px;color:#111">Asunto<br><input value="' + _ofEA(_vde.asunto) + '" oninput="_vde.asunto=this.value" style="' + inp + ';font-weight:700"></label></div>' +
     '<div style="margin-top:6px"><label style="font-size:12px;color:#111">Texto<br><textarea rows="8" oninput="_vde.texto=this.value" style="' + inp + ';font-size:15px;line-height:1.4">' + esc(_vde.texto) + '</textarea></label>' +

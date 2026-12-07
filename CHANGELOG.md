@@ -1,3 +1,6 @@
+## v1410 — 07/12/2026
+- DeCA ✉️ EMAIL: debajo de "Para" salen los correos ya usados en DeCA (clic para añadir) y se rellena solo el último usado para el mismo origen.
+
 ## v1409 — 07/12/2026
 - DeCA: botón ✉️ EMAIL en cada documento. Abre la ventana de envío (enviar desde, para, cc, asunto, texto) con el PDF del DeCA adjunto; sale por el correo de la empresa con su pie legal. El ENVIAR de WhatsApp sigue igual.
 
