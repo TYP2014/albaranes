@@ -1,3 +1,6 @@
+## v1406 — 07/12/2026
+- Aridflot: su liquidación sale por defecto a PORTES 2014 IMPORT (siempre factura a Import). Corregidas en la BD las liquidaciones de sep, oct y nov 2026 (estaban como TYP).
+
 ## v1405 — 07/12/2026
 - Registro de facturas de subcontratados: botón ⬇ en cada factura para descargar el PDF con nombre claro (SUBCONTRATADO_AAAA-MM_NUMERO.pdf).
 

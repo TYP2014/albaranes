@@ -10689,7 +10689,7 @@ const LIQ_AUTONOMOS = {
   'ANTONIO MARTIN': { corto: 'Antonio Martín', fichero: 'ANTONIO_MARTIN', cliente: 'PORTES', pp: 2, irpf: 1, iva: 21, cisterna: true, margen: 7,
     facturaPropia: true, emisorDeca: true, emisor: [['Nombre:', 'ANTONIO MARTIN ROSILLO']], numero: () => '' },
   // v715: EMPRESAS subcontratadas. Se hacen su factura → SIMULACIÓN. Sin IRPF. 'Factura a' se elige en pantalla.
-  'ARIDFLOT': { corto: 'Aridflot (empresa)', fichero: 'ARIDFLOT', cliente: 'TYP', clienteElegible: true, empresa: true, pp: 2, irpf: 0, iva: 21,
+  'ARIDFLOT': { corto: 'Aridflot (empresa)', fichero: 'ARIDFLOT', cliente: 'PORTES' /* v1406 JC: Aridflot SIEMPRE factura a Portes Import */, clienteElegible: true, empresa: true, pp: 2, irpf: 0, iva: 21,
     facturaPropia: true, emisorDeca: true, emisor: [['Empresa:', 'ARIDFLOT, S.L.']], numero: () => '' },
   'T. SATIG 79': { corto: 'T. Satig 79 (empresa)', fichero: 'SATIG', cliente: 'TYP', clienteElegible: true, empresa: true, pp: 0, irpf: 0, iva: 21,
     facturaPropia: true, emisorDeca: true, emisor: [['Empresa:', 'T. SATIG 79']], nota: 'Forma de pago: 60 días', numero: () => '' },
