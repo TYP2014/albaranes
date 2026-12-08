@@ -1500,6 +1500,109 @@ async function _dispControlar(user, profile) {
     if (!r || !r.ok) console.warn('[v1418] aviso dispositivo no enviado:', r && r.error);
   } catch (e) { console.warn('[v1418] control de dispositivo:', e); }
 }
+// ============================================================================
+// v1419 (JC 08/12/2026): CÓDIGO DE ENTRADA (doble factor) SOLO PARA EL ADMIN. Si el admin tiene activado el código
+// de Microsoft Authenticator y entra en una sesión que todavía no lo ha pedido (equipo nuevo, o después de "Salir"),
+// la app le pide los 6 números antes de enseñar nada. En los equipos de siempre la sesión ya queda verificada y no
+// se vuelve a pedir. Se activa con el botón 🔐 de arriba (escanear el QR con Authenticator). Usa el doble factor
+// propio de Supabase (TOTP). Marta y Mª del Mar: otro día.
+// ============================================================================
+async function _mfaFactores() {
+  const { data, error } = await sb.auth.mfa.listFactors();
+  if (error) throw error;
+  return (data && data.all) || [];
+}
+function _mfaOverlay(html) {
+  let o = document.getElementById('mfaOverlay');
+  if (!o) { o = document.createElement('div'); o.id = 'mfaOverlay'; document.body.appendChild(o); }
+  o.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(10,15,25,.96);display:flex;align-items:center;justify-content:center;padding:20px';
+  o.innerHTML = '<div style="background:#fff;color:#10171f;border-radius:14px;max-width:420px;width:100%;padding:24px;font-family:inherit;box-shadow:0 10px 40px rgba(0,0,0,.4)">' + html + '</div>';
+  return o;
+}
+function _mfaCerrarOverlay() { const o = document.getElementById('mfaOverlay'); if (o) o.remove(); }
+const _MFA_INPUT = 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="width:100%;font-size:28px;letter-spacing:8px;text-align:center;padding:10px;border:2px solid #1f57c3;border-radius:10px;box-sizing:border-box"';
+async function _mfaPuerta() {
+  if (currentRole !== 'admin') return true;
+  try {
+    const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error) throw error;
+    window._mfaNivel = data;
+    if (data.nextLevel === 'aal2' && data.currentLevel !== 'aal2') return await _mfaPedirCodigo();
+  } catch (e) { console.warn('[v1419] doble factor:', e); }
+  return true;
+}
+function _mfaPedirCodigo() {
+  return new Promise(resolve => {
+    _mfaOverlay('<div style="font-size:22px;font-weight:800;margin-bottom:6px">🔐 Código de entrada</div>'
+      + '<div style="font-size:14px;color:#555;margin-bottom:16px">Estás entrando desde un equipo nuevo. Abre <b>Microsoft Authenticator</b> en tu iPhone y escribe los 6 números de <b>App albaranes TYP2014</b>.</div>'
+      + '<input id="mfaCod" ' + _MFA_INPUT + '>'
+      + '<div id="mfaErr" style="color:#c62828;font-size:13px;min-height:18px;margin-top:8px"></div>'
+      + '<div style="display:flex;gap:8px;margin-top:10px"><button id="mfaOk" class="btn" style="flex:1;padding:12px;font-size:15px">Entrar</button>'
+      + '<button id="mfaSalir" class="btn bs" style="padding:12px;font-size:13px">Salir</button></div>');
+    const inp = document.getElementById('mfaCod'), err = document.getElementById('mfaErr'), ok = document.getElementById('mfaOk');
+    setTimeout(() => inp.focus(), 50);
+    const probar = async () => {
+      const code = (inp.value || '').replace(/\D/g, '');
+      if (code.length !== 6) { err.textContent = 'Son 6 números.'; return; }
+      ok.disabled = true; err.textContent = 'Comprobando…';
+      try {
+        const f = (await _mfaFactores()).find(x => x.factor_type === 'totp' && x.status === 'verified');
+        if (!f) throw new Error('No hay código activado');
+        const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code });
+        if (error) throw error;
+        _mfaCerrarOverlay(); resolve(true);
+      } catch (e) { console.warn('[v1419] código incorrecto:', e); err.textContent = 'Código incorrecto o caducado. Prueba con el siguiente.'; inp.value = ''; inp.focus(); ok.disabled = false; }
+    };
+    ok.onclick = probar;
+    inp.onkeydown = e => { if (e.key === 'Enter') probar(); };
+    inp.oninput = () => { if ((inp.value || '').replace(/\D/g, '').length === 6) probar(); };
+    document.getElementById('mfaSalir').onclick = async () => { _mfaCerrarOverlay(); resolve(false); await sb.auth.signOut(); };
+  });
+}
+async function _mfaBoton() {
+  if (currentRole !== 'admin') return;
+  let b = document.getElementById('hdrMfa');
+  if (!b) {
+    const salir = document.querySelector('.hdr-r button[onclick="doLogout()"]');
+    if (!salir) return;
+    b = document.createElement('button'); b.id = 'hdrMfa'; b.className = 'btn bs';
+    b.style.cssText = 'padding:5px 10px;font-size:10px';
+    salir.parentNode.insertBefore(b, salir);
+  }
+  let activo = false;
+  try { activo = (await _mfaFactores()).some(x => x.factor_type === 'totp' && x.status === 'verified'); } catch (e) {}
+  b.textContent = activo ? '🔐 Código activo' : '🔐 Activar código';
+  b.title = activo ? 'Doble factor activado: desde un equipo nuevo se pide el código de Microsoft Authenticator' : 'Activar el código de Microsoft Authenticator para entrar desde equipos nuevos';
+  b.onclick = activo ? () => toast('El código ya está activado: se pedirá al entrar desde un equipo nuevo.') : mfaActivar;
+}
+async function mfaActivar() {
+  try {
+    for (const f of await _mfaFactores()) { if (f.status !== 'verified') await sb.auth.mfa.unenroll({ factorId: f.id }); }   // restos de intentos a medias
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator JC ' + new Date().toISOString().slice(0, 10), issuer: 'App albaranes TYP2014' });
+    if (error) throw error;
+    const fid = data.id;
+    _mfaOverlay('<div style="font-size:20px;font-weight:800;margin-bottom:6px">🔐 Activar código de entrada</div>'
+      + '<div style="font-size:13px;color:#444;margin-bottom:10px">1. En el iPhone abre <b>Microsoft Authenticator</b> → <b>+</b> → <b>Otra cuenta (Google, Facebook, etc.)</b> y escanea este código:</div>'
+      + '<div style="text-align:center;margin-bottom:10px"><img src="' + data.totp.qr_code + '" style="width:200px;height:200px" alt="QR"></div>'
+      + '<div style="font-size:13px;color:#444;margin-bottom:8px">2. Escribe aquí los 6 números que salgan en Authenticator:</div>'
+      + '<input id="mfaCod" ' + _MFA_INPUT + '>'
+      + '<div id="mfaErr" style="color:#c62828;font-size:13px;min-height:18px;margin-top:8px"></div>'
+      + '<div style="display:flex;gap:8px;margin-top:10px"><button id="mfaOk" class="btn" style="flex:1;padding:12px;font-size:15px">Activar</button>'
+      + '<button id="mfaCan" class="btn bs" style="padding:12px;font-size:13px">Cancelar</button></div>');
+    const inp = document.getElementById('mfaCod'), err = document.getElementById('mfaErr'), ok = document.getElementById('mfaOk');
+    const probar = async () => {
+      const code = (inp.value || '').replace(/\D/g, '');
+      if (code.length !== 6) { err.textContent = 'Son 6 números.'; return; }
+      ok.disabled = true; err.textContent = 'Comprobando…';
+      const { error: e2 } = await sb.auth.mfa.challengeAndVerify({ factorId: fid, code });
+      if (e2) { console.warn('[v1419] activar:', e2); err.textContent = 'Código incorrecto. Espera al siguiente y prueba otra vez.'; inp.value = ''; ok.disabled = false; return; }
+      _mfaCerrarOverlay(); toast('🔐 Código activado. Desde un equipo nuevo se te pedirá.'); _mfaBoton();
+    };
+    ok.onclick = probar;
+    inp.onkeydown = e => { if (e.key === 'Enter') probar(); };
+    document.getElementById('mfaCan').onclick = async () => { _mfaCerrarOverlay(); try { await sb.auth.mfa.unenroll({ factorId: fid }); } catch (e) {} };
+  } catch (e) { console.error('[v1419] activar código:', e); toast('No se pudo empezar la activación: ' + (e.message || e), 'err'); }
+}
 async function onLogin(user) {
   currentUser = user;
   // Get role from profiles table
@@ -1510,6 +1613,7 @@ async function onLogin(user) {
     .select('role, name, puede_fichar, puede_ver_itv, puede_ver_taller, puede_ver_neumaticos, puede_ver_vacaciones')
     .eq('id', user.id).single();
   currentRole = profile?.role || 'conductor';
+  if (!(await _mfaPuerta())) return;   // v1419: código de entrada del admin (equipo nuevo)
   // v753: datos DeCA del usuario en consulta APARTE (si las columnas no existen,
   // falla solo esto y el resto de la app sigue igual).
   window._decaPerfil = { transportista: '', solo: false, baja: false, nombre: profile?.name || '' };
@@ -1520,6 +1624,7 @@ async function onLogin(user) {
   } catch (e) { console.warn('[v753] perfil DeCA', e); }
   try { _errFlush(); if (currentRole === 'admin') { _errBadge(); setInterval(_errBadge, 10 * 60 * 1000); } } catch (e) {} // v706: chivato de errores
   try { _dispControlar(user, profile); } catch (e) {} // v1418: aviso de entrada desde un equipo nuevo
+  try { _mfaBoton(); } catch (e) {} // v1419: botón 🔐 del código de entrada (solo admin)
   try { checkFactVencidas(); } catch (e) {} // v708: aviso facturas vencidas sin cobrar
   try { liqInitCard(); } catch (e) {} // v709: liquidacion de autonomos (solo admin/Marta/MdM)
   try { fiInitCard(); } catch (e) {} // v818: factura Hispalis / Transmargaz (solo admin)

@@ -1,3 +1,6 @@
+## v1419 — 08/12/2026
+- Seguridad: código de entrada (doble factor) para el admin. Botón 🔐 arriba para activarlo con Microsoft Authenticator (escanear QR + 6 números). Con el código activado, al entrar desde un equipo nuevo o tras "Salir" la app pide los 6 números antes de enseñar nada; en los equipos de siempre no se vuelve a pedir. Solo admin; Marta y Mª del Mar, otro día.
+
 ## v1418 — 07/12/2026
 - Seguridad: aviso de "equipo nuevo". Para los usuarios de oficina (admin, Marta, Mª del Mar), cada navegador queda apuntado (tabla app_dispositivos). Si se entra con ese usuario desde un equipo/navegador desconocido, llega un correo a juancarlos@ttesyportes2014.com con usuario, día, hora y equipo. El primer equipo de cada usuario se apunta sin avisar.
 
