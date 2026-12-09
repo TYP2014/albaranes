@@ -10979,7 +10979,7 @@ function _liqFilaDe(r, key, f) {
   const origen = String(r.planta || r.origen || ''), destino = String(r.obra || r.destino || '');
   let tramo = '';
   if (!cfg.cisterna) { try { tramo = _tarifaTramoDe(origen, destino, an, me, f.getDate()) || ''; } catch (e) {} }
-  return { f, fecha: _p2(f.getDate()) + '/' + _p2(me) + '/' + an, albaran: String(r.albaran || ''), tractora: String(r.tractora || ''),
+  return { idDb: r.db_id || r.id || null, f, fecha: _p2(f.getDate()) + '/' + _p2(me) + '/' + an, albaran: String(r.albaran || ''), tractora: String(r.tractora || ''),   // v1424: idDb para marcar 'nos han facturado'
     origen, destino, producto: String(r.producto || ''), proveedor: String(r.proveedor || ''), tm: parseFloat(r.tm) || 0, precioBase: precio, tramo,
     revisarPago: !!r.revisar_pago, noFact: r.estado_facturacion === 'no_facturable' };
 }
@@ -11118,6 +11118,16 @@ async function liqGuardar() {
     if (error) throw error;
     d.guardada = data;
     toast('💾 Liquidación guardada: ' + d.cfg.corto + ' · ' + _LIQ_MESES[d.mes - 1] + ' ' + d.anio, 'ok');
+    // v1424 (JC 09/12/2026): al guardar la liquidación, sus albaranes quedan marcados "NOS HAN FACTURADO" (columna de Albaranes)
+    try {
+      const ids = [...new Set(activas.map(x => x.idDb).filter(Boolean))], fecha = new Date().toISOString();
+      for (let i = 0; i < ids.length; i += 100) {
+        const { error: eR } = await sb.from('albaranes').update({ estado_factura_recibida: 'recibida', factura_recibida_fecha: fecha }).in('id', ids.slice(i, i + 100)).or('estado_factura_recibida.is.null,estado_factura_recibida.neq.recibida');
+        if (eR) throw eR;
+      }
+      (records || []).forEach(r => { if (ids.includes(r.db_id) && r.estado_factura_recibida !== 'recibida') { r.estado_factura_recibida = 'recibida'; r.factura_recibida_fecha = fecha; } });
+      if (ids.length) console.log('[v1424] marcados nos han facturado:', ids.length);
+    } catch (e) { console.error('[v1424] marcar nos han facturado:', e); toast('⚠️ Liquidación guardada, pero no se pudieron marcar los albaranes como "nos han facturado"', 'err'); }
     if (!d.cfg.facturaPropia) { try { await _subfRegistrarApp(d); } catch (e3) { console.error('[v1400] registrar factura app:', e3); toast('⚠️ Liquidación guardada, pero la factura no se pudo apuntar en el registro / Quipu: ' + (e3.message || e3), 'warn'); } }
     try { await _liqDeudaSync(d); } catch (e2) { console.error('[v1390] cuentas internas:', e2); toast('⚠️ Liquidación guardada, pero no se pudo apuntar el descuento en sus cuentas internas', 'warn'); }
     liqRender();

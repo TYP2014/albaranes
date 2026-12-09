@@ -1,3 +1,6 @@
+## v1424 — 09/12/2026
+- Liquidación subcontratados: al GUARDAR la liquidación, sus albaranes quedan marcados "Nos han facturado" solos. Noviembre 2026 marcado de golpe (825 albaranes de 9 subcontratados).
+
 ## v1423 — 09/12/2026
 - Liquidación subcontratados: líneas pendientes para un mes futuro (tabla liq_pendientes). Al abrir ese mes, si aún no está guardado, entran solas en los conceptos y sale un aviso. Primera: Fran, diciembre 2026, descuento de 165,46 € por el albarán 21048218066 (25/11/2026) pagado en noviembre por error.
 
