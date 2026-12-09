@@ -1,3 +1,6 @@
+## v1422 — 09/12/2026
+- Facturas: botón "Todo en una línea" en el borrador. Junta todas las líneas automáticas de transporte (por ruta o por albarán) en una sola, con la cantidad sumada y el precio si era el mismo; las líneas a mano no se tocan. "Separar otra vez" las deja como estaban.
+
 ## v1421 — 09/12/2026
 - Seguridad: el envío de correos (enviar-correo) recibe el identificador del equipo; Marta y Mª del Mar solo pueden enviar desde un equipo de confianza.
 

@@ -48995,6 +48995,32 @@ function faPorAlbaran() {
   _fa.lineas = nuevas; _faRender();
   toast('Hecho: cada albarán en su línea. Revisa cantidades (las horas, ponlas en cada una)', 'ok');
 }
+// v1422 (JC 09/12/2026): "Todo en una línea" — junta en UNA sola línea las líneas automáticas de transporte (una por ruta o por albarán)
+// para los clientes que lo quieren todo junto (Sorigue: escombros a varios sitios, mismo precio). Las líneas a mano se quedan igual.
+// "Separar otra vez" vuelve a dejarlas como estaban antes de juntar.
+function _faEsLinTransporte(l) { return /^(transporte\b|albar[aá]n\b)/i.test(String(l.concepto || '').trim()); }
+function faTodoJunto() {
+  if (!_fa || _fa.estado !== 'borrador') return;
+  const T = _fa.lineas.filter(_faEsLinTransporte);
+  if (T.length < 2) { toast('No hay varias líneas de transporte que juntar', 'err'); return; }
+  _fa._antesJuntar = JSON.parse(JSON.stringify(_fa.lineas));
+  const uni = T[0].unidad || 'tn', mismas = T.filter(l => (l.unidad || 'tn') === uni);
+  const precios = [...new Set(T.map(l => l.precio).filter(x => x != null && x !== ''))];
+  const F = (_fa.filas || []).map(x => x.fecha).filter(Boolean).sort();
+  const viajes = (_fa.filas || []).length || T.length;
+  const rango = F.length ? (F[0] === F[F.length - 1] ? ', ' + _ofFechaEs(F[0]) : ', del ' + _ofFechaEs(F[0]) + ' al ' + _ofFechaEs(F[F.length - 1])) : '';
+  const n = { concepto: 'Transporte según albaranes adjuntos (' + viajes + ' viaje' + (viajes === 1 ? '' : 's') + rango + ')', unidad: uni,
+    cantidad: _ofR3(mismas.reduce((a, l) => a + (Number(l.cantidad) || 0), 0)), precio: precios.length === 1 ? precios[0] : null, importe: null, iva: _ofIvaDe(T[0]) };
+  _ofLinRecalc(n);
+  const pos = _fa.lineas.indexOf(T[0]);
+  _fa.lineas = _fa.lineas.filter(l => !_faEsLinTransporte(l)); _fa.lineas.splice(Math.min(pos, _fa.lineas.length), 0, n);
+  _faRender();
+  toast(precios.length > 1 ? 'Juntado en una línea. Tenían precios distintos: pon el precio a mano' : (mismas.length < T.length ? 'Juntado. OJO: había líneas con otra unidad, revisa la cantidad' : 'Hecho: todo el transporte en una sola línea. Puedes cambiar el texto'), precios.length > 1 || mismas.length < T.length ? 'warn' : 'ok');
+}
+function faSepararOtraVez() {
+  if (!_fa || !_fa._antesJuntar) return;
+  _fa.lineas = _fa._antesJuntar; delete _fa._antesJuntar; _faRender(); toast('Líneas separadas otra vez, como estaban', 'ok');
+}
 function faLin(i, campo, v) {
   const l = _fa.lineas[i]; if (!l) return;
   if (campo === 'concepto') { l.concepto = v; const c = _ofCatBuscar(v); if (c) { l.concepto = c.nombre; l.unidad = c.unidad || 'ud'; l.iva = c.iva == null ? 21 : Number(c.iva); if (c.precio != null) l.precio = Number(c.precio); if (l.cantidad == null || l.cantidad === '') l.cantidad = 1; _ofLinRecalc(l); } }
@@ -49059,6 +49085,8 @@ function _faRender() {
       '<td style="padding:5px 8px"><button class="btn bs" style="padding:6px 9px" title="Quitar" onclick="_fa.lineas.splice(' + i + ',1);_faRender()">✕</button></td></tr>'; });
   h += '</tbody></table></div><div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn bs" style="font-weight:800" onclick="_fa.lineas.push({concepto:\'\',cantidad:1,unidad:\'ud\',precio:null,importe:null,iva:21});_faRender()">+ Añadir concepto</button>' +
     (!em && (_fa.filas || []).length > 1 ? '<button class="btn bs" style="font-weight:800" onclick="faPorAlbaran()" title="Parte las líneas de ruta en una línea por albarán (horas de interior de fábrica y casos que el cliente quiere ver uno a uno)">Una línea por albarán</button>' : '') +
+    (!em && _fa.lineas.filter(_faEsLinTransporte).length > 1 ? '<button class="btn bs" style="font-weight:800" onclick="faTodoJunto()" title="Junta todas las líneas de transporte en una sola (cantidad sumada)">Todo en una línea</button>' : '') +   // v1422
+    (!em && _fa._antesJuntar ? '<button class="btn bs" style="font-weight:800" onclick="faSepararOtraVez()" title="Vuelve a dejar las líneas como estaban antes de juntar">Separar otra vez</button>' : '') +
     '<select onchange="if(this.value){_fa.lineas.push({concepto:\'\',cantidad:1,unidad:\'ud\',precio:null,importe:null,iva:21});faLin(_fa.lineas.length-1,\'concepto\',this.value);}" style="' + inp + '"><option value="">+ Añadir un concepto habitual…</option>' + catEmp.map(c => '<option value="' + _ofEA(c.nombre) + '">' + esc(c.nombre) + (c.precio != null ? ' — ' + String(c.precio).replace('.', ',') + ' €/' + (_OF_UNIDADES[c.unidad] || 'ud') : '') + '</option>').join('') + '</select>' +
     '<button class="btn bs" onclick="ofCatAbrir()">Conceptos habituales</button>' + (_fa.filas.length ? '<span style="font-size:13px;color:#111">· ' + _fa.filas.length + ' albaranes de la oferta (salen en el anexo del PDF)</span>' : '') + '</div>';
   // Totales
