@@ -1,3 +1,6 @@
+## v1420 — 09/12/2026
+- Seguridad: código de equipo nuevo para la oficina (Marta, Mª del Mar). Su equipo de siempre es de confianza y no cambia nada. Desde otro equipo/navegador la app se para y la función codigo-equipo manda 6 números a juancarlos@; al escribirlos, ese equipo queda de confianza. El navegador no puede marcarse de confianza solo (trigger en app_dispositivos) ni ve el código (tabla app_codigos_equipo cerrada). Las consultas de datos llevan la cabecera x-typ-dev con el identificador del equipo.
+
 ## v1419 — 08/12/2026
 - Seguridad: código de entrada (doble factor) para el admin. Botón 🔐 arriba para activarlo con Microsoft Authenticator (escanear QR + 6 números). Con el código activado, al entrar desde un equipo nuevo o tras "Salir" la app pide los 6 números antes de enseñar nada; en los equipos de siempre no se vuelve a pedir. Solo admin; Marta y Mª del Mar, otro día.
 

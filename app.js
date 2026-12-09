@@ -4,7 +4,14 @@
 const SUPA_URL = 'https://ukirnpsmbeeyrgfxaxgq.supabase.co';
 const SUPA_KEY = 'sb_publishable_ldl9nG0nyigExV5vmWKMPg_wsqKc5pI';
 const { createClient } = supabase;
-const sb = createClient(SUPA_URL, SUPA_KEY);
+// v1420: identificador de ESTE navegador (el mismo que usa el aviso de equipo nuevo v1418). Se manda a la base de datos
+// en una cabecera propia (x-typ-dev) SOLO en las consultas de datos (/rest/v1/), para que el servidor sepa desde qué equipo
+// se entra. A las funciones (correo, IA) no se manda, para no tocar sus permisos de navegador.
+const _DEV_ID = (() => { try { let d = localStorage.getItem('typ_dev_id'); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)); localStorage.setItem('typ_dev_id', d); } return d; } catch (e) { return ''; } })();
+const sb = createClient(SUPA_URL, SUPA_KEY, { global: { fetch: (url, opts = {}) => {
+  try { if (_DEV_ID && String(url).includes('/rest/v1/')) { const h = new Headers(opts.headers || {}); h.set('x-typ-dev', _DEV_ID); opts = Object.assign({}, opts, { headers: h }); } } catch (e) {}
+  return fetch(url, opts);
+} } });
 
 // ============================================================================
 // v371: FUENTES ESTANDAR DE PDF.JS.
@@ -1603,6 +1610,55 @@ async function mfaActivar() {
     document.getElementById('mfaCan').onclick = async () => { _mfaCerrarOverlay(); try { await sb.auth.mfa.unenroll({ factorId: fid }); } catch (e) {} };
   } catch (e) { console.error('[v1419] activar código:', e); toast('No se pudo empezar la activación: ' + (e.message || e), 'err'); }
 }
+// ============================================================================
+// v1420 (JC 09/12/2026): CÓDIGO DE EQUIPO NUEVO PARA LA OFICINA (Marta, Mª del Mar). Su equipo de siempre ya es de
+// confianza y no cambia nada. Si entran desde otro equipo/navegador, la app se para, el servidor (función codigo-equipo)
+// manda 6 números a juancarlos@ y, cuando los escriben, ese equipo queda de confianza para siempre. El navegador no puede
+// marcarse de confianza él solo (lo impide la base de datos) ni ve el código.
+// ============================================================================
+async function _equipoLlamar(body) {
+  const { data, error } = await sb.functions.invoke('codigo-equipo', { body: Object.assign({ dev: _DEV_ID, navegador: _dispNavegador() }, body) });
+  if (error) { let m = error.message || String(error); try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (e) {} return { ok: false, error: m }; }
+  return data || { ok: false, error: 'Sin respuesta' };
+}
+async function _equipoPuerta(user) {
+  if (!user || currentRole === 'admin' || !_DISP_OFICINA.includes(user.id) || !_DEV_ID) return true;
+  try {
+    const leer = async () => (await sb.from('app_dispositivos').select('confiable').eq('user_id', user.id).eq('dev_id', _DEV_ID).maybeSingle()).data;
+    let d = await leer();
+    if (!d) { await sb.from('app_dispositivos').insert({ user_id: user.id, dev_id: _DEV_ID, navegador: _dispNavegador() }); d = await leer(); }
+    if (d && d.confiable) return true;
+  } catch (e) { console.warn('[v1420] equipo de confianza:', e); }
+  return await _equipoPedirCodigo();
+}
+function _equipoPedirCodigo() {
+  return new Promise(resolve => {
+    _mfaOverlay('<div style="font-size:22px;font-weight:800;margin-bottom:6px">🔐 Equipo nuevo</div>'
+      + '<div style="font-size:14px;color:#555;margin-bottom:16px">Estás entrando desde un equipo o navegador que la app no conoce. Le hemos enviado un <b>código de 6 números a Juan Carlos</b>. Pídeselo y escríbelo aquí. Solo se pide una vez en cada equipo.</div>'
+      + '<input id="mfaCod" ' + _MFA_INPUT + '>'
+      + '<div id="mfaErr" style="color:#c62828;font-size:13px;min-height:18px;margin-top:8px">Enviando el código…</div>'
+      + '<div style="display:flex;gap:8px;margin-top:10px"><button id="mfaOk" class="btn" style="flex:1;padding:12px;font-size:15px">Entrar</button>'
+      + '<button id="mfaOtra" class="btn bs" style="padding:12px;font-size:12px">Volver a enviar</button>'
+      + '<button id="mfaSalir" class="btn bs" style="padding:12px;font-size:12px">Salir</button></div>');
+    const inp = document.getElementById('mfaCod'), err = document.getElementById('mfaErr'), ok = document.getElementById('mfaOk');
+    const pedir = async () => { err.style.color = '#555'; err.textContent = 'Enviando el código…'; const r = await _equipoLlamar({ accion: 'pedir' });
+      if (r.ok) { err.textContent = r.repetido ? 'Código ya enviado hace un momento. Espera 1 minuto para pedir otro.' : 'Código enviado a Juan Carlos.'; } else { err.style.color = '#c62828'; err.textContent = 'No se pudo enviar: ' + (r.error || ''); } };
+    const probar = async () => {
+      const code = (inp.value || '').replace(/\D/g, '');
+      if (code.length !== 6) { err.style.color = '#c62828'; err.textContent = 'Son 6 números.'; return; }
+      ok.disabled = true; err.style.color = '#555'; err.textContent = 'Comprobando…';
+      const r = await _equipoLlamar({ accion: 'verificar', codigo: code });
+      if (r.ok) { _mfaCerrarOverlay(); toast('✅ Equipo guardado como de confianza'); resolve(true); return; }
+      err.style.color = '#c62828'; err.textContent = r.error || 'Código incorrecto.'; inp.value = ''; inp.focus(); ok.disabled = false;
+    };
+    ok.onclick = probar;
+    inp.onkeydown = e => { if (e.key === 'Enter') probar(); };
+    document.getElementById('mfaOtra').onclick = pedir;
+    document.getElementById('mfaSalir').onclick = async () => { _mfaCerrarOverlay(); resolve(false); await sb.auth.signOut(); };
+    setTimeout(() => inp.focus(), 50);
+    pedir();
+  });
+}
 async function onLogin(user) {
   currentUser = user;
   // Get role from profiles table
@@ -1614,6 +1670,7 @@ async function onLogin(user) {
     .eq('id', user.id).single();
   currentRole = profile?.role || 'conductor';
   if (!(await _mfaPuerta())) return;   // v1419: código de entrada del admin (equipo nuevo)
+  if (!(await _equipoPuerta(user))) return;   // v1420: código de equipo nuevo para la oficina (Marta, Mª del Mar)
   // v753: datos DeCA del usuario en consulta APARTE (si las columnas no existen,
   // falla solo esto y el resto de la app sigue igual).
   window._decaPerfil = { transportista: '', solo: false, baja: false, nombre: profile?.name || '' };
