@@ -1,3 +1,6 @@
+## v1423 — 09/12/2026
+- Liquidación subcontratados: líneas pendientes para un mes futuro (tabla liq_pendientes). Al abrir ese mes, si aún no está guardado, entran solas en los conceptos y sale un aviso. Primera: Fran, diciembre 2026, descuento de 165,46 € por el albarán 21048218066 (25/11/2026) pagado en noviembre por error.
+
 ## v1422 — 09/12/2026
 - Facturas: botón "Todo en una línea" en el borrador. Junta todas las líneas automáticas de transporte (por ruta o por albarán) en una sola, con la cantidad sumada y el precio si era el mismo; las líneas a mano no se tocan. "Separar otra vez" las deja como estaban.
 

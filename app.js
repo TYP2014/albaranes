@@ -11067,6 +11067,16 @@ async function liqCalcular() {
         if (fo.has(k)) _liqForzados.add(id); else _liqForzados.delete(id); });
     }
   } catch (e) { console.error('[v722] liquidaciones guardadas:', e); }
+  // v1423 (JC 09/12/2026): líneas PENDIENTES para este mes (p. ej. descontar un albarán pagado de más el mes anterior).
+  // Solo si el mes aún NO está guardado; al guardarlo quedan dentro de la liquidación y ya no se vuelven a meter.
+  if (!_liqDatos.guardada) {
+    try {
+      const { data: pend, error: eP } = await sb.from('liq_pendientes').select('linea').eq('subcontratado', key).eq('ym', anio + '-' + _p2(mes));
+      if (eP) throw eP;
+      (pend || []).forEach(p => { if (p.linea && Number(p.linea.importe)) _liqLineas.push(Object.assign({}, p.linea)); });
+      if ((pend || []).length) toast('Esta liquidación trae ' + pend.length + ' línea(s) pendiente(s) del mes anterior (abajo, en los conceptos)', 'warn');
+    } catch (e) { console.error('[v1423] líneas pendientes:', e); }
+  }
   liqRender();
 }
 function _liqNormAlb(n) { try { return _factNormAlb(n).replace(/^0+/, ''); } catch (e) { return String(n || '').replace(/\W/g, '').replace(/^0+/, ''); } }
