@@ -1,3 +1,6 @@
+## v1421 — 09/12/2026
+- Seguridad: el envío de correos (enviar-correo) recibe el identificador del equipo; Marta y Mª del Mar solo pueden enviar desde un equipo de confianza.
+
 ## v1420 — 09/12/2026
 - Seguridad: código de equipo nuevo para la oficina (Marta, Mª del Mar). Su equipo de siempre es de confianza y no cambia nada. Desde otro equipo/navegador la app se para y la función codigo-equipo manda 6 números a juancarlos@; al escribirlos, ese equipo queda de confianza. El navegador no puede marcarse de confianza solo (trigger en app_dispositivos) ni ve el código (tabla app_codigos_equipo cerrada). Las consultas de datos llevan la cabecera x-typ-dev con el identificador del equipo.
 

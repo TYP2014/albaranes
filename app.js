@@ -49549,7 +49549,7 @@ async function faPaquete() {
 let _fe = null;   // estado de la ventanita de envío
 function _feB64(bytes) { const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes); let t = ''; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t); }
 async function _feLlamar(body) {
-  const { data, error } = await sb.functions.invoke('enviar-correo', { body });
+  const { data, error } = await sb.functions.invoke('enviar-correo', { body: Object.assign({ dev: _DEV_ID }, body) });   // v1421: va el equipo (la oficina solo envía desde equipos de confianza)
   if (error) { let m = error.message || String(error); try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (e) {} return { ok: false, error: m }; }
   return data || { ok: false, error: 'Sin respuesta' };
 }
