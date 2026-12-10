@@ -1,3 +1,6 @@
+## v1426 — 10/12/2026
+- Tarifas por servicio: al guardar un precio, la factura Híspalis/Transmargaz que tengas abierta se recalcula sola (antes había que volver a pulsar Calcular).
+
 ## v1425 — 10/12/2026
 - Filtros desplegables (Proveedor, Transportista…): ya no quedan cortados por el borde del cuadro de Albaranes cuando hay pocas filas.
 

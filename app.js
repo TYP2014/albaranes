@@ -801,6 +801,10 @@ async function loadTarifas() {
 }
 
 // Normaliza un texto para comparar (minúsculas, sin espacios de más).
+// v1426 (JC 10/12/2026): al guardar precios en Tarifas, si la factura Híspalis/Transmargaz está abierta, se recalcula sola.
+function _tarRefrescaFi() {
+  try { if (typeof _fiDatos !== 'undefined' && _fiDatos && document.getElementById('fiCardOut') && typeof fiCalcular === 'function') { fiCalcular(); console.log('[v1426] factura Híspalis/Transmargaz recalculada tras guardar tarifas'); } } catch (e) { console.warn('[v1426] refrescar fi', e); }
+}
 function _tarifaNorm(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
 
 // Precio €/TN de una RUTA (origen+destino) para un año/mes y (opcional) DÍA.
@@ -1103,6 +1107,7 @@ async function _tarGuardarRuta(btn) {
     ruta.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     _tarifaFiltrar(); // v239: si "solo sin precio" está activo, esta ya se oculta
     toast('✅ Guardado (' + filas.length + ' tramo' + (filas.length === 1 ? '' : 's') + ')');
+    _tarRefrescaFi();
   } catch (e) { console.error(e); toast('Error: ' + (e.message || e), 'err'); }
 }
 
@@ -1185,6 +1190,7 @@ async function _tarCopiarMesAnterior() {
     await loadTarifas();
     renderTarifasEditor();
     toast('✅ Copiados ' + filas.length + ' precios del mes anterior');
+    _tarRefrescaFi();
   } catch (e) { console.error(e); toast('Error: ' + (e.message || e), 'err'); }
 }
 
@@ -1229,6 +1235,7 @@ async function guardarTarifas() {
     await loadTarifas();
     renderTarifasEditor();
     toast('✅ Tarifas guardadas (' + filas.length + ' tramos)');
+    _tarRefrescaFi();
   } catch (e) { console.error(e); toast('Error: ' + (e.message || e), 'err'); }
 }
 
