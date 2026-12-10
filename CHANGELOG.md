@@ -1,3 +1,7 @@
+## v1435 — 10/12/2026
+- Factura de Híspalis: casilla **Factura a** (TRANSPORTES Y PORTES 2014 o IMPORT), sin valor por defecto: hay que elegirla cada mes. El cliente del PDF y el Quipu de gastos salen de ahí.
+- Al guardar se envía a **Quipu GASTOS** de la empresa elegida y a **Quipu INGRESOS de Híspalis** (columna nueva quipu_ing_at). Confirmación con cliente, total y destinos en grande. Si se cambia el cliente de una ya enviada, avisa de que hay que borrarla a mano en el otro Quipu.
+
 ## v1434 — 10/12/2026
 - Factura de Híspalis a TYP2014: el nº ya no se escribe a mano. Sigue el serial de Híspalis (serie AAAAMM de la fecha, p. ej. 202611-13), igual que en Facturas emitidas. Se elige la **fecha** (por defecto hoy) y el nº se recalcula justo al guardar.
 - El "siguiente nº" de Facturas (Híspalis) cuenta también estas facturas, para que nadie repita número.

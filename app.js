@@ -17242,11 +17242,13 @@ function fiRender() {
   h += '<div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="fiExcel()" style="background:#16a34a;color:#fff;font-weight:800;font-size:15px;padding:9px 16px">📊 Excel de la factura</button>';
   if (D.emp === 'HISPALIS') {   // v1433: factura en PDF → registro de facturas + Quipu GASTOS de TYP2014 (como los subcontratados)
     const ya = D.fra;
-    h += '<span style="font-weight:800;color:#111;font-size:15px;margin-left:10px">Fecha</span><input id="fiFechaFra" type="date" style="' + inp + '" value="' + ea(D.fraFecha || '') + '" onchange="fiFraNumero()">' +
+    const cli = D.fraCli || '';
+    h += '<span style="font-weight:800;color:#111;font-size:15px;margin-left:10px">Factura a</span><select id="fiCliFra" onchange="_fiDatos.fraCli=this.value" style="' + inp + ';' + (cli ? '' : 'border:2px solid #b91c1c;') + '"><option value=""' + (cli ? '' : ' selected') + '>— elegir —</option><option value="TYP"' + (cli === 'TYP' ? ' selected' : '') + '>TRANSPORTES Y PORTES 2014</option><option value="PORTES"' + (cli === 'PORTES' ? ' selected' : '') + '>IMPORT (Portes 2014 Import)</option></select>' +
+      '<span style="font-weight:800;color:#111;font-size:15px">Fecha</span><input id="fiFechaFra" type="date" style="' + inp + '" value="' + ea(D.fraFecha || '') + '" onchange="fiFraNumero()">' +
       '<span style="font-weight:800;color:#111;font-size:15px">Nº</span><span id="fiNumFra" style="font-weight:800;font-size:15px;color:#1f3a5f;min-width:90px" title="Sigue el serial de Híspalis (el de Facturas emitidas). Se fija al guardar.">' + esc(D.fraNum || '…') + '</span>' +
       '<button class="btn" onclick="fiFacturaGuardar()" style="background:#1f3a5f;color:#fff;font-weight:800;font-size:15px;padding:9px 16px">🧾 Guardar factura y enviar a Quipu</button>' +
       '<button class="btn bs" onclick="fiFacturaGuardar(true)" style="font-weight:800;font-size:14px" title="Solo descarga el PDF para verlo; no guarda ni envía">👁 Ver PDF</button>' +
-      (ya ? '<span style="font-size:14px;font-weight:700;color:' + (ya.quipu_at ? '#15803d' : '#b45309') + '">' + (ya.quipu_at ? '✓ Nº ' + esc(ya.numero || '') + ' en Quipu desde el ' + new Date(ya.quipu_at).toLocaleDateString('es-ES') : '⏳ Guardada sin enviar a Quipu') + (Math.abs(Number(ya.total || 0) - D.total) > 0.009 ? ' · <span style="color:#b91c1c">el total ha cambiado (' + _fiN(ya.total, 2) + ' €)</span>' : '') + '</span>' : '');
+      (ya ? '<span style="font-size:14px;font-weight:700;color:' + (ya.quipu_at && ya.quipu_ing_at ? '#15803d' : '#b45309') + '">Nº ' + esc(ya.numero || '') + ' a ' + esc(_subfEmpTxt(ya.empresa)) + ' · ' + (ya.quipu_at ? '✓ gastos ' + esc(_subfEmpTxt(ya.empresa)) : '⏳ gastos sin enviar') + ' · ' + (ya.quipu_ing_at ? '✓ ingresos Híspalis' : '⏳ ingresos Híspalis sin enviar') + (Math.abs(Number(ya.total || 0) - D.total) > 0.009 ? ' · <span style="color:#b91c1c">el total ha cambiado (' + _fiN(ya.total, 2) + ' €)</span>' : '') + '</span>' : '');
   }
   h += '</div>';
   out.innerHTML = h;
@@ -17261,7 +17263,8 @@ async function _fiCargarFra(D) {
   try { const [a, m] = D.ym.split('-').map(Number), sub = _FI_SUB[D.emp]; if (!sub) return;
     const { data } = await sb.from('subcontratado_facturas').select('*').eq('subcontratado', sub).eq('origen', 'app').order('anio', { ascending: false }).order('mes', { ascending: false }).limit(24);
     D.fra = (data || []).find(r => r.anio === a && r.mes === m) || null;
-    D.fraFecha = D.fra && D.fra.fecha ? String(D.fra.fecha).slice(0, 10) : _ofIso(new Date());   // v1434: la fecha la elige él (por defecto hoy), como en Facturas emitidas
+    D.fraFecha = D.fra && D.fra.fecha ? String(D.fra.fecha).slice(0, 10) : _ofIso(new Date());
+    D.fraCli = D.fra && D.fra.empresa ? D.fra.empresa : '';   // v1435: a quién se factura (TYP2014 o IMPORT) — se elige cada mes, sin valor por defecto   // v1434: la fecha la elige él (por defecto hoy), como en Facturas emitidas
     D.fraNum = D.fra && D.fra.numero ? D.fra.numero : await _fiNumDe(D.fraFecha);
   } catch (e) { console.warn('[v1433] factura guardada:', e); }
 }
@@ -17299,7 +17302,7 @@ async function _fiFacturaPdf(D, numero) {
   y = 735;
   const bloque = (x, w, titulo, datos) => { caja(x, y, w, 16, azul); tx(titulo, x + 6, y + 4.5, 9, fB, blanco); let yy = y - 14;
     datos.forEach(p => { tx(p[0], x + 6, yy, 8.5, fB); const ls = partir(p[1], fN, 8.5, w - 76); ls.forEach((l, i) => tx(l, x + 72, yy - i * 11, 8.5)); yy -= 11 * Math.max(1, ls.length) + 2; }); return yy; };
-  const yC = bloque(X0, 245, 'DATOS DEL CLIENTE', _LIQ_CLIENTES.TYP), yE = bloque(305, 245, 'DATOS DEL EMISOR', _LIQ_CLIENTES[D.emp]);
+  const yC = bloque(X0, 245, 'DATOS DEL CLIENTE', _LIQ_CLIENTES[D.fraCli]), yE = bloque(305, 245, 'DATOS DEL EMISOR', _LIQ_CLIENTES[D.emp]);
   y = Math.min(yC, yE) - 20;
   const cols = [[X0, 225, 'CONCEPTO'], [X0 + 225, 45, 'SERV.'], [X0 + 270, 80, 'CANTIDAD'], [X0 + 350, 70, 'PRECIO'], [X0 + 420, 85, 'IMPORTE']];
   const cab = () => { caja(X0, y, X1 - X0, 18, azul); cols.forEach(cc => { const t = _liqPdfTxt(cc[2]); tx(t, cc[0] + (cc[1] - fB.widthOfTextAtSize(t, 8.5)) / 2, y + 5.5, 8.5, fB, blanco); }); };
@@ -17328,13 +17331,23 @@ async function _fiFacturaPdf(D, numero) {
   y -= 20; caja(X0, y, X1 - X0, 16, azul); tx('CUADRO FISCAL', X0 + 6, y + 4.5, 9, fB, blanco); y -= 18;
   [[X0, 168, 'BASE IMPONIBLE', D.base], [X0 + 168, 168, 'IVA 21 %', D.iva], [X0 + 336, 169, 'TOTAL FACTURA', D.total]].forEach(f => { borde(f[0], y, f[1], 18); borde(f[0], y - 18, f[1], 18); const t = _liqPdfTxt(f[2]); tx(t, f[0] + (f[1] - fB.widthOfTextAtSize(t, 8.5)) / 2, y + 5.5, 8.5, fB); txR(eur(f[3]), f[0] + f[1] - 6, y - 12.5, 9); });
   const pags = doc.getPages(); if (pags.length > 1) pags.forEach((pg, i) => pg.drawText('Página ' + (i + 1) + ' de ' + pags.length, { x: X1 - 70, y: 25, size: 8, font: fN, color: gris }));
-  const nombre = (numero + ' HISPALIS - ' + _FI_MESES[mes - 1].toUpperCase() + ' ' + anio).replace(/[\\/:*?"<>|]/g, '-') + '.pdf';
+  const nombre = (numero + ' HISPALIS a ' + (D.fraCli === 'PORTES' ? 'IMPORT' : 'TYP2014') + ' - ' + _FI_MESES[mes - 1].toUpperCase() + ' ' + anio).replace(/[\\/:*?"<>|]/g, '-') + '.pdf';
   return { bytes: await doc.save(), nombre, fecha: _ofIso(fecha) };
+}
+// v1435 (JC): la factura de Híspalis va también a Quipu INGRESOS de Híspalis (destino 'quipu' del servidor, como Facturas)
+async function _fiMandarIngresos(r, bytes) {
+  if (bytes.length > 100 * 1024) throw new Error('el PDF pesa ' + Math.round(bytes.length / 1024) + ' KB y Quipu solo admite 100 KB');
+  const res = await _feLlamar({ empresa: 'HISPALIS', destino: 'quipu', asunto: 'Factura ' + r.numero + ' · ' + _subfEmpTxt(r.empresa), texto: 'Factura ' + r.numero + ' de Híspalis a ' + _subfEmpTxt(r.empresa) + ' · total ' + _subfE(r.total) + '.',
+    adjuntos: [{ nombre: r.file_name || ('Factura ' + r.numero + '.pdf'), tipo: 'application/pdf', base64: _feB64(bytes) }], doc_tipo: 'subfactura_ing', doc_id: r.id });
+  if (!res || !res.ok) throw new Error((res && res.error) || 'Quipu no contestó');
+  const at = new Date().toISOString(); await sb.from('subcontratado_facturas').update({ quipu_ing_at: at, updated_at: at }).eq('id', r.id); r.quipu_ing_at = at;
 }
 async function fiFacturaGuardar(soloVer) {
   const D = _fiDatos; if (!D || D.emp !== 'HISPALIS') return;
   if (!D.grupos.length && !D.lineas.length) { toast('No hay nada en esta factura', 'err'); return; }
   if (typeof PDFLib === 'undefined') { toast('No se pudo cargar el generador de PDF. Recarga la página.', 'err'); return; }
+  const cEl = document.getElementById('fiCliFra'); if (cEl) D.fraCli = cEl.value;
+  if (D.fraCli !== 'TYP' && D.fraCli !== 'PORTES') { toast('⚠️ Elige a quién va la factura: TRANSPORTES Y PORTES 2014 o IMPORT', 'err'); return; }
   const fEl = document.getElementById('fiFechaFra'); if (fEl && fEl.value) D.fraFecha = fEl.value;
   if (!D.fraFecha) { toast('Pon la fecha de la factura', 'err'); return; }
   // v1434: el número se vuelve a calcular justo antes de guardar (por si Marta ha hecho otra factura de Híspalis entretanto)
@@ -17347,18 +17360,25 @@ async function fiFacturaGuardar(soloVer) {
     if (soloVer) { toast('📄 PDF descargado (no se ha guardado ni enviado)', 'ok'); return; }
     if (D.sinPrecio && !confirm('⚠️ Hay ' + D.sinPrecio + ' albarán(es) SIN PRECIO (van a 0 €).\n\n¿Guardar la factura igualmente?')) return;
     const [anio, mes] = D.ym.split('-').map(Number), sub = _FI_SUB[D.emp];
-    if (!confirm('¿Guardar la factura ' + numero + ' de Híspalis (' + _fiMesTxt(D.ym) + ', total ' + _fiN(D.total, 2) + ' €) y enviarla a Quipu GASTOS de TYP2014?')) return;
+    const cliTxt = D.fraCli === 'PORTES' ? 'IMPORT (PORTES 2014 IMPORT, S.L.)' : 'TRANSPORTES Y PORTES 2014, S.L.';
+    if (D.fra && D.fra.empresa && D.fra.empresa !== D.fraCli && D.fra.quipu_at && !confirm('⚠️ OJO: esta factura YA se mandó a Quipu GASTOS de ' + _subfEmpTxt(D.fra.empresa) + ' y ahora la pones a ' + cliTxt + '.\nTendrás que BORRARLA a mano en el Quipu de ' + _subfEmpTxt(D.fra.empresa) + '.\n\n¿Seguir?')) return;
+    if (!confirm('FACTURA ' + numero + ' de Híspalis · ' + _fiMesTxt(D.ym) + '\n\nCLIENTE:  ' + cliTxt + '\nTOTAL:  ' + _fiN(D.total, 2) + ' €\n\nSe guardará y se enviará a:\n · Quipu GASTOS de ' + (D.fraCli === 'PORTES' ? 'IMPORT' : 'TYP2014') + '\n · Quipu INGRESOS de Híspalis\n\n¿Es correcto?')) return;
     toast('Guardando…', 'ok');
     const path = 'subfacturas/' + _subfSlug(sub) + '/' + anio + '-' + _p2(mes) + '_app.pdf';
     const up = await sb.storage.from('documentos').upload(path, new Blob([P.bytes], { type: 'application/pdf' }), { upsert: true, contentType: 'application/pdf' }); if (up.error) throw up.error;
     const { data: ya, error: e0 } = await sb.from('subcontratado_facturas').select('*').eq('subcontratado', sub).eq('anio', anio).eq('mes', mes).eq('origen', 'app').maybeSingle(); if (e0) throw e0;
-    const now = new Date().toISOString(), campos = { empresa: 'TYP', numero, fecha: P.fecha, base: D.base, iva: D.iva, irpf: 0, total: D.total, liq_total: D.total, file_path: path, file_name: P.nombre, updated_at: now };
+    const now = new Date().toISOString(), cambiaCli = !!(ya && ya.empresa && ya.empresa !== D.fraCli), campos = { empresa: D.fraCli, numero, fecha: P.fecha, base: D.base, iva: D.iva, irpf: 0, total: D.total, liq_total: D.total, file_path: path, file_name: P.nombre, updated_at: now };
     let r;
+    if (cambiaCli) campos.quipu_at = null;   // ha cambiado el cliente: va a los gastos de la otra empresa
     if (ya) { const { data, error } = await sb.from('subcontratado_facturas').update(campos).eq('id', ya.id).select().single(); if (error) throw error; r = data; }
     else { const { data, error } = await sb.from('subcontratado_facturas').insert(Object.assign({ subcontratado: sub, anio, mes, origen: 'app' }, campos)).select().single(); if (error) throw error; r = data; }
-    if (!r.quipu_at) { await _subfMandarQuipu(r, P.bytes); toast('🧾 Factura ' + numero + ' guardada y enviada a Quipu GASTOS de TYP2014', 'ok'); }
-    else if (Math.abs(Number(ya && ya.total || 0) - D.total) > 0.009) toast('⚠️ Guardada. Ya estaba en Quipu (' + new Date(r.quipu_at).toLocaleDateString('es-ES') + ') y el total ha cambiado: reenvíala desde el Registro de facturas (pestaña Híspalis)', 'warn');
-    else toast('✓ Guardada (ya estaba en Quipu, mismo total)', 'ok');
+    const cambiaTot = !!(ya && Math.abs(Number(ya.total || 0) - D.total) > 0.009), hecho = [], mal = [];
+    if (!r.quipu_at) { try { await _subfMandarQuipu(r, P.bytes); hecho.push('GASTOS de ' + _subfEmpTxt(r.empresa)); } catch (e1) { mal.push('gastos ' + _subfEmpTxt(r.empresa) + ': ' + (e1.message || e1)); } }
+    if (!r.quipu_ing_at) { try { await _fiMandarIngresos(r, P.bytes); hecho.push('INGRESOS de Híspalis'); } catch (e2) { mal.push('ingresos Híspalis: ' + (e2.message || e2)); } }
+    if (mal.length) toast('⚠️ Guardada, pero NO se envió a Quipu → ' + mal.join(' · ') + ' (vuelve a pulsar Guardar para reintentar)', 'err');
+    else if (hecho.length) toast('🧾 Factura ' + numero + ' a ' + _subfEmpTxt(r.empresa) + ' guardada y enviada a Quipu: ' + hecho.join(' + '), 'ok');
+    else if (cambiaTot) toast('⚠️ Guardada. Ya estaba en los dos Quipu y el total ha cambiado: hay que corregirla a mano en Quipu (gastos de ' + _subfEmpTxt(r.empresa) + ' e ingresos de Híspalis)', 'warn');
+    else toast('✓ Guardada (ya estaba en los dos Quipu, mismo total)', 'ok');
     D.fra = r; fiRender(); if (typeof subfCargar === 'function' && document.getElementById('subfOut')) subfCargar();
   } catch (e) { console.error('[v1433] factura Híspalis:', e); toast('⚠️ No se pudo: ' + (e.message || e), 'err'); }
 }
