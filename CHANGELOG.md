@@ -1,11 +1,11 @@
-## v1431 — 10/12/2026
-- Vacaciones: un periodo que cruza de año cuenta en cada año solo sus días de ese año. Los días disfrutados de más en un año pasan como ya disfrutados al año siguiente (aviso en rojo en los dos años).
-
-
 ## v1432 — 10/12/2026
 - Documentación › Empresa: **Información PRL (H&S-PTT.19.01)** y **Protocolo de salud y seguridad** de Holcim se generan solos a partir de la plantilla de cada empresa (TYP2014, Híspalis, Portes 2014 Import). Solo cambia la fecha.
 - Botón **📝 Renovar** en esas dos filas (pide la fecha, por defecto hoy). Caducidad: 2 años menos un día.
 - Renovación automática 30 días antes de caducar (al abrir Doc. empresa o en la tarea de cada hora de Metacontratas); el nuevo queda pendiente de subir a Metacontratas.
+
+## v1431 — 10/12/2026
+- Vacaciones: un periodo que cruza de año cuenta en cada año solo sus días de ese año. Los días disfrutados de más en un año pasan como ya disfrutados al año siguiente (aviso en rojo en los dos años).
+
 
 ## v1430 — 10/12/2026
 - A factura Híspalis/Transmargaz: si todos los marcados tienen candado 🔒, avisa de eso en vez de "No has marcado ningún albarán".
