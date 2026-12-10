@@ -1,3 +1,6 @@
+## v1429 — 10/12/2026
+- Candado 🔒 Sodira/CEMEX: al subir un depósito de Sodira o una preliquidación de CEMEX, los albaranes de Híspalis/Transmargaz se colocan SOLOS (pagados directo a ellos → Fuera; pagados a TYP2014 → entran en su factura) y quedan con candado. Desde la app ya no se pueden mover sin querer (ni Nos han facturado / Pendiente / Fuera). Aplicado a noviembre 2026.
+
 ## v1428 — 10/12/2026
 - Factura Híspalis / Transmargaz: en la lista de albaranes "sin meter en ninguna factura", cada ruta se puede pinchar y lleva a Albaranes mostrando solo esos.
 

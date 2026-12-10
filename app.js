@@ -12821,7 +12821,7 @@ function _celdaEstadoHtml(r) {
   // La 1a columna pasa de 58 a 88 px: es el ancho de la chapa mas larga (REV DUP), asi ninguna
   // se sale. El 4o parametro (true) = reservar el hueco aunque no haya nada que pintar.
   const _col = (html, w, fijo) => (html || fijo) ? `<span style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 ${w}px;width:${w}px">${html || ''}</span>` : '';
-  return `<span style="display:inline-flex;align-items:center;gap:6px">${_col(rowBadge(r), 92, true)}${_col(factIcon(r), 108)}${_col(factProvIcon(r), 108)}${_col(dl, 22, true)}</span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:6px">${_col(rowBadge(r), 92, true)}${_col(factIcon(r), 108)}${_col(factProvIcon(r), 108)}${_col(dl, 22, true)}${r.fi_bloq ? `<span title="🔒 Colocado solo por el documento del cliente: ${esc(String(r.fi_bloq)).replace(/"/g,'&quot;')}. No se puede cambiar desde aquí." style="cursor:help">🔒</span>` : ''}</span>`;   // v1429
 }
 
 // v107K35 — etiqueta de estado (pill de texto). Con color/relleno = hecho; rojo = pendiente.
@@ -16916,7 +16916,9 @@ function _fiSeleccionados() {
   const ids = Array.from(document.querySelectorAll('.chk-sel:checked')).map(c => c.getAttribute('data-id')).filter(Boolean);
   const recs = [];
   ids.forEach(id => { const r = records.find(x => String(x.db_id) === String(id) || String(x._id) === String(id)); if (r && r.db_id) recs.push(r); });
-  return recs;
+  const libres = recs.filter(r => !r.fi_bloq);   // v1429: los del candado 🔒 (colocados por Sodira/CEMEX) no se tocan
+  if (libres.length < recs.length) toast('🔒 ' + (recs.length - libres.length) + ' albarán(es) con candado: ya están colocados por el documento del cliente (Sodira/CEMEX) y no se tocan', 'warn');
+  return libres;
 }
 
 function _fiCerrar() { const o = document.getElementById('fiOverlay'); if (o) o.remove(); }
@@ -17525,6 +17527,7 @@ async function _recibidaSeleccionados() {
   const recs = [];
   for (const id of ids) { const r = records.find(x => String(x.db_id) === String(id) || String(x._id) === String(id)); if (r && r.db_id) recs.push(r); }
   if (!recs.length) { toast('No se pudo identificar ningún albarán guardado.', 'err'); return; }
+  { const _nb = recs.length; for (let i = recs.length - 1; i >= 0; i--) if (recs[i].fi_bloq) recs.splice(i, 1); if (recs.length < _nb) toast('🔒 ' + (_nb - recs.length) + ' con candado (Sodira/CEMEX) no se tocan', 'warn'); if (!recs.length) return; }   // v1429
   const ok = confirm('Vas a marcar ' + recs.length + ' albarán(es) como NOS HAN FACTURADO 📥.\n\n¿Continuar?');
   if (!ok) return;
   const fecha = new Date().toISOString();
@@ -17558,6 +17561,7 @@ async function _noRecibidaSeleccionados() {
   const recs = [];
   for (const id of ids) { const r = records.find(x => String(x.db_id) === String(id) || String(x._id) === String(id)); if (r && r.db_id) recs.push(r); }
   if (!recs.length) { toast('No se pudo identificar ningún albarán guardado.', 'err'); return; }
+  { const _nb = recs.length; for (let i = recs.length - 1; i >= 0; i--) if (recs[i].fi_bloq) recs.splice(i, 1); if (recs.length < _nb) toast('🔒 ' + (_nb - recs.length) + ' con candado (Sodira/CEMEX) no se tocan', 'warn'); if (!recs.length) return; }   // v1429
   const ok = confirm('Vas a marcar ' + recs.length + ' albarán(es) como PENDIENTES de que nos facturen.\n\n¿Continuar?');
   if (!ok) return;
   const dbIds = [];
