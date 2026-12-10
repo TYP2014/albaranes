@@ -1,3 +1,6 @@
+## v1425 — 10/12/2026
+- Filtros desplegables (Proveedor, Transportista…): ya no quedan cortados por el borde del cuadro de Albaranes cuando hay pocas filas.
+
 ## v1424 — 09/12/2026
 - Liquidación subcontratados: al GUARDAR la liquidación, sus albaranes quedan marcados "Nos han facturado" solos. Noviembre 2026 marcado de golpe (825 albaranes de 9 subcontratados).
 

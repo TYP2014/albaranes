@@ -325,6 +325,9 @@ body{background:var(--bg);color:var(--tx);font-family:var(--ss);min-height:100vh
 .fil-multi summary::after{content:'▾';font-size:10px;color:var(--mu)}
 .fil-multi[open] summary{border-color:var(--ac)}
 .fil-multi-list{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--s2);border:1px solid var(--bd);border-radius:6px;max-height:240px;overflow-y:auto;z-index:50;padding:4px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+/* v1425: con un filtro desplegable abierto, la tarjeta no lo recorta (antes overflow:hidden lo cortaba si habia pocas filas) */
+.card:has(.fil-multi[open]){overflow:visible}
+.fil-multi[open]{z-index:60}
 .fil-multi-actions{display:flex;gap:4px;padding:4px;border-bottom:1px solid var(--bd);margin-bottom:4px}
 .fil-multi-actions button{flex:1;background:transparent;border:1px solid var(--bd);border-radius:4px;color:var(--mu);font-family:var(--mn);font-size:9px;padding:4px 6px;cursor:pointer;text-transform:uppercase}
 .fil-multi-actions button:hover{color:var(--ac);border-color:var(--ac)}
