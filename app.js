@@ -26764,8 +26764,26 @@ function _vacContarDias(inicio, fin, computo) {
 }
 
 // Helper: calcula los saldos de un trabajador en un año dado
+// v1431 (JC 10/12/2026): (1) un periodo que cruza de año cuenta en cada año SOLO sus días de ese año
+// (ej. 21/12/2026→03/01/2027: 11 días en 2026 y 3 en 2027). (2) Los días disfrutados DE MÁS en un año
+// se apuntan como ya disfrutados en el año siguiente ("X de más en AAAA").
 function _vacSaldoTrabajador(trabajadorId, anio) {
-  const periodos = vacPeriodos.filter(p => p.trabajador_id === trabajadorId && p.anio === anio);
+  const s = _vacSaldoBase(trabajadorId, anio);
+  const prev = _vacSaldoBase(trabajadorId, anio - 1);
+  const exceso = (prev.bolsa > 0 && prev.vac_restantes < 0) ? Math.round(-prev.vac_restantes * 10) / 10 : 0;
+  if (exceso > 0) {
+    s.vac_de_mas_anterior = exceso;
+    s.vac_disfrutadas = Math.round((s.vac_disfrutadas + exceso) * 10) / 10;
+    s.vac_restantes = Math.round((s.vac_restantes - exceso) * 10) / 10;
+  }
+  if (s.bolsa > 0 && s.vac_restantes < 0) s.vac_pasan_siguiente = Math.round(-s.vac_restantes * 10) / 10;
+  return s;
+}
+function _vacSaldoBase(trabajadorId, anio) {
+  const _ini = anio + '-01-01', _fin = anio + '-12-31';
+  const periodos = vacPeriodos.filter(p => p.trabajador_id === trabajadorId && p.fecha_inicio && p.fecha_fin && p.fecha_inicio <= _fin && p.fecha_fin >= _ini)
+    .map(p => (p.fecha_inicio >= _ini && p.fecha_fin <= _fin) ? p
+      : Object.assign({}, p, { dias_contados: _vacContarDias(p.fecha_inicio > _ini ? p.fecha_inicio : _ini, p.fecha_fin < _fin ? p.fecha_fin : _fin, p.computo), _partido: true }));
   // v107Z: solo se cuentan vacaciones / asuntos propios para los saldos del trabajador.
   // Bajas médicas y permisos retribuidos se MUESTRAN en el calendario pero NO consumen
   // días (son categorías informativas, no descuento).
@@ -26910,6 +26928,8 @@ function renderVac() {
                 <span style="color:var(--tx);white-space:nowrap">(${s.vac_restantes} rest.)${_vacEtq}</span>
               </div>
               <div style="font-size:13px;color:var(--tx);margin-top:5px">Generado a hoy: <strong>${s.generado}</strong> de ${s.bolsa} · (año completo: ${VAC_DIAS_VACACIONES})</div>
+              ${s.vac_de_mas_anterior ? `<div style="font-size:13px;color:#b71c1c;margin-top:3px">Incluye <strong>${s.vac_de_mas_anterior}</strong> día(s) disfrutado(s) de más en ${vacAnioActivo - 1}</div>` : ''}
+              ${s.vac_pasan_siguiente ? `<div style="font-size:13px;color:#b71c1c;margin-top:3px">Los <strong>${s.vac_pasan_siguiente}</strong> de más se descuentan en ${vacAnioActivo + 1}</div>` : ''}
               ${s.vac_faltas > 0 ? `<div style="font-size:13px;color:var(--er);margin-top:3px">De esos ${s.vac_disfrutadas}: <strong>${s.vac_solo_vacaciones}</strong> de vacaciones + <strong>${s.vac_faltas}</strong> de falta injustificada</div>` : ''}
             </td>
             <td style="padding:11px 10px">${s.ap_disfrutados}/${VAC_DIAS_ASUNTOS_PROPIOS} <span style="color:var(--tx)">(${s.ap_restantes} rest.)</span></td>

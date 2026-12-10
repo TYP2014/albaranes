@@ -1,3 +1,6 @@
+## v1431 — 10/12/2026
+- Vacaciones: un periodo que cruza de año cuenta en cada año solo sus días de ese año. Los días disfrutados de más en un año pasan como ya disfrutados al año siguiente (aviso en rojo en los dos años).
+
 ## v1430 — 10/12/2026
 - A factura Híspalis/Transmargaz: si todos los marcados tienen candado 🔒, avisa de eso en vez de "No has marcado ningún albarán".
 
