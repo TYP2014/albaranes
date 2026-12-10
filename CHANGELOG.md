@@ -1,3 +1,6 @@
+## v1427 — 10/12/2026
+- A factura Híspalis / Transmargaz: casilla "Una pestaña por día". Seleccionas todos los albaranes y cada fecha va a su pestaña (NOMBRE dd/mm) → una línea por día en la factura, cada una con su precio a mano.
+
 ## v1426 — 10/12/2026
 - Tarifas por servicio: al guardar un precio, la factura Híspalis/Transmargaz que tengas abierta se recalcula sola (antes había que volver a pulsar Calcular).
 

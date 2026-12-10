@@ -16963,6 +16963,7 @@ function _fiAbrir() {
       '<input id="fiGrupo" list="fiGrupos" value="' + esc2(sugerida) + '" style="font-size:16px;font-weight:700;padding:8px 10px;border:1px solid #999;border-radius:8px;width:100%;box-sizing:border-box;text-transform:uppercase">' +
       '<datalist id="fiGrupos">' + grupos.map(g => '<option value="' + esc2(g) + '">').join('') + '</datalist>' +
       '<div style="font-size:13px;color:#444;margin-top:4px">' + (mismaRuta.length ? 'Propuesta: la que usaste la última vez para esta ruta.' : 'Ruta nueva: pon el nombre que quieras.') + '</div>' +
+      '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:15px;font-weight:700;cursor:pointer"><input type="checkbox" id="fiPorDia" style="width:18px;height:18px;cursor:pointer"> Una pestaña por día <span style="font-weight:400;font-size:13px;color:#444">(ej. ' + esc2((sugerida || 'PESTAÑA').toUpperCase()) + ' 06/11, … · una línea por día en la factura)</span></label>' +   // v1427
       '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:18px">' +
         '<button class="btn" onclick="_fiGuardar(\'' + emp + '\',false)" style="background:#7c3aed;color:#fff;font-weight:800;font-size:15px;padding:9px 14px">🧾 Meter en la factura</button>' +
         '<button class="btn" onclick="_fiGuardar(\'' + emp + '\',true)" style="background:#475569;color:#fff;font-weight:700;font-size:15px;padding:9px 14px" title="Lo factura ' + esc2(_FI_NOM[emp]) + ' directamente al cliente (p. ej. áridos de Cemex): no entra en esta factura ni volverá a salir como pendiente">🚫 Fuera: factura directa</button>' +
@@ -17022,8 +17023,22 @@ async function _fiGuardar(emp, fuera) {
   const upd = fuera
     ? { fi_ref: 'FUERA', fi_grupo: null }
     : { fi_ref: emp + '|' + mes, fi_grupo: grupo, estado_factura_recibida: 'recibida', factura_recibida_fecha: new Date().toISOString() };
-  const err = await _fiUpdate(recs, upd);
-  if (err === -1) return;
+  // v1427 (JC 10/12/2026): "Una pestaña por día" → cada fecha va a su propia pestaña (PESTAÑA dd/mm) = una línea por día en la factura
+  const porDia = !fuera && !!(document.getElementById('fiPorDia') || {}).checked;
+  let err = 0;
+  if (porDia) {
+    const porFecha = new Map();
+    recs.forEach(r => { const m = String(r.fecha || '').match(/^(\d{1,2})\/(\d{1,2})/); const k = m ? (m[1].padStart(2, '0') + '/' + m[2].padStart(2, '0')) : 'SIN FECHA'; if (!porFecha.has(k)) porFecha.set(k, []); porFecha.get(k).push(r); });
+    for (const [k, rs] of porFecha) {
+      const e1 = await _fiUpdate(rs, Object.assign({}, upd, { fi_grupo: grupo + ' ' + k }));
+      if (e1 === -1) return;
+      err += e1;
+    }
+    console.log('[v1427 fi] por día', { grupo, dias: Array.from(porFecha.keys()) });
+  } else {
+    err = await _fiUpdate(recs, upd);
+    if (err === -1) return;
+  }
   _fiCerrar();
   if (err) { toast('⚠ ' + err + ' lote(s) no se guardaron. Reintenta.', 'err'); return; }
   toast(fuera ? ('🚫 ' + recs.length + ' albarán(es) fuera: factura directa al cliente') : ('🧾 ' + recs.length + ' albarán(es) → ' + _FI_NOM[emp] + ' ' + _fiMesTxt(mes) + ' · ' + grupo + ' (📥 nos han facturado)'), 'ok');
