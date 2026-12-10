@@ -51413,6 +51413,7 @@ async function _edLeer(file) {   // → { empresa, tipo, periodo, fecha_doc, ven
 async function edCargar() {
   const out = document.getElementById('empEdocOut'); if (!out) return;
   out.innerHTML = '<div style="padding:14px;color:#111">Cargando…</div>';
+  await _edAutoRenovar();   // v1432
   try { const { data, error } = await sb.from('empresa_docs').select('*').order('periodo', { ascending: false }); if (error) throw error;
     _ed.filas = data || []; const u = _ed.filas.map(x => x.file_url).filter(Boolean); _ed.firm = u.length ? await firmarDocs(u) : new Map(); }
   catch (e) { out.innerHTML = '<div style="padding:14px;color:#b91c1c;font-weight:700">No se pudo cargar: ' + esc(e.message || e) + '</div>'; return; }
@@ -51436,9 +51437,66 @@ function edRender() {
       (u ? '<input type="checkbox"' + (_ed.sel.has(u.id) ? ' checked' : '') + ' onchange="edSel(\'' + u.id + '\',this.checked)" style="width:15px;height:15px;vertical-align:middle;accent-color:#15803d"> <a href="' + _edUrl(u) + '" target="_blank" rel="noopener" style="color:#15803d;font-weight:800">✓ ' + esc(_edPer(u.periodo)) + '</a>' : ((_ED_NO_PIDEN[emp] || []).includes(t) ? '<span style="color:#94a3b8">no se pide</span>' : '<span style="color:#b91c1c;font-weight:700">falta</span>')) +
       '</td><td style="padding:7px;text-align:center">' + (u ? (u.fecha_doc ? _ofFechaEs(String(u.fecha_doc).slice(0, 10)) : '—') + (u.vence ? ' · caduca ' + _ofFechaEs(String(u.vence).slice(0, 10)) : '') + ' <a href="javascript:void(0)" title="Corregir fechas" onclick="edFechasEditar(\'' + u.id + '\')" style="text-decoration:none">✏️</a>' : '') +
       '</td><td style="padding:7px;text-align:center">' + L.slice(1, 7).map(x => '<a href="' + _edUrl(x) + '" target="_blank" rel="noopener" style="margin:0 3px">' + esc(_edPer(x.periodo)) + '</a>').join('') +
-      '</td><td style="padding:7px;text-align:center"><label class="btn bs" style="font-size:11px;padding:3px 8px;cursor:pointer">⬆ Subir<input type="file" accept=".pdf,image/*" style="display:none" onchange="edSubir(\'' + t + '\',this)"></label></td></tr>';
+      '</td><td style="padding:7px;text-align:center"><label class="btn bs" style="font-size:11px;padding:3px 8px;cursor:pointer">⬆ Subir<input type="file" accept=".pdf,image/*" style="display:none" onchange="edSubir(\'' + t + '\',this)"></label>' +
+      (_ED_GEN[t] && F.some(x => x.tipo === 'PLANT_' + t) ? ' <button class="btn bs" title="Lo hace de nuevo con la fecha que digas (por defecto hoy). Se renueva solo 30 días antes de caducar." onclick="edGenerar(\'' + t + '\')" style="font-size:11px;padding:3px 8px;font-weight:800;background:#1b3254;color:#fff">📝 Renovar</button>' : '') + '</td></tr>';
   });
   out.innerHTML = h + '</table>';
+}
+// v1432 (JC 10/12/2026): Información PRL (H&S-PTT.19.01) y Protocolo de salud y seguridad de Holcim → se GENERAN con la fecha del día
+// a partir de la plantilla de cada empresa (el último PDF validado en Metacontratas, guardado como tipo PLANT_<tipo>, periodo 0000-00).
+// Solo cambia la fecha (pág. 1). Coordenadas medidas en cada plantilla: [x, arriba, abajo] (origen arriba-izquierda, puntos PDF).
+const _ED_GEN = {
+  INFO_PRL: { TYP2014: [358.9, 665.8, 675.2], HISPALIS: [359.8, 662.6, 672.0], PORTES: [358.9, 665.8, 675.2] },
+  PROTOCOLO: { TYP2014: [264, 511.5, 525.5], HISPALIS: [260, 542.7, 556.7], PORTES: [264, 511.5, 525.5] } };
+const _ED_GEN_AVISO = 30;   // días antes de caducar en que se renueva solo
+function _edVenceGen(iso) { const [y, m, d] = iso.split('-').map(Number); const t = new Date(Date.UTC(y + 2, m - 1, d - 1)); return t.toISOString().slice(0, 10); }   // 2 años menos un día (como Metacontratas)
+async function _edGenPdf(emp, tipo, iso, plant) {
+  const pos = (_ED_GEN[tipo] || {})[emp]; if (!pos) throw new Error('No hay posiciones para ' + tipo + ' de ' + emp);
+  const src = await _vdBytes((_ed.firm && _ed.firm.get(plant.file_url)) || (await firmarDocs([plant.file_url])).get(plant.file_url) || plant.file_url, plant.file_url);
+  const doc = await PDFLib.PDFDocument.load(src, { ignoreEncryption: true }), pg = doc.getPages()[0], H = pg.getHeight();
+  const blanco = PDFLib.rgb(1, 1, 1), negro = PDFLib.rgb(0, 0, 0), [x, top, bot] = pos;
+  const [a, m, d] = iso.split('-').map(Number), dd = String(d).padStart(2, '0'), mes = _VD_MESES[m - 1];
+  if (tipo === 'INFO_PRL') {
+    const s = 9.3, f = await doc.embedFont(PDFLib.StandardFonts.TimesRoman);
+    pg.drawRectangle({ x: x - 1, y: H - bot - 2.5, width: 135, height: bot - top + 3.5, color: blanco });
+    pg.drawText(dd + ' de ' + mes + ' de ' + a, { x, y: H - bot + 0.22 * s + 0.3, size: s, font: f, color: negro });
+  } else {
+    const s = 14, f = await doc.embedFont(emp === 'HISPALIS' ? PDFLib.StandardFonts.HelveticaBold : PDFLib.StandardFonts.HelveticaBoldOblique);
+    pg.drawRectangle({ x: x - 2, y: H - bot - 3, width: 200, height: bot - top + 4.5, color: blanco });
+    const y = H - bot + 0.22 * s, x0 = x + 3.5, w1 = f.widthOfTextAtSize(dd, s), xm = x0 + w1 + f.widthOfTextAtSize(' de ', s), wm = f.widthOfTextAtSize(mes, s);
+    pg.drawText(dd, { x: x0, y, size: s, font: f, color: negro }); pg.drawText(' de ', { x: x0 + w1, y, size: s, font: f, color: negro });
+    pg.drawText(mes, { x: xm, y, size: s, font: f, color: negro }); pg.drawText(' de ' + a, { x: xm + wm, y, size: s, font: f, color: negro });
+    pg.drawLine({ start: { x: x0, y: y - 2 }, end: { x: x0 + w1, y: y - 2 }, thickness: 0.8, color: negro });
+    pg.drawLine({ start: { x: xm, y: y - 2 }, end: { x: xm + wm, y: y - 2 }, thickness: 0.8, color: negro });
+  }
+  return await doc.save();
+}
+async function _edGenGuardar(emp, tipo, iso, plant) {
+  const bytes = await _edGenPdf(emp, tipo, iso, plant), nombre = (tipo === 'INFO_PRL' ? 'INFO PRL HOLCIM' : 'PROTOCOLO SALUD HOLCIM') + ' - ' + emp + ' - ' + iso + '.pdf';
+  await _edGuardar(new File([bytes], nombre, { type: 'application/pdf' }), { empresa: emp, tipo, periodo: iso.slice(0, 7), fecha_doc: iso, vence: _edVenceGen(iso) });
+  return bytes;
+}
+async function edGenerar(tipo) {   // botón "📝 Renovar": pide la fecha (por defecto hoy)
+  const emp = _docuEmp, plant = _ed.filas.find(x => x.empresa === emp && x.tipo === 'PLANT_' + tipo);
+  if (!plant) { toast('⚠️ Falta la plantilla de ' + _edNom(tipo) + ' de ' + emp, 'err'); return; }
+  const iso = _vdPedirFecha(); if (!iso) return;
+  try { toast('Generando…', 'ok'); const b = await _edGenGuardar(emp, tipo, iso, plant); _vdDescargar(b, _edNom(tipo) + ' - ' + emp + ' - ' + iso + '.pdf', 'application/pdf');
+    toast('✓ ' + _edNom(tipo) + ' de ' + emp + ' con fecha ' + _ofFechaEs(iso) + ' (queda pendiente de subir a Metacontratas)', 'ok'); await edCargar(); }
+  catch (e) { console.error('[v1432] generar:', e); toast('⚠️ ' + (e.message || e), 'err'); }
+}
+let _edAutoHecho = false;
+async function _edAutoRenovar() {   // si el último caduca en ≤30 días (o ya caducó), se genera uno nuevo con la fecha de hoy
+  if (_edAutoHecho) return; _edAutoHecho = true;
+  try { const { data, error } = await sb.from('empresa_docs').select('*').in('tipo', ['INFO_PRL', 'PROTOCOLO', 'PLANT_INFO_PRL', 'PLANT_PROTOCOLO']).order('periodo', { ascending: false }); if (error) throw error;
+    const hoy = _ofIso(new Date()), lim = _ofIso(new Date(Date.now() + _ED_GEN_AVISO * 864e5)); let n = 0;
+    for (const emp of _ED_EMPS) for (const tipo of ['INFO_PRL', 'PROTOCOLO']) {
+      const plant = (data || []).find(x => x.empresa === emp && x.tipo === 'PLANT_' + tipo); if (!plant) continue;
+      const u = (data || []).find(x => x.empresa === emp && x.tipo === tipo);
+      if (u && u.vence && String(u.vence).slice(0, 10) > lim) continue;
+      if (u && String(u.fecha_doc || '').slice(0, 10) === hoy) continue;
+      await _edGenGuardar(emp, tipo, hoy, plant); n++; }
+    if (n) toast('📝 Renovados ' + n + ' documento(s) de Holcim (Información PRL / Protocolo) con fecha de hoy', 'ok');
+  } catch (e) { console.warn('[v1432] renovar Holcim:', e); }
 }
 async function edFechasEditar(id) {   // v1255: corregir fecha del documento y caducidad a mano
   const x = _ed.filas.find(z => z.id === id); if (!x) return;
@@ -51571,6 +51629,7 @@ let _cpl = { plat: 'MC', items: [], firm: new Map(), cargando: false };
 // v1271: el cálculo de lo pendiente de UNA plataforma va aparte (_cplCalc) para poder usarlo también en la vista "Por documento"
 async function _cplCalc(plat) {
     const P = _CPL[plat], EMPS = P.emps || ['TYP2014', 'HISPALIS', 'PORTES'];
+    if (plat === 'MC') await _edAutoRenovar();   // v1432: la tarea de cada hora también los renueva
     const [ed, vd, itv, veh, tr, td, su, al] = await Promise.all([
       sb.from('empresa_docs').select('id,empresa,tipo,periodo,fecha_doc,vence,file_url,file_name').in('empresa', EMPS).order('periodo', { ascending: false }),
       sb.from('vehiculos_docs').select('matricula,tipo,file_url,file_name,vence,updated_at'),
