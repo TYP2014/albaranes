@@ -1,3 +1,6 @@
+## v1430 — 10/12/2026
+- A factura Híspalis/Transmargaz: si todos los marcados tienen candado 🔒, avisa de eso en vez de "No has marcado ningún albarán".
+
 ## v1429 — 10/12/2026
 - Candado 🔒 Sodira/CEMEX: al subir un depósito de Sodira o una preliquidación de CEMEX, los albaranes de Híspalis/Transmargaz se colocan SOLOS (pagados directo a ellos → Fuera; pagados a TYP2014 → entran en su factura) y quedan con candado. Desde la app ya no se pueden mover sin querer (ni Nos han facturado / Pendiente / Fuera). Aplicado a noviembre 2026.
 

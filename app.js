@@ -16926,7 +16926,7 @@ function _fiCerrar() { const o = document.getElementById('fiOverlay'); if (o) o.
 function _fiAbrir() {
   if (!_fiEsAdmin()) { toast('Solo el administrador', 'err'); return; }
   const recs = _fiSeleccionados();
-  if (!recs.length) { toast('No has marcado ningún albarán.', 'err'); return; }
+  if (!recs.length) { if (!document.querySelector('.chk-sel:checked')) toast('No has marcado ningún albarán.', 'err'); else toast('🔒 Todos los marcados tienen candado: ya están colocados por el depósito/preliquidación del cliente (Fuera o en su factura). No hay nada que mover.', 'warn'); return; }   // v1430
   const otros = recs.filter(r => !_fiEmpDe(r));
   const emps = Array.from(new Set(recs.map(_fiEmpDe).filter(Boolean)));
   if (otros.length) {
