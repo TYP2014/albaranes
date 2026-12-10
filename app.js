@@ -17242,7 +17242,8 @@ function fiRender() {
   h += '<div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="fiExcel()" style="background:#16a34a;color:#fff;font-weight:800;font-size:15px;padding:9px 16px">📊 Excel de la factura</button>';
   if (D.emp === 'HISPALIS') {   // v1433: factura en PDF → registro de facturas + Quipu GASTOS de TYP2014 (como los subcontratados)
     const ya = D.fra;
-    h += '<span style="font-weight:800;color:#111;font-size:15px;margin-left:10px">Nº factura</span><input id="fiNumFra" style="' + inp + ';width:120px" value="' + ea(ya ? ya.numero : (D.numSug || '')) + '" placeholder="Nº">' +
+    h += '<span style="font-weight:800;color:#111;font-size:15px;margin-left:10px">Fecha</span><input id="fiFechaFra" type="date" style="' + inp + '" value="' + ea(D.fraFecha || '') + '" onchange="fiFraNumero()">' +
+      '<span style="font-weight:800;color:#111;font-size:15px">Nº</span><span id="fiNumFra" style="font-weight:800;font-size:15px;color:#1f3a5f;min-width:90px" title="Sigue el serial de Híspalis (el de Facturas emitidas). Se fija al guardar.">' + esc(D.fraNum || '…') + '</span>' +
       '<button class="btn" onclick="fiFacturaGuardar()" style="background:#1f3a5f;color:#fff;font-weight:800;font-size:15px;padding:9px 16px">🧾 Guardar factura y enviar a Quipu</button>' +
       '<button class="btn bs" onclick="fiFacturaGuardar(true)" style="font-weight:800;font-size:14px" title="Solo descarga el PDF para verlo; no guarda ni envía">👁 Ver PDF</button>' +
       (ya ? '<span style="font-size:14px;font-weight:700;color:' + (ya.quipu_at ? '#15803d' : '#b45309') + '">' + (ya.quipu_at ? '✓ Nº ' + esc(ya.numero || '') + ' en Quipu desde el ' + new Date(ya.quipu_at).toLocaleDateString('es-ES') : '⏳ Guardada sin enviar a Quipu') + (Math.abs(Number(ya.total || 0) - D.total) > 0.009 ? ' · <span style="color:#b91c1c">el total ha cambiado (' + _fiN(ya.total, 2) + ' €)</span>' : '') + '</span>' : '');
@@ -17260,9 +17261,22 @@ async function _fiCargarFra(D) {
   try { const [a, m] = D.ym.split('-').map(Number), sub = _FI_SUB[D.emp]; if (!sub) return;
     const { data } = await sb.from('subcontratado_facturas').select('*').eq('subcontratado', sub).eq('origen', 'app').order('anio', { ascending: false }).order('mes', { ascending: false }).limit(24);
     D.fra = (data || []).find(r => r.anio === a && r.mes === m) || null;
-    const ult = (data || []).find(r => r.numero && (r.anio < a || (r.anio === a && r.mes < m)));
-    if (ult) { const mm = String(ult.numero).match(/^(.*?)(\d+)(\D*)$/); if (mm) D.numSug = mm[1] + String(Number(mm[2]) + 1).padStart(mm[2].length, '0') + mm[3]; }
+    D.fraFecha = D.fra && D.fra.fecha ? String(D.fra.fecha).slice(0, 10) : _ofIso(new Date());   // v1434: la fecha la elige él (por defecto hoy), como en Facturas emitidas
+    D.fraNum = D.fra && D.fra.numero ? D.fra.numero : await _fiNumDe(D.fraFecha);
   } catch (e) { console.warn('[v1433] factura guardada:', e); }
+}
+// v1434 (JC): el nº sigue el serial de Híspalis (serie AAAAMM de la fecha, como en Facturas emitidas); no se escribe a mano
+async function _fiNumDe(fecha) {
+  if (!_faCfg || !Object.keys(_faCfg).length) { try { await _faCargarCfg(); } catch (e) {} }
+  const serie = _faSerieDeFecha('HISPALIS', fecha); if (!serie) return '';
+  return serie + '-' + (await _faSiguiente('HISPALIS', serie));
+}
+async function fiFraNumero() {
+  const D = _fiDatos; if (!D) return; const f = (document.getElementById('fiFechaFra') || {}).value || ''; if (!f) return;
+  D.fraFecha = f;
+  if (D.fra && D.fra.numero && _faSerieDeFecha('HISPALIS', f) === String(D.fra.numero).split('-')[0]) D.fraNum = D.fra.numero;   // misma serie: se queda su número
+  else D.fraNum = await _fiNumDe(f);
+  const el = document.getElementById('fiNumFra'); if (el) el.textContent = D.fraNum || '…';
 }
 async function _fiFacturaPdf(D, numero) {
   const { PDFDocument, StandardFonts, rgb } = PDFLib;
@@ -17277,11 +17291,11 @@ async function _fiFacturaPdf(D, numero) {
   const partir = (s, font, size, ancho) => { const pal = _liqPdfTxt(s).split(' '); const out = []; let l = ''; pal.forEach(p => { const n = l ? l + ' ' + p : p; if (font.widthOfTextAtSize(n, size) > ancho && l) { out.push(l); l = p; } else l = n; }); if (l) out.push(l); return out.length ? out : ['']; };
   const caja = (x, y, w, h, color) => page.drawRectangle({ x, y, width: w, height: h, color });
   const borde = (x, y, w, h) => page.drawRectangle({ x, y, width: w, height: h, borderColor: gris, borderWidth: 0.6 });
-  const [anio, mes] = D.ym.split('-').map(Number), fecha = new Date(anio, mes, 0);
+  const [anio, mes] = D.ym.split('-').map(Number), fecha = D.fraFecha ? new Date(D.fraFecha + 'T12:00:00') : new Date(anio, mes, 0);
   let y = 790;
   tx('FACTURA', X0, y, 22, fB);
   tx('Nº FACTURA', 380, y + 4, 10, fB); tx(numero, 460, y + 4, 11, fB);
-  tx('FECHA', 380, y - 12, 10, fB); tx(_p2(fecha.getDate()) + '/' + _p2(mes) + '/' + anio, 460, y - 12, 10);
+  tx('FECHA', 380, y - 12, 10, fB); tx(_p2(fecha.getDate()) + '/' + _p2(fecha.getMonth() + 1) + '/' + fecha.getFullYear(), 460, y - 12, 10);
   y = 735;
   const bloque = (x, w, titulo, datos) => { caja(x, y, w, 16, azul); tx(titulo, x + 6, y + 4.5, 9, fB, blanco); let yy = y - 14;
     datos.forEach(p => { tx(p[0], x + 6, yy, 8.5, fB); const ls = partir(p[1], fN, 8.5, w - 76); ls.forEach((l, i) => tx(l, x + 72, yy - i * 11, 8.5)); yy -= 11 * Math.max(1, ls.length) + 2; }); return yy; };
@@ -17315,14 +17329,18 @@ async function _fiFacturaPdf(D, numero) {
   [[X0, 168, 'BASE IMPONIBLE', D.base], [X0 + 168, 168, 'IVA 21 %', D.iva], [X0 + 336, 169, 'TOTAL FACTURA', D.total]].forEach(f => { borde(f[0], y, f[1], 18); borde(f[0], y - 18, f[1], 18); const t = _liqPdfTxt(f[2]); tx(t, f[0] + (f[1] - fB.widthOfTextAtSize(t, 8.5)) / 2, y + 5.5, 8.5, fB); txR(eur(f[3]), f[0] + f[1] - 6, y - 12.5, 9); });
   const pags = doc.getPages(); if (pags.length > 1) pags.forEach((pg, i) => pg.drawText('Página ' + (i + 1) + ' de ' + pags.length, { x: X1 - 70, y: 25, size: 8, font: fN, color: gris }));
   const nombre = (numero + ' HISPALIS - ' + _FI_MESES[mes - 1].toUpperCase() + ' ' + anio).replace(/[\\/:*?"<>|]/g, '-') + '.pdf';
-  return { bytes: await doc.save(), nombre, fecha: anio + '-' + _p2(mes) + '-' + _p2(fecha.getDate()) };
+  return { bytes: await doc.save(), nombre, fecha: _ofIso(fecha) };
 }
 async function fiFacturaGuardar(soloVer) {
   const D = _fiDatos; if (!D || D.emp !== 'HISPALIS') return;
   if (!D.grupos.length && !D.lineas.length) { toast('No hay nada en esta factura', 'err'); return; }
   if (typeof PDFLib === 'undefined') { toast('No se pudo cargar el generador de PDF. Recarga la página.', 'err'); return; }
-  const numero = String((document.getElementById('fiNumFra') || {}).value || '').trim();
-  if (!numero) { toast('Pon el nº de factura', 'err'); return; }
+  const fEl = document.getElementById('fiFechaFra'); if (fEl && fEl.value) D.fraFecha = fEl.value;
+  if (!D.fraFecha) { toast('Pon la fecha de la factura', 'err'); return; }
+  // v1434: el número se vuelve a calcular justo antes de guardar (por si Marta ha hecho otra factura de Híspalis entretanto)
+  if (!(D.fra && D.fra.numero && _faSerieDeFecha('HISPALIS', D.fraFecha) === String(D.fra.numero).split('-')[0])) D.fraNum = await _fiNumDe(D.fraFecha);
+  const numero = String(D.fraNum || '').trim();
+  if (!numero) { toast('No he podido sacar el nº de factura', 'err'); return; }
   try {
     const P = await _fiFacturaPdf(D, numero);
     _vdDescargar(P.bytes, P.nombre, 'application/pdf');
@@ -49039,6 +49057,7 @@ async function _faSiguiente(emp, serie) {
   const mira = num => { const s = String(num || ''); if (!s.startsWith(pref)) return; const r = s.slice(pref.length); if (/^\d+$/.test(r)) max = Math.max(max, parseInt(r, 10)); };
   try { const { data } = await sb.from('facturas_emitidas').select('numero').eq('empresa', _FA_EMP_FE[emp] || emp).like('numero', pref + '%'); (data || []).forEach(x => mira(x.numero)); } catch (e) { console.warn('[v1149] siguiente (emitidas):', e); }
   try { let q = sb.from('facturas_app').select('id,n').eq('empresa', emp).eq('serie', serie); const { data } = await q; (data || []).forEach(x => { if (!_fa || x.id !== _fa.id) max = Math.max(max, Number(x.n) || 0); }); } catch (e) { console.warn('[v1149] siguiente (app):', e); }
+  if (emp === 'HISPALIS') try { const { data } = await sb.from('subcontratado_facturas').select('numero').eq('subcontratado', 'TTES HISPALIS 2016').like('numero', pref + '%'); (data || []).forEach(x => mira(x.numero)); } catch (e) { console.warn('[v1434] siguiente (factura a TYP2014):', e); }   // v1434: la factura de Híspalis a TYP2014 también gasta número
   const ult = ((_faCfg[emp] || {}).ultimos || {})[serie]; if (Number(ult) > 0) max = Math.max(max, Number(ult));   // v1358: último nº de Quipu (30/11/2026) para que el serial siga
   return max + 1;
 }

@@ -1,3 +1,7 @@
+## v1434 — 10/12/2026
+- Factura de Híspalis a TYP2014: el nº ya no se escribe a mano. Sigue el serial de Híspalis (serie AAAAMM de la fecha, p. ej. 202611-13), igual que en Facturas emitidas. Se elige la **fecha** (por defecto hoy) y el nº se recalcula justo al guardar.
+- El "siguiente nº" de Facturas (Híspalis) cuenta también estas facturas, para que nadie repita número.
+
 ## v1433 — 10/12/2026
 - A factura Híspalis: nº de factura + botón **🧾 Guardar factura y enviar a Quipu**. Hace el PDF (una línea por pestaña, otros servicios, gastos, base, IVA 21 % y total), lo guarda en el Registro de facturas (pestaña nueva **Híspalis**) y lo manda a Quipu GASTOS de TYP2014, como los subcontratados. No va a Facturas emitidas.
 - Botón **👁 Ver PDF** para verlo antes sin guardar ni enviar. Si se vuelve a guardar con otro total, avisa para reenviarla.
