@@ -17305,8 +17305,20 @@ function fiVerPend() {
   if (box.innerHTML) { box.innerHTML = ''; return; }
   const c = {}; _fiDatos.pend.forEach(r => { const k = String(r.planta || '') + ' → ' + String(r.obra || ''); c[k] = (c[k] || 0) + 1; });
   box.innerHTML = '<div style="margin:-2px 0 10px 0;padding:8px 12px;border:1px solid #f59e0b;border-radius:8px;background:#fffaf0;color:#111;font-weight:700;font-size:14px">' +
-    Object.keys(c).sort((a, b) => c[b] - c[a]).map(k => c[k] + ' · ' + esc(k)).join('<br>') +
+    (window._fiPendKeys = Object.keys(c).sort((a, b) => c[b] - c[a])).map((k, i) => '<a href="javascript:void(0)" onclick="fiVerPendRuta(' + i + ')" title="Ir a Albaranes y ver solo estos" style="color:#111;text-decoration:underline">' + c[k] + ' · ' + esc(k) + '</a>').join('<br>') +   // v1428: cada línea lleva a sus albaranes
     '<div style="font-weight:600;color:#444;margin-top:6px;font-size:13px">Solo cuenta lo cargado en Albaranes (últimos meses). Mételos con el botón 🧾 o márcalos "Fuera: factura directa".</div></div>';
+}
+
+// v1428 (JC 10/12/2026): pinchando una ruta de los "sin meter" → pestaña Albaranes mostrando SOLO esos albaranes
+function fiVerPendRuta(i) {
+  const k = (window._fiPendKeys || [])[i]; if (k == null || !_fiDatos) return;
+  const ids = new Set(_fiDatos.pend.filter(r => (String(r.planta || '') + ' → ' + String(r.obra || '')) === k).map(r => String(r.db_id || r._id)));
+  try { switchTab('alb'); } catch (e) {}
+  try { resetFilters(); } catch (e) { console.warn('[v1428] resetFilters', e); }
+  window._verIds = ids;
+  applyFilters();
+  try { const t = document.getElementById('th-proveedor'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+  toast('Mostrando los ' + ids.size + ' de ' + k + ' · pulsa LIMPIAR para volver', 'ok');
 }
 
 function fiExcel() {

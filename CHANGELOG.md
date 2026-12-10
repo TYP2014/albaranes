@@ -1,3 +1,6 @@
+## v1428 — 10/12/2026
+- Factura Híspalis / Transmargaz: en la lista de albaranes "sin meter en ninguna factura", cada ruta se puede pinchar y lleva a Albaranes mostrando solo esos.
+
 ## v1427 — 10/12/2026
 - A factura Híspalis / Transmargaz: casilla "Una pestaña por día". Seleccionas todos los albaranes y cada fecha va a su pestaña (NOMBRE dd/mm) → una línea por día en la factura, cada una con su precio a mano.
 
