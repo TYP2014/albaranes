@@ -1,3 +1,7 @@
+## v1433 — 10/12/2026
+- A factura Híspalis: nº de factura + botón **🧾 Guardar factura y enviar a Quipu**. Hace el PDF (una línea por pestaña, otros servicios, gastos, base, IVA 21 % y total), lo guarda en el Registro de facturas (pestaña nueva **Híspalis**) y lo manda a Quipu GASTOS de TYP2014, como los subcontratados. No va a Facturas emitidas.
+- Botón **👁 Ver PDF** para verlo antes sin guardar ni enviar. Si se vuelve a guardar con otro total, avisa para reenviarla.
+
 ## v1432 — 10/12/2026
 - Documentación › Empresa: **Información PRL (H&S-PTT.19.01)** y **Protocolo de salud y seguridad** de Holcim se generan solos a partir de la plantilla de cada empresa (TYP2014, Híspalis, Portes 2014 Import). Solo cambia la fecha.
 - Botón **📝 Renovar** en esas dos filas (pide la fecha, por defecto hoy). Caducidad: 2 años menos un día.
