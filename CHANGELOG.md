@@ -1,3 +1,6 @@
+## v1446 — 11/12/2026
+- Albaranes: la etiqueta "No facturable" pasa de gris a NARANJA vivo con 🚫, para que se vea al pasar rápido por la lista. También cambia el color del botón en la ficha.
+
 ## v1445 — 11/12/2026
 - Cruce Holcim: al cargar TODO el histórico (34 páginas a la vez) Supabase cortaba por tiempo ("statement timeout"). La app decía "Histórico completo cargado", pero cruzaba solo con los 2 últimos meses, así que los viajes de finales de octubre salían "SIN COPIA" en el Excel de noviembre. Ahora se piden como mucho 4 páginas a la vez, cada página que falla se reintenta 2 veces y, si aun así no se puede, el cruce NO se hace y lo avisa.
 

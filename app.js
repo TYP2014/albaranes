@@ -12855,7 +12855,7 @@ function factIcon(r) {
         // v1187: facturado desde la app → la etiqueta lleva un filete blanco debajo y, al pasar el ratón, sale al momento un cartel con la factura y la empresa
         ? '<span data-fatip="Factura ' + esc(String(r.factura_ref)) + (r.factura_fecha ? ' · ' + esc(_ofFechaEs(String(r.factura_fecha).slice(0, 10))) : '') + '" style="display:inline-block;cursor:help;background:#2e7d5b;color:#fff;font-size:11px;font-weight:700;line-height:1;padding:5px 8px;border-radius:4px;white-space:nowrap;vertical-align:middle;box-shadow:inset 0 -3px 0 #a7f3d0">✓ Facturado</span>'
         : _pill('✓ Facturado', '#2e7d5b', 'Facturado a cliente' + (r.factura_ref ? ' · ' + String(r.factura_ref).replace(/"/g, '') : '')));
-  if (est === 'no_facturable')  return _pill('No facturable', '#6b7280', 'No facturable');
+  if (est === 'no_facturable')  return _pill('🚫 No facturable', '#ea7a00', 'No facturable');   // v1446 (JC): naranja vivo (el gris se escapaba a la vista)
   return _pill('Pendiente', '#b83a36', 'Pendiente de facturar al cliente');
 }
 
@@ -12944,7 +12944,7 @@ function _facturacionModalHtml(r) {
     <div style="display:flex;gap:6px">
       ${btn('pendiente',     'Pendiente',     est === 'pendiente',     '#dc2626')}
       ${btn('facturado',     '✓ Facturado',   est === 'facturado',     '#16a34a')}
-      ${btn('no_facturable', 'No facturable', est === 'no_facturable', '#6b7280')}
+      ${btn('no_facturable', 'No facturable', est === 'no_facturable', '#ea7a00')}
     </div>
     ${fechaTxt}
     <div style="margin-top:8px">
