@@ -1,3 +1,6 @@
+## v1439 — 11/12/2026
+- Ofertas: colores de estado. FACTURADA en verde fuerte (letra blanca) y APROBADA en amarillo. Enviada, Rechazada y En estudio no cambian.
+
 ## v1438 — 11/12/2026
 - Factura de Híspalis (tarjeta Facturación): el PDF sale ahora con el formato de las facturas de Híspalis (el de Facturas). Página 1: una sola línea resumen ("Servicios de transporte prestados en <mes>") con base, IVA y total. Página 2: el detalle (servicios, extras de sábados y descuentos) con la base imponible.
 

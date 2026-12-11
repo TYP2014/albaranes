@@ -47533,9 +47533,9 @@ function _factMesesAnio(origen, anio) {
 const _OF_ESTADOS = {
   estudio:   ['En estudio', '#475569', '#f1f5f9'],
   enviada:   ['Enviada', '#1d4ed8', '#dbeafe'],
-  aprobada:  ['Aprobada', '#15803d', '#dcfce7'],
+  aprobada:  ['Aprobada', '#a16207', '#fef08a'],   // v1439 (JC): aprobada en amarillo
   rechazada: ['Rechazada', '#b91c1c', '#fee2e2'],
-  facturada: ['Facturada', '#7c3aed', '#ede9fe']
+  facturada: ['Facturada', '#ffffff', '#16a34a']   // v1439 (JC): facturada en verde fuerte
 };
 const _OF_BTN = 'padding:12px 20px;font-size:14px;font-weight:800;border:2px solid #1b3254;background:#fff;color:#1b3254;border-radius:8px;min-width:150px;justify-content:center;letter-spacing:.3px';   // v1143: botones grandes, iguales y solo texto
 // v1196: datos de inscripción en el Registro Mercantil (art. 24 del Código de Comercio: van en facturas, ofertas y correspondencia).
