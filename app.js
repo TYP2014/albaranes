@@ -17291,57 +17291,30 @@ async function fiFraNumero(serie) {
   const el = document.getElementById('fiNumFra'); if (el) el.textContent = D.fraNum || '…';
 }
 async function _fiFacturaPdf(D, numero) {
-  const { PDFDocument, StandardFonts, rgb } = PDFLib;
-  const doc = await PDFDocument.create(); let page = doc.addPage([595.28, 841.89]);
-  const fN = await doc.embedFont(StandardFonts.Helvetica), fB = await doc.embedFont(StandardFonts.HelveticaBold);
-  const negro = rgb(0, 0, 0), azul = rgb(0.12, 0.31, 0.47), blanco = rgb(1, 1, 1), gris = rgb(0.6, 0.6, 0.6);
+  // v1438 (JC 11/12/2026): con el formato de las facturas de Híspalis (el de Facturas): página 1 una sola línea
+  // resumen con base, IVA y total; el detalle (servicios, extras y descuentos) en la página 2.
+  const [anio, mes] = D.ym.split('-').map(Number), fecha = D.fraFecha ? new Date(D.fraFecha + 'T12:00:00') : new Date(anio, mes, 0);
   const eur = n => { const r = _fiR2(n), q = Math.abs(r).toFixed(2).split('.'); return (r < 0 ? '-' : '') + q[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + q[1] + ' €'; };
   const num = (n, dec) => { const q = Math.abs(n).toFixed(dec).split('.'); return (n < 0 ? '-' : '') + q[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec ? ',' + q[1] : ''); };
-  const X0 = 45, X1 = 550;
-  const tx = (s, x, y, size, font, color) => page.drawText(_liqPdfTxt(s), { x, y, size, font: font || fN, color: color || negro });
-  const txR = (s, xr, y, size, font) => { const t = _liqPdfTxt(s), f = font || fN; page.drawText(t, { x: xr - f.widthOfTextAtSize(t, size), y, size, font: f, color: negro }); };
-  const partir = (s, font, size, ancho) => { const pal = _liqPdfTxt(s).split(' '); const out = []; let l = ''; pal.forEach(p => { const n = l ? l + ' ' + p : p; if (font.widthOfTextAtSize(n, size) > ancho && l) { out.push(l); l = p; } else l = n; }); if (l) out.push(l); return out.length ? out : ['']; };
-  const caja = (x, y, w, h, color) => page.drawRectangle({ x, y, width: w, height: h, color });
-  const borde = (x, y, w, h) => page.drawRectangle({ x, y, width: w, height: h, borderColor: gris, borderWidth: 0.6 });
-  const [anio, mes] = D.ym.split('-').map(Number), fecha = D.fraFecha ? new Date(D.fraFecha + 'T12:00:00') : new Date(anio, mes, 0);
-  let y = 790;
-  tx('FACTURA', X0, y, 22, fB);
-  tx('Nº FACTURA', 380, y + 4, 10, fB); tx(numero, 460, y + 4, 11, fB);
-  tx('FECHA', 380, y - 12, 10, fB); tx(_p2(fecha.getDate()) + '/' + _p2(fecha.getMonth() + 1) + '/' + fecha.getFullYear(), 460, y - 12, 10);
-  y = 735;
-  const bloque = (x, w, titulo, datos) => { caja(x, y, w, 16, azul); tx(titulo, x + 6, y + 4.5, 9, fB, blanco); let yy = y - 14;
-    datos.forEach(p => { tx(p[0], x + 6, yy, 8.5, fB); const ls = partir(p[1], fN, 8.5, w - 76); ls.forEach((l, i) => tx(l, x + 72, yy - i * 11, 8.5)); yy -= 11 * Math.max(1, ls.length) + 2; }); return yy; };
-  const yC = bloque(X0, 245, 'DATOS DEL CLIENTE', _LIQ_CLIENTES[D.fraCli]), yE = bloque(305, 245, 'DATOS DEL EMISOR', _LIQ_CLIENTES[D.emp]);
-  y = Math.min(yC, yE) - 20;
-  const cols = [[X0, 225, 'CONCEPTO'], [X0 + 225, 45, 'SERV.'], [X0 + 270, 80, 'CANTIDAD'], [X0 + 350, 70, 'PRECIO'], [X0 + 420, 85, 'IMPORTE']];
-  const cab = () => { caja(X0, y, X1 - X0, 18, azul); cols.forEach(cc => { const t = _liqPdfTxt(cc[2]); tx(t, cc[0] + (cc[1] - fB.widthOfTextAtSize(t, 8.5)) / 2, y + 5.5, 8.5, fB, blanco); }); };
-  cab();
-  const nuevaPag = () => { page = doc.addPage([595.28, 841.89]); y = 800; tx('FACTURA ' + numero + ' (continuación)', X0, y, 10, fB); y -= 24; cab(); };
-  const fila = (concepto, serv, cant, precio, imp) => {
-    const ls = partir(concepto, fN, 8.5, 215), alto = 6 + ls.length * 11;
-    if (y - alto < 170) nuevaPag();
-    y -= alto; cols.forEach(cc => borde(cc[0], y, cc[1], alto)); const yT = y + alto - 12;
-    ls.forEach((l, i) => tx(l, X0 + 5, yT - i * 11, 8.5));
-    if (serv !== '') txR(String(serv), X0 + 265, yT, 8.5); if (cant !== '') txR(cant, X0 + 345, yT, 8.5); if (precio !== '') txR(precio, X0 + 415, yT, 8.5); txR(eur(imp), X1 - 5, yT, 8.5);
-  };
+  const det = [];
   D.grupos.forEach(g => {
     const conc = String(g.nombre || '').trim() + (g.concepto && String(g.concepto).trim().toUpperCase() !== String(g.nombre || '').trim().toUpperCase() ? ' · ' + g.concepto : '');
-    const cant = g.porViaje ? num(g.n, 0) + ' viajes' : num(g.cant, g.esHora ? 2 : 3) + ' ' + (g.ud || '');
-    fila(conc, g.n, cant, g.precios.length === 1 ? eur(g.precios[0]) : (g.precios.length ? 'varios' : ''), g.eur);
+    det.push({ concepto: conc, serv: g.n, cantidad: g.porViaje ? num(g.n, 0) + ' viajes' : num(g.cant, g.esHora ? 2 : 3) + ' ' + (g.ud || ''), precio: g.precios.length === 1 ? eur(g.precios[0]) : (g.precios.length ? 'varios' : ''), importe: _fiR2(g.eur) });
   });
-  D.lineas.filter(l => String(l.concepto || '').trim() || _fiImpLinea(l)).forEach(l => fila(String(l.concepto || 'OTROS SERVICIOS'), '', '', '', _fiImpLinea(l)));
-  D.gastos.filter(l => Number(l.importe)).forEach(l => fila(String(l.concepto || 'GASTOS') + ' (descuento)', '', '', '', -(Number(l.importe) || 0)));
-  if (y < 200) nuevaPag();
-  y -= 26;
-  const linea = (t, v, bold, size) => { const s = size || 9.5, f = bold ? fB : fN; tx(t, X0 + 300, y, s, f); txR(eur(v), X1 - 5, y, s, f); y -= 15; };
-  linea('BASE IMPONIBLE', D.base, true); linea('I.V.A. 21 %', D.iva);
-  page.drawLine({ start: { x: X0 + 300, y: y + 11 }, end: { x: X1, y: y + 11 }, thickness: 0.8, color: negro });
-  y -= 4; linea('TOTAL FACTURA', D.total, true, 12);
-  y -= 20; caja(X0, y, X1 - X0, 16, azul); tx('CUADRO FISCAL', X0 + 6, y + 4.5, 9, fB, blanco); y -= 18;
-  [[X0, 168, 'BASE IMPONIBLE', D.base], [X0 + 168, 168, 'IVA 21 %', D.iva], [X0 + 336, 169, 'TOTAL FACTURA', D.total]].forEach(f => { borde(f[0], y, f[1], 18); borde(f[0], y - 18, f[1], 18); const t = _liqPdfTxt(f[2]); tx(t, f[0] + (f[1] - fB.widthOfTextAtSize(t, 8.5)) / 2, y + 5.5, 8.5, fB); txR(eur(f[3]), f[0] + f[1] - 6, y - 12.5, 9); });
-  const pags = doc.getPages(); if (pags.length > 1) pags.forEach((pg, i) => pg.drawText('Página ' + (i + 1) + ' de ' + pags.length, { x: X1 - 70, y: 25, size: 8, font: fN, color: gris }));
+  D.lineas.filter(l => String(l.concepto || '').trim() || _fiImpLinea(l)).forEach(l => det.push({ concepto: String(l.concepto || 'OTROS SERVICIOS'), serv: '', cantidad: '', precio: '', importe: _fiImpLinea(l) }));
+  D.gastos.filter(l => Number(l.importe)).forEach(l => det.push({ concepto: String(l.concepto || 'GASTOS') + ' (descuento)', serv: '', cantidad: '', precio: '', importe: -(Number(l.importe) || 0) }));
+  const mesTxt = _FI_MESES[mes - 1].toLowerCase() + ' de ' + anio, cliD = _LIQ_CLIENTES[D.fraCli];
+  const antes = _of;
+  let bytes;
+  try {
+    _of = { numero, fecha: _ofIso(fecha), validez: '', empresa: 'HISPALIS', cliente: cliD[0][1], clienteDatos: [cliD[2][1], cliD[3][1] + (cliD[4] ? ' (' + cliD[4][1] + ')' : ''), 'CIF ' + String(cliD[1][1]).replace(/\s/g, '')].join('\n'),
+      titulo: '', pedido_sap: '', observaciones: 'El detalle de los servicios de ' + mesTxt + ' figura en la página siguiente.', estado: 'estudio', filas: [], conceptos: {}, agruparMaterial: false,
+      lineas: [{ concepto: 'Servicios de transporte prestados en ' + mesTxt + ' (detalle en la página 2)', cantidad: null, unidad: '', precio: null, importe: _fiR2(D.base), iva: 21 }],
+      _doc: { tipo: 'FACTURA', rect: '', qr: '', huella: '', venc: '', pago: '', cuenta: '', oferta: '', detalle: det, detalleTit: 'FACTURA ' + numero + ' · ' + mesTxt.toUpperCase() } };
+    bytes = await _ofPdfBytes();
+  } finally { _of = antes; }
   const nombre = (numero + ' HISPALIS a ' + (D.fraCli === 'PORTES' ? 'IMPORT' : 'TYP2014') + ' - ' + _FI_MESES[mes - 1].toUpperCase() + ' ' + anio).replace(/[\\/:*?"<>|]/g, '-') + '.pdf';
-  return { bytes: await doc.save(), nombre, fecha: _ofIso(fecha) };
+  return { bytes, nombre, fecha: _ofIso(fecha) };
 }
 // v1435 (JC): la factura de Híspalis va también a Quipu INGRESOS de Híspalis (destino 'quipu' del servidor, como Facturas)
 async function _fiMandarIngresos(r, bytes) {
@@ -48481,6 +48454,28 @@ async function _ofPdfBytes() {
   rect(M, y - notL.length * 12 - 12, ANCHO, notL.length * 12 + 12, CLARO_T);
   notL.forEach((l, i) => txt(l, M + 12, y - 15 - i * 12, 9));
   y -= notL.length * 12 + 24;
+  // ===== v1438: DETALLE de la factura en página aparte (factura de Híspalis: página 1 resumen, página 2 el detalle) =====
+  if (DOC && Array.isArray(DOC.detalle) && DOC.detalle.length) {
+    nuevaPagina(true);
+    txt('DETALLE DE LA FACTURA' + (DOC.detalleTit ? ' · ' + DOC.detalleTit : ''), M, y, 12, fB, NAVY); y -= 16;
+    const cd = [['Concepto', 0, 'l'], ['Serv.', 34, 'r'], ['Cantidad', 78, 'r'], ['Precio', 62, 'r'], ['Importe', 74, 'r']];
+    const fjd = cd.reduce((a, c) => a + c[1], 0); cd.forEach(c => { if (!c[1]) c[1] = ANCHO - fjd; });
+    const xd = []; let x3 = M; cd.forEach(c => { xd.push(x3); x3 += c[1]; });
+    const cabD = () => { rect(M, y - 18, ANCHO, 18, NAVY); cd.forEach((c, i) => c[2] === 'r' ? txtR(c[0].toUpperCase(), xd[i] + c[1] - 5, y - 12.5, 7.5, fB, BLANCO) : txt(c[0].toUpperCase(), xd[i] + 5, y - 12.5, 7.5, fB, BLANCO)); y -= 18; };
+    cabD();
+    DOC.detalle.forEach((f, k) => {
+      const lin = partir(f.concepto, fN, 8.5, cd[0][1] - 10), hF = Math.max(16, 6 + lin.length * 10.5);
+      if (y - hF < 70) { nuevaPagina(true); cabD(); }
+      if (k % 2) rect(M, y - hF, ANCHO, hF, rgb(0.972, 0.978, 0.986));
+      lin.forEach((l, j) => txt(l, xd[0] + 5, y - 11 - j * 10.5, 8.5));
+      [f.serv, f.cantidad, f.precio, eur(f.importe)].forEach((v, i) => { if (v !== '' && v != null) txtR(String(v), xd[i + 1] + cd[i + 1][1] - 5, y - 11, 8.5, i === 3 ? fB : fN); });
+      y -= hF; page.drawLine({ start: { x: M, y }, end: { x: M + ANCHO, y }, thickness: 0.4, color: LINEA });
+    });
+    if (y - 22 < 60) nuevaPagina(true);
+    page.drawLine({ start: { x: M, y }, end: { x: M + ANCHO, y }, thickness: 0.9, color: NAVY });
+    txtR('BASE IMPONIBLE  ' + eur(DOC.detalle.reduce((a, f) => a + (Number(f.importe) || 0), 0)), M + ANCHO - 5, y - 14, 9.5, fB);
+    y -= 28;
+  }
   // ===== ANEXO: albaranes =====
   const albs = _of.filas.filter(x => !x.fuera).slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || a.albaran.localeCompare(b.albaran, 'es', { numeric: true }));
   if (albs.length) {

@@ -1,3 +1,6 @@
+## v1438 — 11/12/2026
+- Factura de Híspalis (tarjeta Facturación): el PDF sale ahora con el formato de las facturas de Híspalis (el de Facturas). Página 1: una sola línea resumen ("Servicios de transporte prestados en <mes>") con base, IVA y total. Página 2: el detalle (servicios, extras de sábados y descuentos) con la base imponible.
+
 ## v1437 — 11/12/2026
 - Factura de Híspalis: la **fecha** sale vacía y en rojo, como en Facturas; la ponéis vosotros (sin fecha no deja guardar ni sacar el PDF).
 
