@@ -1,3 +1,6 @@
+## v1437 — 11/12/2026
+- Factura de Híspalis: la **fecha** sale vacía y en rojo, como en Facturas; la ponéis vosotros (sin fecha no deja guardar ni sacar el PDF).
+
 ## v1436 — 11/12/2026
 - Factura de Híspalis: la **serie** ya no sale de la fecha. Hay un desplegable **Serie** (como en Facturas); por defecto, la última serie que está usando Híspalis. El nº es el siguiente de esa serie. Cambiar la fecha no cambia ni la serie ni el número.
 

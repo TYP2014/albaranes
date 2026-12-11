@@ -17244,7 +17244,7 @@ function fiRender() {
     const ya = D.fra;
     const cli = D.fraCli || '';
     h += '<span style="font-weight:800;color:#111;font-size:15px;margin-left:10px">Factura a</span><select id="fiCliFra" onchange="_fiDatos.fraCli=this.value" style="' + inp + ';' + (cli ? '' : 'border:2px solid #b91c1c;') + '"><option value=""' + (cli ? '' : ' selected') + '>— elegir —</option><option value="TYP"' + (cli === 'TYP' ? ' selected' : '') + '>TRANSPORTES Y PORTES 2014</option><option value="PORTES"' + (cli === 'PORTES' ? ' selected' : '') + '>IMPORT (Portes 2014 Import)</option></select>' +
-      '<span style="font-weight:800;color:#111;font-size:15px">Fecha</span><input id="fiFechaFra" type="date" style="' + inp + '" value="' + ea(D.fraFecha || '') + '" onchange="_fiDatos.fraFecha=this.value">' +
+      '<span style="font-weight:800;color:#111;font-size:15px">Fecha</span><input id="fiFechaFra" type="date" style="' + inp + (D.fraFecha ? '' : ';border:2px solid #b91c1c;background:#fde8e8') + '" value="' + ea(D.fraFecha || '') + '" onchange="_fiDatos.fraFecha=this.value;this.style.border=this.value?\'1px solid #999\':\'2px solid #b91c1c\';this.style.background=this.value?\'\':\'#fde8e8\'">' +
       '<span style="font-weight:800;color:#111;font-size:15px">Serie</span><select id="fiSerieFra" style="' + inp + '" onchange="fiFraNumero(this.value)" title="La serie la cambiáis vosotros (como en Facturas); la fecha no la cambia">' + (function () { const L = _faSeries('HISPALIS'); if (D.fraSerie && !L.includes(D.fraSerie)) L.unshift(D.fraSerie); return L.map(x => '<option' + (x === D.fraSerie ? ' selected' : '') + '>' + esc(x) + '</option>').join(''); })() + '</select>' +
       '<span style="font-weight:800;color:#111;font-size:15px">Nº</span><span id="fiNumFra" style="font-weight:800;font-size:15px;color:#1f3a5f;min-width:90px" title="Sigue el serial de Híspalis (el de Facturas emitidas). Se fija al guardar.">' + esc(D.fraNum || '…') + '</span>' +
       '<button class="btn" onclick="fiFacturaGuardar()" style="background:#1f3a5f;color:#fff;font-weight:800;font-size:15px;padding:9px 16px">🧾 Guardar factura y enviar a Quipu</button>' +
@@ -17264,7 +17264,7 @@ async function _fiCargarFra(D) {
   try { const [a, m] = D.ym.split('-').map(Number), sub = _FI_SUB[D.emp]; if (!sub) return;
     const { data } = await sb.from('subcontratado_facturas').select('*').eq('subcontratado', sub).eq('origen', 'app').order('anio', { ascending: false }).order('mes', { ascending: false }).limit(24);
     D.fra = (data || []).find(r => r.anio === a && r.mes === m) || null;
-    D.fraFecha = D.fra && D.fra.fecha ? String(D.fra.fecha).slice(0, 10) : _ofIso(new Date());
+    D.fraFecha = D.fra && D.fra.fecha ? String(D.fra.fecha).slice(0, 10) : '';   // v1437 (JC): sin fecha, en rojo, como en Facturas: la ponéis vosotros
     D.fraCli = D.fra && D.fra.empresa ? D.fra.empresa : '';   // v1435: a quién se factura (TYP2014 o IMPORT) — se elige cada mes, sin valor por defecto   // v1434: la fecha la elige él (por defecto hoy), como en Facturas emitidas
     D.fraSerie = D.fra && D.fra.numero ? String(D.fra.numero).split('-')[0] : await _fiSerieActual();   // v1436: la serie NO sale de la fecha
     D.fraNum = D.fra && D.fra.numero ? D.fra.numero : await _fiNumDe(D.fraSerie);
