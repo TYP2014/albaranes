@@ -1,3 +1,6 @@
+## v1441 — 11/12/2026
+- PDF de Híspalis (facturas, ofertas y factura mensual a TYP2014/Import): el color de las bandas pasa de grafito casi negro a gris medio, para que se lea bien impreso en blanco y negro.
+
 ## v1440 — 11/12/2026
 - Factura de Híspalis: al volver a guardar una factura ya guardada fallaba la subida del PDF ("row-level security"), porque el almacén no deja sobrescribir. Ahora cada PDF se guarda con un nombre único.
 - La 202611-13 (Híspalis → IMPORT, noviembre) se ha reenviado con el formato nuevo a Quipu GASTOS de IMPORT y a Quipu INGRESOS de Híspalis.
