@@ -1,3 +1,6 @@
+## v1436 — 11/12/2026
+- Factura de Híspalis: la **serie** ya no sale de la fecha. Hay un desplegable **Serie** (como en Facturas); por defecto, la última serie que está usando Híspalis. El nº es el siguiente de esa serie. Cambiar la fecha no cambia ni la serie ni el número.
+
 ## v1435 — 10/12/2026
 - Factura de Híspalis: casilla **Factura a** (TRANSPORTES Y PORTES 2014 o IMPORT), sin valor por defecto: hay que elegirla cada mes. El cliente del PDF y el Quipu de gastos salen de ahí.
 - Al guardar se envía a **Quipu GASTOS** de la empresa elegida y a **Quipu INGRESOS de Híspalis** (columna nueva quipu_ing_at). Confirmación con cliente, total y destinos en grande. Si se cambia el cliente de una ya enviada, avisa de que hay que borrarla a mano en el otro Quipu.

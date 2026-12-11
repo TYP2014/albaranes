@@ -17244,7 +17244,8 @@ function fiRender() {
     const ya = D.fra;
     const cli = D.fraCli || '';
     h += '<span style="font-weight:800;color:#111;font-size:15px;margin-left:10px">Factura a</span><select id="fiCliFra" onchange="_fiDatos.fraCli=this.value" style="' + inp + ';' + (cli ? '' : 'border:2px solid #b91c1c;') + '"><option value=""' + (cli ? '' : ' selected') + '>— elegir —</option><option value="TYP"' + (cli === 'TYP' ? ' selected' : '') + '>TRANSPORTES Y PORTES 2014</option><option value="PORTES"' + (cli === 'PORTES' ? ' selected' : '') + '>IMPORT (Portes 2014 Import)</option></select>' +
-      '<span style="font-weight:800;color:#111;font-size:15px">Fecha</span><input id="fiFechaFra" type="date" style="' + inp + '" value="' + ea(D.fraFecha || '') + '" onchange="fiFraNumero()">' +
+      '<span style="font-weight:800;color:#111;font-size:15px">Fecha</span><input id="fiFechaFra" type="date" style="' + inp + '" value="' + ea(D.fraFecha || '') + '" onchange="_fiDatos.fraFecha=this.value">' +
+      '<span style="font-weight:800;color:#111;font-size:15px">Serie</span><select id="fiSerieFra" style="' + inp + '" onchange="fiFraNumero(this.value)" title="La serie la cambiáis vosotros (como en Facturas); la fecha no la cambia">' + (function () { const L = _faSeries('HISPALIS'); if (D.fraSerie && !L.includes(D.fraSerie)) L.unshift(D.fraSerie); return L.map(x => '<option' + (x === D.fraSerie ? ' selected' : '') + '>' + esc(x) + '</option>').join(''); })() + '</select>' +
       '<span style="font-weight:800;color:#111;font-size:15px">Nº</span><span id="fiNumFra" style="font-weight:800;font-size:15px;color:#1f3a5f;min-width:90px" title="Sigue el serial de Híspalis (el de Facturas emitidas). Se fija al guardar.">' + esc(D.fraNum || '…') + '</span>' +
       '<button class="btn" onclick="fiFacturaGuardar()" style="background:#1f3a5f;color:#fff;font-weight:800;font-size:15px;padding:9px 16px">🧾 Guardar factura y enviar a Quipu</button>' +
       '<button class="btn bs" onclick="fiFacturaGuardar(true)" style="font-weight:800;font-size:14px" title="Solo descarga el PDF para verlo; no guarda ni envía">👁 Ver PDF</button>' +
@@ -17265,20 +17266,28 @@ async function _fiCargarFra(D) {
     D.fra = (data || []).find(r => r.anio === a && r.mes === m) || null;
     D.fraFecha = D.fra && D.fra.fecha ? String(D.fra.fecha).slice(0, 10) : _ofIso(new Date());
     D.fraCli = D.fra && D.fra.empresa ? D.fra.empresa : '';   // v1435: a quién se factura (TYP2014 o IMPORT) — se elige cada mes, sin valor por defecto   // v1434: la fecha la elige él (por defecto hoy), como en Facturas emitidas
-    D.fraNum = D.fra && D.fra.numero ? D.fra.numero : await _fiNumDe(D.fraFecha);
+    D.fraSerie = D.fra && D.fra.numero ? String(D.fra.numero).split('-')[0] : await _fiSerieActual();   // v1436: la serie NO sale de la fecha
+    D.fraNum = D.fra && D.fra.numero ? D.fra.numero : await _fiNumDe(D.fraSerie);
   } catch (e) { console.warn('[v1433] factura guardada:', e); }
 }
-// v1434 (JC): el nº sigue el serial de Híspalis (serie AAAAMM de la fecha, como en Facturas emitidas); no se escribe a mano
-async function _fiNumDe(fecha) {
+// v1434/v1436 (JC): el nº sigue el serial de Híspalis. La SERIE la cambian ellos (no la fecha): por defecto, la última que se está usando.
+async function _fiSerieActual() {
+  const ok = x => /^\d{6}$/.test(String(x || '')), L = [];
+  try { const { data } = await sb.from('facturas_app').select('serie').eq('empresa', 'HISPALIS').order('created_at', { ascending: false }).limit(30); (data || []).forEach(r => ok(r.serie) && L.push(r.serie)); } catch (e) {}
+  try { const { data } = await sb.from('facturas_emitidas').select('numero').eq('empresa', 'HISPALIS').like('numero', '20%-%').order('fecha', { ascending: false }).limit(30); (data || []).forEach(r => { const x = String(r.numero).split('-')[0]; if (ok(x)) L.push(x); }); } catch (e) {}
+  try { const { data } = await sb.from('subcontratado_facturas').select('numero').eq('subcontratado', 'TTES HISPALIS 2016').limit(30); (data || []).forEach(r => { const x = String(r.numero || '').split('-')[0]; if (ok(x)) L.push(x); }); } catch (e) {}
+  return L.sort().pop() || _faSerieDeFecha('HISPALIS', _ofIso(new Date()));
+}
+async function _fiNumDe(serie) {
   if (!_faCfg || !Object.keys(_faCfg).length) { try { await _faCargarCfg(); } catch (e) {} }
-  const serie = _faSerieDeFecha('HISPALIS', fecha); if (!serie) return '';
+  if (!serie) return '';
   return serie + '-' + (await _faSiguiente('HISPALIS', serie));
 }
-async function fiFraNumero() {
-  const D = _fiDatos; if (!D) return; const f = (document.getElementById('fiFechaFra') || {}).value || ''; if (!f) return;
-  D.fraFecha = f;
-  if (D.fra && D.fra.numero && _faSerieDeFecha('HISPALIS', f) === String(D.fra.numero).split('-')[0]) D.fraNum = D.fra.numero;   // misma serie: se queda su número
-  else D.fraNum = await _fiNumDe(f);
+async function fiFraNumero(serie) {
+  const D = _fiDatos; if (!D || !serie) return;
+  D.fraSerie = serie;
+  if (D.fra && D.fra.numero && serie === String(D.fra.numero).split('-')[0]) D.fraNum = D.fra.numero;   // misma serie: se queda su número
+  else D.fraNum = await _fiNumDe(serie);
   const el = document.getElementById('fiNumFra'); if (el) el.textContent = D.fraNum || '…';
 }
 async function _fiFacturaPdf(D, numero) {
@@ -17351,7 +17360,8 @@ async function fiFacturaGuardar(soloVer) {
   const fEl = document.getElementById('fiFechaFra'); if (fEl && fEl.value) D.fraFecha = fEl.value;
   if (!D.fraFecha) { toast('Pon la fecha de la factura', 'err'); return; }
   // v1434: el número se vuelve a calcular justo antes de guardar (por si Marta ha hecho otra factura de Híspalis entretanto)
-  if (!(D.fra && D.fra.numero && _faSerieDeFecha('HISPALIS', D.fraFecha) === String(D.fra.numero).split('-')[0])) D.fraNum = await _fiNumDe(D.fraFecha);
+  const sEl = document.getElementById('fiSerieFra'); if (sEl && sEl.value) D.fraSerie = sEl.value;
+  if (!(D.fra && D.fra.numero && D.fraSerie === String(D.fra.numero).split('-')[0])) D.fraNum = await _fiNumDe(D.fraSerie);
   const numero = String(D.fraNum || '').trim();
   if (!numero) { toast('No he podido sacar el nº de factura', 'err'); return; }
   try {
