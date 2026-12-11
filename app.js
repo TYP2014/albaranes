@@ -38328,6 +38328,10 @@ function _factExcelToggle(m) {
 
 // v107J40 — Excel con UNA PESTAÑA POR MATERIAL. Cada pestaña lleva las 4 secciones
 // (Abonados / A revisar / No abonados / Sin copia) de ese material, una debajo de otra.
+// v1444 (JC 11/12/2026): un "no abonado" que la oficina YA marcó en verde (facturado a mano, candado 🔒 o factura
+// nuestra) no debe volver a salir como NO ABONADO en el Excel: así no se repasa dos veces. Sale como "YA FACTURADO".
+function _fhEstadoNo(r) { return r && r.estado_facturacion === 'facturado' ? 'YA FACTURADO' : 'NO ABONADO'; }
+function _fhObsNo(r, obs) { if (!r || r.estado_facturacion !== 'facturado') return obs || ''; return 'Marcado en verde en la app' + (r.fact_fija ? ' (candado)' : '') + (r.factura_tipo === 'emitida' ? ' (factura nuestra)' : '') + (obs ? ' · ' + obs : ''); }
 function factHolcimExcelPorMaterial() {
   const u = _factHolcimUltimo;
   if (!u) { toast('No hay datos que exportar', 'err'); return; }
@@ -38509,7 +38513,7 @@ function factHolcimExcelPorMaterial() {
     aoa.push(['ESTADO', 'Nº Entrega/Albarán', 'Matrícula', 'Fecha', 'TN', 'PRECIO (€/TN)', 'TOTAL (€)', 'Material', 'Origen', 'Destino', 'Transportista', 'Observación']);
     const _celTotal = (tn, pr) => { const row = aoa.length + 1; return { t: 'n', f: 'E' + row + '*F' + row, v: Math.round((tn || 0) * (pr || 0) * 100) / 100 }; };
     ab.forEach(a => { const pr = _precio(a.rec); const tn = parseFloat((a.rec && a.rec.tm) || a.linea.tn || 0) || 0; aoa.push(['ABONADO', (a.rec && a.rec.albaran) || a.linea.num_entrega || '', (a.rec && a.rec.tractora) || a.linea.matricula || '', (a.rec && a.rec.fecha) || a.linea.fecha || '' /* v284: fecha de la APP */, tn, pr, _celTotal(tn, pr), (a.rec && a.rec.producto) || a.linea.material || '', (a.rec && (a.rec.planta || a.rec.origen)) || '', (a.rec && (a.rec.obra || a.rec.destino)) || '', _trAb(a), a.difs.length ? ('Coincide todo menos ' + a.difs.join(' y ')) : 'OK']); _apunta(a.rec); });
-    no.forEach(r => { const pr = _precio(r); const tn = parseFloat(r.tm || 0) || 0; aoa.push(['NO ABONADO', r.albaran || '', r.tractora || '', r.fecha || '', tn, pr, _celTotal(tn, pr), r.producto || '', r.planta || r.origen || '', r.obra || r.destino || '', _trNo(r), _sugNo.get(r) || '']); if (_sugNo.has(r)) _amar.push(aoa.length - 1); _apunta(r); });
+    no.forEach(r => { const pr = _precio(r); const tn = parseFloat(r.tm || 0) || 0; aoa.push([_fhEstadoNo(r), r.albaran || '', r.tractora || '', r.fecha || '', tn, pr, _celTotal(tn, pr), r.producto || '', r.planta || r.origen || '', r.obra || r.destino || '', _trNo(r), _fhObsNo(r, _sugNo.get(r) || '')]); if (_sugNo.has(r)) _amar.push(aoa.length - 1); _apunta(r); });
     sin.forEach(L => { const tn = parseFloat(L.tn || 0) || 0; aoa.push(['SIN COPIA', L.num_entrega || '', L.matricula || '', L.fecha || '', tn, 0, _celTotal(tn, 0), L.material || '', L.origen || _origenLinea(L), (/yeso|caliza\s*cemex|caliza\s*foj|arcilla|martorell|promsa|garraf\s*zahorra/i.test(String(L.material || '')) ? 'Fábrica Montcada' : _titulo(L.destino)), _trSin(L), _sugSin.get(L) || 'Sin copia (no lo tenemos)']); if (_sugSin.has(L)) _amar.push(aoa.length - 1); });
     po.forEach(a => { const pr = _precio(a.rec); const tn = parseFloat((a.rec && a.rec.tm) || a.linea.tn || 0) || 0; aoa.push(['A REVISAR', (a.rec && a.rec.albaran) || a.linea.num_entrega || '', (a.rec && a.rec.tractora) || a.linea.matricula || '', (a.rec && a.rec.fecha) || a.linea.fecha || '' /* v284: fecha de la APP */, tn, pr, _celTotal(tn, pr), (a.rec && a.rec.producto) || a.linea.material || '', (a.rec && (a.rec.planta || a.rec.origen)) || '', (a.rec && (a.rec.obra || a.rec.destino)) || '', _trAb(a), 'Tu albarán: ' + (a.rec.albaran || '') + ' (' + (a.rec.fecha || '') + ' · ' + (a.rec.tm || '') + ' TN)' + (a.confirmado ? ' — CONFIRMADO' : '')]); _apunta(a.rec); });
 
@@ -38621,7 +38625,7 @@ function factHolcimExcel() {
   });
   (u.noAbonados || []).forEach(r => {
     const pr = _precio(r); const tn = parseFloat(r.tm || 0) || 0;
-    aoa.push(['NO ABONADO', r.albaran || '', r.tractora || '', r.fecha || '', tn, pr, _celTotal(tn, pr), r.producto || '', r.planta || r.origen || '', r.obra || r.destino || '', r.transportista || getTransportista(r.tractora) || '', '']);
+    aoa.push([_fhEstadoNo(r), r.albaran || '', r.tractora || '', r.fecha || '', tn, pr, _celTotal(tn, pr), r.producto || '', r.planta || r.origen || '', r.obra || r.destino || '', r.transportista || getTransportista(r.tractora) || '', _fhObsNo(r, '')]);
   });
   (u.sinAlbaran || []).forEach(L => {
     const tn = parseFloat(L.tn || 0) || 0;

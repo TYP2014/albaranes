@@ -1,3 +1,6 @@
+## v1444 — 11/12/2026
+- Excel del cruce de Holcim: los viajes que la autofactura no trae pero que la oficina ya marcó en verde (facturado a mano, con candado o factura nuestra) salen como "YA FACTURADO" y no como "NO ABONADO", con la nota "Marcado en verde en la app". Así no se repasan dos veces. Los "NO ABONADO" que quedan son solo los pendientes de verdad.
+
 ## v1443 — 11/12/2026
 - PDF de Híspalis: los títulos sueltos ("DETALLE DE LA FACTURA", "ANEXO", título de la oferta) salen en negro. Con las bandas gris claro de la v1442 casi no se veían.
 
