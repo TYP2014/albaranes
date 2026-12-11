@@ -2188,7 +2188,7 @@ async function loadData() {
       let from = 0;
       while (true) {
         const { data, error } = await _mkQuery(from, from + PAGE - 1);
-        if (error) { _v994Err(); toast('Error cargando albaranes: ' + error.message, 'err'); return; }
+        if (error) { _v994Err(); toast('Error cargando albaranes: ' + error.message, 'err'); return false; }
         if (!data || data.length === 0) break;
         allRows = allRows.concat(data);
         if (data.length < PAGE) break;
@@ -2199,22 +2199,30 @@ async function loadData() {
       // (2) Pedir TODAS las páginas EN PARALELO
       const totalPaginas = Math.max(1, Math.ceil(count / PAGE));
       // v812: aprovechar las páginas ya pedidas a la vez que el conteo; pedir solo las que falten.
-      const promesas = _v812Pags.slice(0, totalPaginas);
-      for (let p = promesas.length; p < totalPaginas; p++) {
-        promesas.push(_mkQuery(p * PAGE, p * PAGE + PAGE - 1));
-      }
+      // v1445 (11/12/2026): con TODO el histórico (34 páginas) pedirlas todas a la vez hacía saltar el
+      // "statement timeout" de Supabase; el error se tragaba y el cruce de Holcim se hacía SOLO con 2 meses
+      // (los viajes de finales del mes anterior salían "SIN COPIA"). Ahora: como mucho 4 páginas a la vez y
+      // cada página que falle se reintenta 2 veces. Si aun así falla, se avisa y loadData devuelve false.
+      const promesas = window._cargarTodo ? [] : _v812Pags.slice(0, totalPaginas);
+      const _pedir = async (p) => { for (let k = 0; k < 3; k++) { const r = await _mkQuery(p * PAGE, p * PAGE + PAGE - 1); if (!r.error) return r; console.warn('[v1445] página ' + (p + 1) + ' intento ' + (k + 1) + ':', r.error.message); await new Promise(z => setTimeout(z, 800 * (k + 1))); if (k === 2) return r; } };
       try { localStorage.setItem(_V812_KEY, String(totalPaginas)); } catch (e) {}
-      if (_v812Prev) console.log('[v812] ' + Math.min(_v812Prev, totalPaginas) + ' de ' + totalPaginas + ' páginas pedidas a la vez que el conteo');
-      const resultados = await Promise.all(promesas);
-      for (const { data, error } of resultados) {
-        if (error) { _v994Err(); toast('Error cargando albaranes: ' + error.message, 'err'); return; }
+      if (_v812Prev && promesas.length) console.log('[v812] ' + Math.min(_v812Prev, totalPaginas) + ' de ' + totalPaginas + ' páginas pedidas a la vez que el conteo');
+      const resultados = new Array(totalPaginas);
+      for (let p = 0; p < promesas.length; p++) resultados[p] = await promesas[p];
+      for (let p = 0; p < promesas.length; p++) if (resultados[p] && resultados[p].error) resultados[p] = await _pedir(p);
+      const faltan = []; for (let p = promesas.length; p < totalPaginas; p++) faltan.push(p);
+      const _hilo = async () => { while (faltan.length) { const p = faltan.shift(); resultados[p] = await _pedir(p); } };
+      await Promise.all([_hilo(), _hilo(), _hilo(), _hilo()]);
+      for (const res of resultados) {
+        const { data, error } = res || { data: null, error: { message: 'página sin respuesta' } };
+        if (error) { _v994Err(); toast('Error cargando albaranes: ' + error.message, 'err'); return false; }
         if (data && data.length) allRows = allRows.concat(data);
       }
     }
   } catch (e) {
     _v994Err();
     toast('Error cargando albaranes: ' + (e.message || e), 'err');
-    return;
+    return false;
   }
   console.log(`[loadData] Cargados ${allRows.length} albaranes desde BD` + (window._cargarTodo ? ' (TODO el histórico)' : ' (v524: últimos ' + _MESES_VENTANA + ' meses por FECHA de transporte — ' + _mesesVentana().join(', ') + ' — v559: + todo lo subido desde ' + _desdeSubida + ')'));
   // Asignar db_id e _id a cada registro (necesario para detección de duplicados)
@@ -2530,7 +2538,8 @@ async function cargarTodoHistorico() {
   if (aviso) aviso.innerHTML = '<span style="color:var(--mu)">⏳ Cargando todo el histórico…</span>';
   window._cargarTodo = true;
   try {
-    await loadData();
+    const ok = await loadData();
+    if (ok === false) throw new Error('no se pudo traer todo (se queda con los últimos meses)');   // v1445: antes decía "cargado" aunque hubiera fallado
     toast('✓ Histórico completo cargado', 'ok');
   } catch (e) {
     toast('Error cargando el histórico: ' + (e.message || e), 'err');
@@ -35245,6 +35254,7 @@ async function factConciliarMesHolcim(mes) {
   // idempotente: si ya está cargado, no hace nada.
   setEstado('⏳ Cargando todos tus albaranes y las liquidaciones de Holcim de ' + _factMesBonito(mes) + '…');
   try { await cargarTodoHistorico(); } catch (e) { console.warn('[v107K12] cargar histórico antes del repaso Holcim:', e); }
+  if (!window._cargarTodo) { setEstado('❌ No se pudo cargar todo el histórico de albaranes (Supabase tardó demasiado). NO se cruza para no sacar "sin copia" falsos. Espera un minuto y vuelve a pulsar el mes.'); return; }   // v1445
   let data;
   try {
     data = await _factTraerLineas(mes, 'HOLCIM', '*');

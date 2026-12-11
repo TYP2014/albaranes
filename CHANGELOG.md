@@ -1,3 +1,6 @@
+## v1445 — 11/12/2026
+- Cruce Holcim: al cargar TODO el histórico (34 páginas a la vez) Supabase cortaba por tiempo ("statement timeout"). La app decía "Histórico completo cargado", pero cruzaba solo con los 2 últimos meses, así que los viajes de finales de octubre salían "SIN COPIA" en el Excel de noviembre. Ahora se piden como mucho 4 páginas a la vez, cada página que falla se reintenta 2 veces y, si aun así no se puede, el cruce NO se hace y lo avisa.
+
 ## v1444 — 11/12/2026
 - Excel del cruce de Holcim: los viajes que la autofactura no trae pero que la oficina ya marcó en verde (facturado a mano, con candado o factura nuestra) salen como "YA FACTURADO" y no como "NO ABONADO", con la nota "Marcado en verde en la app". Así no se repasan dos veces. Los "NO ABONADO" que quedan son solo los pendientes de verdad.
 
