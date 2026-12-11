@@ -1,3 +1,6 @@
+## v1443 — 11/12/2026
+- PDF de Híspalis: los títulos sueltos ("DETALLE DE LA FACTURA", "ANEXO", título de la oferta) salen en negro. Con las bandas gris claro de la v1442 casi no se veían.
+
 ## v1442 — 11/12/2026
 - PDF de Híspalis: las bandas pasan a gris claro con la letra en NEGRO (en la v1441, el blanco sobre gris medio casi no se veía al imprimir en blanco y negro).
 

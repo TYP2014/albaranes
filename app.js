@@ -48343,7 +48343,7 @@ async function _ofPdfBytes() {
     txtR(_of.numero ? 'Nº ' + _of.numero : 'Nº (pendiente)', W - M, H - 75, 10.5, TEMA.tinta ? fB : fN, TEMA.tinta || TEMA.a);
     txtR(_ofFechaLarga(_of.fecha), W - M, H - 90, 9.5, fN, BLANCO);
   }
-  const NAVY = TEMA.c, CLARO_T = TEMA.claro;
+  const NAVY = TEMA.c, CLARO_T = TEMA.claro, NAVYT = TEMA.tinta || TEMA.c;   // v1442: color de los títulos sueltos (Híspalis: negro)
   // Cliente + datos de la oferta
   y = H - 140;
   if (TEMA.estilo === 'tls') {
@@ -48386,7 +48386,7 @@ async function _ofPdfBytes() {
       if (DOC.huella) { txt('Registro de facturación · huella (SHA-256):', qx + lado + 14, qy + lado - 14, 7, fB, GRIS); txt(DOC.huella.slice(0, 32), qx + lado + 14, qy + lado - 25, 7, fN, GRIS); txt(DOC.huella.slice(32), qx + lado + 14, qy + lado - 34, 7, fN, GRIS); }
       y = qy - 16; } catch (e) { console.warn('[v1295] QR tributario:', e); }
   }
-  if (_of.titulo) { partir(_of.titulo, fB, 12, ANCHO).slice(0, 2).forEach(l => { txt(l, M, y, 12, fB, NAVY); y -= 15; }); y -= 3; }   // v1141
+  if (_of.titulo) { partir(_of.titulo, fB, 12, ANCHO).slice(0, 2).forEach(l => { txt(l, M, y, 12, fB, NAVYT); y -= 15; }); y -= 3; }   // v1141
   if (!DOC) { txt('Le presentamos nuestra oferta para los servicios de transporte que se detallan a continuación.', M, y, 9.5, fN, GRIS);
   y -= 18; }
   // ===== Tabla de conceptos =====
@@ -48457,7 +48457,7 @@ async function _ofPdfBytes() {
   // ===== v1438: DETALLE de la factura en página aparte (factura de Híspalis: página 1 resumen, página 2 el detalle) =====
   if (DOC && Array.isArray(DOC.detalle) && DOC.detalle.length) {
     nuevaPagina(true);
-    txt('DETALLE DE LA FACTURA' + (DOC.detalleTit ? ' · ' + DOC.detalleTit : ''), M, y, 12, fB, NAVY); y -= 16;
+    txt('DETALLE DE LA FACTURA' + (DOC.detalleTit ? ' · ' + DOC.detalleTit : ''), M, y, 12, fB, NAVYT); y -= 16;
     const cd = [['Concepto', 0, 'l'], ['Serv.', 34, 'r'], ['Cantidad', 78, 'r'], ['Precio', 62, 'r'], ['Importe', 74, 'r']];
     const fjd = cd.reduce((a, c) => a + c[1], 0); cd.forEach(c => { if (!c[1]) c[1] = ANCHO - fjd; });
     const xd = []; let x3 = M; cd.forEach(c => { xd.push(x3); x3 += c[1]; });
@@ -48480,7 +48480,7 @@ async function _ofPdfBytes() {
   const albs = _of.filas.filter(x => !x.fuera).slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || a.albaran.localeCompare(b.albaran, 'es', { numeric: true }));
   if (albs.length) {
     nuevaPagina(true);
-    txt('ANEXO · DETALLE DE ALBARANES', M, y, 12, fB, NAVY);
+    txt('ANEXO · DETALLE DE ALBARANES', M, y, 12, fB, NAVYT);
     txtR(albs.length + ' albaranes · ' + _ofTn(albs.reduce((a, x) => a + x.tm, 0)) + ' TN', M + ANCHO, y, 9, fN, GRIS);
     y -= 16;
     const ca = [['Fecha', 52, 'l'], ['Nº albarán', 78, 'l'], ['Matrícula', 54, 'l'], ['Origen', 0, 'l'], ['Destino', 0, 'l'], ['Material', 0, 'l'], ['TN', 46, 'r']];
