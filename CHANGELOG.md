@@ -1,3 +1,7 @@
+## v1440 — 11/12/2026
+- Factura de Híspalis: al volver a guardar una factura ya guardada fallaba la subida del PDF ("row-level security"), porque el almacén no deja sobrescribir. Ahora cada PDF se guarda con un nombre único.
+- La 202611-13 (Híspalis → IMPORT, noviembre) se ha reenviado con el formato nuevo a Quipu GASTOS de IMPORT y a Quipu INGRESOS de Híspalis.
+
 ## v1439 — 11/12/2026
 - Ofertas: colores de estado. FACTURADA en verde fuerte (letra blanca) y APROBADA en amarillo. Enviada, Rechazada y En estudio no cambian.
 

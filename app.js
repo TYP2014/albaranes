@@ -17347,7 +17347,7 @@ async function fiFacturaGuardar(soloVer) {
     if (D.fra && D.fra.empresa && D.fra.empresa !== D.fraCli && D.fra.quipu_at && !confirm('⚠️ OJO: esta factura YA se mandó a Quipu GASTOS de ' + _subfEmpTxt(D.fra.empresa) + ' y ahora la pones a ' + cliTxt + '.\nTendrás que BORRARLA a mano en el Quipu de ' + _subfEmpTxt(D.fra.empresa) + '.\n\n¿Seguir?')) return;
     if (!confirm('FACTURA ' + numero + ' de Híspalis · ' + _fiMesTxt(D.ym) + '\n\nCLIENTE:  ' + cliTxt + '\nTOTAL:  ' + _fiN(D.total, 2) + ' €\n\nSe guardará y se enviará a:\n · Quipu GASTOS de ' + (D.fraCli === 'PORTES' ? 'IMPORT' : 'TYP2014') + '\n · Quipu INGRESOS de Híspalis\n\n¿Es correcto?')) return;
     toast('Guardando…', 'ok');
-    const path = 'subfacturas/' + _subfSlug(sub) + '/' + anio + '-' + _p2(mes) + '_app.pdf';
+    const path = 'subfacturas/' + _subfSlug(sub) + '/' + anio + '-' + _p2(mes) + '_app_' + Date.now() + '.pdf';   // v1440: nombre único (el almacén no deja sobrescribir: al volver a guardar fallaba)
     const up = await sb.storage.from('documentos').upload(path, new Blob([P.bytes], { type: 'application/pdf' }), { upsert: true, contentType: 'application/pdf' }); if (up.error) throw up.error;
     const { data: ya, error: e0 } = await sb.from('subcontratado_facturas').select('*').eq('subcontratado', sub).eq('anio', anio).eq('mes', mes).eq('origen', 'app').maybeSingle(); if (e0) throw e0;
     const now = new Date().toISOString(), cambiaCli = !!(ya && ya.empresa && ya.empresa !== D.fraCli), campos = { empresa: D.fraCli, numero, fecha: P.fecha, base: D.base, iva: D.iva, irpf: 0, total: D.total, liq_total: D.total, file_path: path, file_name: P.nombre, updated_at: now };
