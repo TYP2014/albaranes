@@ -48272,7 +48272,7 @@ async function ofAlbaranesPdf() {
 function _ofTemas() { const r = (a, b, c) => PDFLib.rgb(a, b, c); return {
   TYP:      { estilo: 'banda',   c: r(0.106, 0.196, 0.329), a: r(0.78, 0.62, 0.27), claro: r(0.925, 0.945, 0.969), tel: '630 574 208', mail: 'administracion@ttesyportes2014.com' },
   PORTES:   { estilo: 'lateral', c: r(0.36, 0.38, 0.41),   a: r(0.7, 0.71, 0.73),  /* v1139: gris medio */ claro: r(0.95, 0.95, 0.955), tel: '630 574 208', mail: '' },   // v1137: negro (se imprime en B/N)
-  HISPALIS: { estilo: 'tls',     c: r(0.40, 0.42, 0.45),  /* v1441: gris medio (antes grafito 0.18; en B/N salía muy oscuro) */   a: r(0.82, 0.66, 0.36), claro: r(0.949, 0.953, 0.961), tel: '615 128 213', mail: '' }
+  HISPALIS: { estilo: 'tls',     c: r(0.84, 0.85, 0.87), tinta: r(0.05, 0.05, 0.07),  /* v1442: bandas gris claro con letra NEGRA (en B/N el blanco sobre gris no se leía) */   a: r(0.82, 0.66, 0.36), claro: r(0.949, 0.953, 0.961), tel: '615 128 213', mail: '' }
 }; }
 function _ofFechaLarga(iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return ''; return Number(m[3]) + ' de ' + ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][Number(m[2]) - 1] + ' de ' + m[1]; }
 async function _ofPdfBytes() {
@@ -48281,7 +48281,7 @@ async function _ofPdfBytes() {
   const L = DOC ? [] : _ofConceptos(), T = _ofTotales(L);
   const doc = await PDFDocument.create();
   const fN = await doc.embedFont(StandardFonts.Helvetica), fB = await doc.embedFont(StandardFonts.HelveticaBold);
-  let NAVY_ = null; const GRIS = rgb(0.42, 0.45, 0.5), LINEA = rgb(0.82, 0.85, 0.89), NEGRO = rgb(0.1, 0.1, 0.12), BLANCO = rgb(1, 1, 1);
+  let NAVY_ = null; const GRIS = rgb(0.42, 0.45, 0.5), LINEA = rgb(0.82, 0.85, 0.89), NEGRO = rgb(0.1, 0.1, 0.12); let BLANCO = rgb(1, 1, 1);   // v1442: 'BLANCO' = letra sobre las bandas (Híspalis la usa negra)
   const W = 595.28, H = 841.89, M = 40, ANCHO = W - 2 * M;
   const t = s => _liqPdfTxt(s);
   const eur = n => { const r = _ofR2(n), p = Math.abs(r).toFixed(2).split('.'); return (r < 0 ? '-' : '') + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + p[1] + ' €'; };
@@ -48307,7 +48307,7 @@ async function _ofPdfBytes() {
   // ===== Página 1: cabecera — cada empresa con su estilo (v1136) =====
   nuevaPagina(false);
   const TEMA = _ofTemas()[_of.empresa] || _ofTemas().TYP;
-  NAVY_ = TEMA.c;
+  NAVY_ = TEMA.c; if (TEMA.tinta) BLANCO = TEMA.tinta;   // v1442
   if (TEMA.estilo === 'banda') {            // v1151 TYP2014: cabecera BLANCA, nombre en azul marino a la izquierda y bloque azul a la derecha con el documento; doble línea (marino + dorado)
     rect(0, H - 8, W, 8, TEMA.c);
     const nomL = partir(empNombre, fB, 18, 330);
@@ -48338,9 +48338,9 @@ async function _ofPdfBytes() {
     const nomL = partir(empNombre, fB, 19, 330);
     nomL.forEach((l, i) => txt(l, M, H - 48 - i * 22, 19, fB, BLANCO));
     const yI = H - 50 - nomL.length * 22;
-    [empDir, 'CIF ' + empCif].concat(TEMA.tel ? ['Tel. ' + TEMA.tel] : []).forEach((l, i) => txt(l, M, yI - i * 12, 9, fN, rgb(0.9, 0.92, 0.95)));
+    [empDir, 'CIF ' + empCif].concat(TEMA.tel ? ['Tel. ' + TEMA.tel] : []).forEach((l, i) => txt(l, M, yI - i * 12, 9, fN, TEMA.tinta || rgb(0.9, 0.92, 0.95)));
     txtR(TIT, W - M, H - 56, _tz(28), fB, BLANCO);
-    txtR(_of.numero ? 'Nº ' + _of.numero : 'Nº (pendiente)', W - M, H - 75, 10.5, fN, TEMA.a);
+    txtR(_of.numero ? 'Nº ' + _of.numero : 'Nº (pendiente)', W - M, H - 75, 10.5, TEMA.tinta ? fB : fN, TEMA.tinta || TEMA.a);
     txtR(_ofFechaLarga(_of.fecha), W - M, H - 90, 9.5, fN, BLANCO);
   }
   const NAVY = TEMA.c, CLARO_T = TEMA.claro;

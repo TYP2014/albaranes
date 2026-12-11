@@ -1,3 +1,6 @@
+## v1442 — 11/12/2026
+- PDF de Híspalis: las bandas pasan a gris claro con la letra en NEGRO (en la v1441, el blanco sobre gris medio casi no se veía al imprimir en blanco y negro).
+
 ## v1441 — 11/12/2026
 - PDF de Híspalis (facturas, ofertas y factura mensual a TYP2014/Import): el color de las bandas pasa de grafito casi negro a gris medio, para que se lea bien impreso en blanco y negro.
 
