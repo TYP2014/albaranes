@@ -2115,11 +2115,19 @@ async function loadData() {
   const _HORAS_RECIEN_SUBIDO = 24;
   const _desdeSubida = new Date(Date.now() - _HORAS_RECIEN_SUBIDO * 3600 * 1000)
     .toISOString().replace(/\.\d{3}Z$/, 'Z');
+  // v1451 (JC 14/12/2026): el aviso "⏳ Llegados tarde sin facturar" (v1449/v1450) contaba solo lo cargado, y al
+  // arrancar solo se cargan los albaranes con FECHA del mes actual y el anterior. Un albarán de octubre subido hoy no
+  // salía, y en enero se caían todos los de noviembre subidos en diciembre. Ahora se trae además lo SUBIDO desde
+  // el día 1 del mes anterior (nunca antes del 01/12/2026, el mismo corte que _esLlegadoTarde) que siga sin
+  // facturar: son pocas filas (~150) y el aviso ve todo lo que debe ver.
+  const _desdeTarde = new Date(Math.max(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).getTime(), new Date(2026, 11, 1).getTime()))
+    .toISOString().replace(/\.\d{3}Z$/, 'Z');
   const _filtroVentana = (q) => {
     const ors = _mesesVentana().map(mm => 'fecha.like.%' + mm);
     ors.push('fecha.is.null');                                   // sin fecha: se trae siempre
     ors.push('fecha.not.like.__/__/____');                       // formato raro: se trae siempre
     ors.push('created_at.gte.' + _desdeSubida);                  // v559: subido hace <24 h: se trae siempre
+    ors.push('and(created_at.gte.' + _desdeTarde + ',estado_facturacion.not.in.(facturado,no_facturable))');   // v1451: llegados tarde sin facturar
     return q.or(ors.join(','));
   };
   const _mkQuery = (desde, hasta) => {

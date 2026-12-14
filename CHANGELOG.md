@@ -1,3 +1,6 @@
+## v1451 — 14/12/2026
+- "⏳ Llegados tarde sin facturar": el aviso solo contaba los albaranes cargados, y al arrancar la app solo carga los de FECHA del mes actual y el anterior. Por eso un albarán de octubre (o con el año mal puesto) subido hoy no salía, y en enero habrían desaparecido los de noviembre subidos en diciembre. Ahora la app trae también lo subido desde el día 1 del mes anterior que siga sin facturar (nunca antes del 01/12/2026). Hoy pasa de 135 a 138: entran uno de octubre, uno de abril y uno de diciembre de 2025. Sin SQL.
+
 ## v1450 — 14/12/2026
 - "⏳ Llegados tarde sin facturar": ahora se quedan en el aviso hasta facturarlos, aunque cambie el mes. Con la v1449, el 1 de enero habrían desaparecido los de noviembre subidos en diciembre, justo al facturar diciembre. Cuenta los albaranes subidos después de terminar su mes, este mes o el anterior, y nunca antes del 01/12/2026 (así no entran los atrasados viejos de octubre y septiembre). Hoy siguen saliendo 136. Sin SQL.
 
