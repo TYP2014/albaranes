@@ -10355,8 +10355,12 @@ function _esLlegadoTarde(r) {
   const ef = r.estado_facturacion || 'pendiente';
   if (ef === 'facturado' || ef === 'no_facturable') return false;
   const ts = parseDate(r.fecha || ''); if (!ts) return false;
-  const hoy = new Date(), ini = new Date(hoy.getFullYear(), hoy.getMonth(), 1).getTime();
-  return ts < ini && new Date(r.created_at).getTime() >= ini;
+  // v1450: se queda en el aviso hasta facturarlo, aunque cambie el mes (en enero siguen los de noviembre subidos en
+  // diciembre). Cuenta lo subido este mes y el anterior, y nunca antes del 01/12/2026 (para no meter los atrasados viejos).
+  const f = new Date(ts), finMes = new Date(f.getFullYear(), f.getMonth() + 1, 1).getTime();
+  const hoy = new Date(), desde = Math.max(new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1).getTime(), new Date(2026, 11, 1).getTime());
+  const sub = new Date(r.created_at).getTime();
+  return sub >= finMes && sub >= desde;
 }
 function renderPendientes() {
   const box = document.getElementById('pendientesBox');

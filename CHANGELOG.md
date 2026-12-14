@@ -1,3 +1,6 @@
+## v1450 — 14/12/2026
+- "⏳ Llegados tarde sin facturar": ahora se quedan en el aviso hasta facturarlos, aunque cambie el mes. Con la v1449, el 1 de enero habrían desaparecido los de noviembre subidos en diciembre, justo al facturar diciembre. Cuenta los albaranes subidos después de terminar su mes, este mes o el anterior, y nunca antes del 01/12/2026 (así no entran los atrasados viejos de octubre y septiembre). Hoy siguen saliendo 136. Sin SQL.
+
 ## v1449 — 14/12/2026
 - Albaranes: aviso nuevo "⏳ llegados tarde sin facturar" en Pendientes de hoy (oficina y Admin). Cuenta los albaranes con fecha de un mes anterior que se han subido este mes y siguen sin facturar (p. ej. el 1023109 del 10/11 subido el 14/12). Al pulsarlo, la tabla muestra solo esos. También está en el filtro Marcas: "⏳ Llegados tarde sin facturar". Cada albarán desaparece solo del aviso al marcarlo facturado o no facturable. Sin SQL.
 
