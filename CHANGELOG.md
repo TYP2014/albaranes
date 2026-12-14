@@ -1,3 +1,6 @@
+## v1455 — 14/12/2026
+- Gastos: cada factura con archivo tiene "⬇" (descargar) y "📤 Enviar" (la misma ventana de Documentación y DeCA: WhatsApp o email desde el correo de la empresa). Casillas para marcar varias: "📤 Enviar marcadas" y "⬇ Descargar marcadas" (en ZIP si son varias).
+
 ## v1454 — 14/12/2026
 - Gastos: el botón PDF abre el archivo con enlace firmado (el almacén es privado). La empresa se reconoce también si el CIF viene sin la letra. Si la IA pone nuestra empresa como proveedor, no se guarda así: lo deja vacío y avisa para ponerlo con Editar.
 

@@ -52032,6 +52032,7 @@ async function cplBase() {   // primera vez: lo que hay hoy se da por subido (la
 // ============================================================================
 const _GAS_EMP = { B90172735: 'TYP2014', B90286337: 'HISPALIS', B02657435: 'PORTES' };
 const _GAS_EMP_NOM = { TYP2014: 'TYP2014', HISPALIS: 'Híspalis', PORTES: 'Import' };
+let _gtfSel = new Set();
 let _gtf = { emp: 'TODAS', anio: new Date().getFullYear(), tri: 'T' + (Math.floor(new Date().getMonth() / 3) + 1), q: '', lista: [], msgs: [], subiendo: false };
 function _gtfNum(v) { if (v == null || v === '') return 0; if (typeof v === 'number') return v; let s = String(v).replace(/[€\s]/g, ''); if (/,\d{1,2}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); const n = parseFloat(s); return isNaN(n) ? 0 : n; }
 function _gtfEur(n) { return (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
@@ -52110,12 +52111,15 @@ function gastosRender() {
       + '<div style="font-size:14px;margin-top:4px">Base: <b>' + _gtfEur(t.b) + '</b></div><div style="font-size:16px;margin-top:2px">IVA soportado: <b style="color:#1b3254">' + _gtfEur(t.i) + '</b></div><div style="font-size:13px;color:#475569">Total: ' + _gtfEur(t.t) + '</div></div>'; }).join('') + '</div>';
   // Tabla
   const th = 'padding:8px 7px;text-align:left;font-size:12px;border-bottom:2px solid var(--bd);white-space:nowrap', td = 'padding:7px;font-size:13.5px;border-bottom:1px solid #e5e7eb;vertical-align:top';
+  const nSel = L.filter(g => _gtfSel.has(g.id)).length;
+  if (nSel) h += '<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;padding:8px 12px;background:#eef2ff;border-radius:8px;font-weight:700">' + nSel + ' marcada' + (nSel > 1 ? 's' : '') + ' <button class="btn" style="font-weight:800;background:#1b3254;color:#fff;padding:6px 14px" onclick="gastosEnviar([..._gtfSel])">📤 Enviar marcadas</button> <button class="btn bs" style="font-weight:800;padding:6px 14px" onclick="gastosDescargarSel()">⬇ Descargar marcadas</button> <a href="javascript:void(0)" onclick="_gtfSel.clear();gastosRender()" style="font-size:12.5px">Quitar marcas</a></div>';
   h += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>'
+    + '<th style="' + th + '"><input type="checkbox" title="Marcar todas" ' + (L.length && L.every(g => _gtfSel.has(g.id)) ? 'checked' : '') + ' onchange="gastosSelTodas(this.checked)" style="width:16px;height:16px"></th>'
     + ['Fecha', 'Empresa', 'Proveedor', 'Nº factura', 'Concepto', 'Base', 'IVA %', 'Cuota IVA', 'Total', ''].map((x, i) => '<th style="' + th + (i >= 5 && i <= 8 ? ';text-align:right' : '') + '">' + x + '</th>').join('') + '</tr></thead><tbody>';
-  if (!L.length) h += '<tr><td colspan="10" style="' + td + ';text-align:center;color:#64748b;padding:20px">No hay facturas con estos filtros</td></tr>';
+  if (!L.length) h += '<tr><td colspan="11" style="' + td + ';text-align:center;color:#64748b;padding:20px">No hay facturas con estos filtros</td></tr>';
   L.forEach(g => {
     const bg = !g.revisado ? 'background:#fef9c3' : (Number(g.total) < 0 ? 'background:#ecfdf5' : '');
-    h += '<tr style="' + bg + '"><td style="' + td + ';white-space:nowrap">' + (g.fecha ? g.fecha.split('-').reverse().join('/') : '<b style="color:#c62828">sin fecha</b>') + '</td>'
+    h += '<tr style="' + bg + '"><td style="' + td + '"><input type="checkbox" ' + (_gtfSel.has(g.id) ? 'checked' : '') + ' onchange="gastosSel(\'' + g.id + '\',this.checked)" style="width:16px;height:16px"></td><td style="' + td + ';white-space:nowrap">' + (g.fecha ? g.fecha.split('-').reverse().join('/') : '<b style="color:#c62828">sin fecha</b>') + '</td>'
       + '<td style="' + td + ';font-weight:700">' + (_GAS_EMP_NOM[g.empresa] || g.empresa) + '</td>'
       + '<td style="' + td + '"><b>' + esc(g.proveedor || '—') + '</b><div style="font-size:11.5px;color:#64748b">' + esc(g.proveedor_cif || '') + '</div></td>'
       + '<td style="' + td + ';font-family:var(--mn)">' + esc(g.numero || '—') + (Number(g.total) < 0 ? ' <span style="color:#15803d;font-weight:800">ABONO</span>' : '') + '</td>'
@@ -52123,6 +52127,7 @@ function gastosRender() {
       + '<td style="' + td + ';text-align:right;white-space:nowrap">' + _gtfEur(g.base) + '</td><td style="' + td + ';text-align:right">' + (g.iva_pct != null ? Number(g.iva_pct) + '%' : '') + '</td>'
       + '<td style="' + td + ';text-align:right;white-space:nowrap;font-weight:700">' + _gtfEur(g.cuota_iva) + '</td><td style="' + td + ';text-align:right;white-space:nowrap">' + _gtfEur(g.total) + '</td>'
       + '<td style="' + td + ';white-space:nowrap">' + (g.file_url ? '<a href="' + g.file_url + '" target="_blank" rel="noopener" class="btn bs" style="font-size:11px;padding:3px 8px">PDF</a> ' : '')
+      + (g.file_url ? '<button class="btn bs" style="font-size:11px;padding:3px 8px" onclick="gastosDescargar(\'' + g.id + '\')" title="Descargar">⬇</button> <button class="btn bs" style="font-size:11px;padding:3px 8px;font-weight:800" onclick="gastosEnviar([\'' + g.id + '\'])" title="Enviar por WhatsApp o email">📤 Enviar</button> ' : '')
       + (!g.revisado ? '<button class="btn bs" style="font-size:11px;padding:3px 8px;border-color:#15803d;color:#15803d;font-weight:800" onclick="gastosOk(\'' + g.id + '\')" title="Está bien leída">✓ OK</button> ' : '')
       + '<button class="btn bs" style="font-size:11px;padding:3px 8px" onclick="gastosEditar(\'' + g.id + '\')">Editar</button> '
       + '<button class="btn bs" style="font-size:11px;padding:3px 8px;color:#b91c1c;border-color:#b91c1c" onclick="gastosBorrar(\'' + g.id + '\')">Borrar</button></td></tr>';
@@ -52164,6 +52169,32 @@ async function gastosSubir(files) {
     } catch (e) { console.error('[gastos] subir', nom, e); _gtf.msgs.push({ ok: false, txt: '✗ ' + nom + ': ' + (e.message || e) }); }
   }
   _gtf.subiendo = false; toast('Facturas de gastos procesadas'); await gastosCargar();
+}
+function gastosSel(id, on) { if (on) _gtfSel.add(id); else _gtfSel.delete(id); gastosRender(); }
+function gastosSelTodas(on) { _gtfFiltrados().forEach(g => { if (on) _gtfSel.add(g.id); else _gtfSel.delete(g.id); }); gastosRender(); }
+function _gtfNomArchivo(g) { const ext = (String(g.file_url || '').split('?')[0].match(/\.([a-z0-9]{2,5})$/i) || [, 'pdf'])[1].toLowerCase(); return _vdSinTildes(((g.fecha || '').split('-').reverse().join('-') + ' ' + (g.proveedor || 'Factura') + ' ' + (g.numero || '')).trim()).replace(/[\\/:*?"<>|.]/g, ' ').replace(/\s+/g, ' ').trim() + '.' + ext; }
+async function gastosDescargar(id) {
+  const g = _gtf.lista.find(x => x.id === id); if (!g || !g.file_url) return;
+  try { const r = await fetch(g.file_url); if (!r.ok) throw new Error('HTTP ' + r.status); const b = await r.blob(); _vdDescargar(await b.arrayBuffer(), _gtfNomArchivo(g), b.type); }
+  catch (e) { toast('No se pudo descargar: ' + (e.message || e), 'err'); }
+}
+async function gastosDescargarSel() {
+  const L = _gtf.lista.filter(g => _gtfSel.has(g.id) && g.file_url); if (!L.length) { toast('Ninguna marcada tiene archivo', 'warn'); return; }
+  if (L.length === 1) return gastosDescargar(L[0].id);
+  try { const z = new JSZip(); for (const g of L) { const r = await fetch(g.file_url); if (r.ok) z.file(_gtfNomArchivo(g), await r.arrayBuffer()); }
+    _vdDescargar(await z.generateAsync({ type: 'uint8array' }), 'Facturas gastos (' + L.length + ').zip', 'application/zip'); }
+  catch (e) { toast('No se pudo descargar: ' + (e.message || e), 'err'); }
+}
+// Misma ventana de envío que Documentación y DeCA: WhatsApp (compartir) o email (desde el correo de la empresa).
+function gastosEnviar(ids) {
+  const L = _gtf.lista.filter(g => ids.includes(g.id) && g.file_url); if (!L.length) { toast('Ninguna tiene archivo para enviar', 'warn'); return; }
+  const empA = L[0].empresa, emp = empA === 'TYP2014' ? 'TYP' : empA, nomEmp = (_LIQ_CLIENTES[emp] || _LIQ_CLIENTES.TYP)[0][1];
+  const docs = L.map(g => { const ext = (String(g.file_url).split('?')[0].match(/\.([a-z0-9]{2,5})$/i) || [, 'pdf'])[1].toLowerCase();
+    return { v: g, mat: (g.proveedor || 'Factura'), etq: ((g.numero || '') + ' ' + (g.fecha ? g.fecha.split('-').reverse().join('/') : '')).trim(), url: g.file_url, ext, sel: true }; });
+  const una = L.length === 1 ? L[0] : null;
+  _vdeAbrir({ L: L.map(g => ({ id: g.id })), docs, emp, docTipo: 'gasto', sugPara: [], para: '',
+    asunto: una ? ('Factura ' + (una.proveedor || '') + ' ' + (una.numero || '') + ' - ' + nomEmp).replace(/\s+/g, ' ') : ('Facturas (' + L.length + ') - ' + nomEmp),
+    texto: 'Buenos días:\n\nAdjuntamos ' + (una ? 'la factura ' + (una.proveedor || '') + ' nº ' + (una.numero || '') : 'las facturas solicitadas (' + L.length + ')') + '.\n\nUn saludo,\nDepartamento de Administración\n' + nomEmp });
 }
 async function gastosOk(id) {
   const { error } = await sb.from('gastos_facturas').update({ revisado: true, updated_at: new Date().toISOString() }).eq('id', id);
