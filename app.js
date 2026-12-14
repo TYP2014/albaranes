@@ -52176,23 +52176,27 @@ async function gastosSubir(files) {
   }
   _gtf.subiendo = false; toast('Facturas de gastos procesadas'); await gastosCargar();
 }
-// v1457: facturas de Gasoil (bandeja de correo) y de Neumáticos (Soledad) → Gastos. Allí no se guardan importes,
-// así que se leen con la IA (una vez, al pulsar "Leer ahora") y entran en amarillo "por revisar". La empresa se toma
-// de su módulo. Si se quitan de Gastos no vuelven (quedan marcadas como descartadas).
+// v1458: facturas de Gasoil (las del módulo Gasoil, una por PDF: Solred, Petromiralles, Moeve, Soledad) y de Neumáticos
+// (Soledad) → Gastos. Antes (v1457) se cogían de la bandeja de correo, que solo existe desde noviembre y no trae Solred de
+// TYP2014: faltaban casi todas. Allí no se guardan importes de factura, así que se leen con la IA (una vez, al pulsar
+// "Leer ahora") y entran en amarillo "por revisar". La empresa se toma de su módulo. Si se quitan de Gastos no vuelven.
 async function _gtfPendientes() {
-  const [{ data: gas }, { data: neu }, { data: ya }] = await Promise.all([
-    sb.from('gasoil_entrada').select('id,empresa,archivo_path,archivo_nombre,proveedor,estado').neq('estado', 'descartada').not('archivo_path', 'is', null),
+  const gas = []; for (let d = 0; ; d += 1000) {
+    const { data, error } = await sb.from('gasoil').select('file_url,empresa_subida').in('empresa_subida', ['TYP2014', 'HISPALIS', 'PORTES']).not('file_url', 'is', null).order('id').range(d, d + 999);
+    if (error) throw error; gas.push(...(data || [])); if (!data || data.length < 1000) break; }
+  const [{ data: neu }, { data: ya }] = await Promise.all([
     sb.from('neumaticos_facturas').select('id,empresa,archivo_path,num_factura,fecha_factura').not('archivo_path', 'is', null),
-    sb.from('gastos_facturas').select('origen_tabla,origen_id').in('origen_tabla', ['gasoil_entrada', 'neumaticos_facturas'])]);
+    sb.from('gastos_facturas').select('origen_tabla,origen_id').in('origen_tabla', ['gasoil', 'neumaticos_facturas'])]);
   const hay = new Set((ya || []).map(x => x.origen_tabla + '|' + x.origen_id));
-  const out = [];
-  (gas || []).forEach(r => { if (['TYP2014', 'HISPALIS', 'PORTES'].includes(r.empresa) && !hay.has('gasoil_entrada|' + r.id)) out.push({ tabla: 'gasoil_entrada', origen: 'gasoil', id: String(r.id), empresa: r.empresa, path: r.archivo_path }); });
+  const out = [], vistos = new Set();
+  gas.forEach(r => { const i = String(r.file_url).indexOf('/documentos/'); if (i < 0) return; const path = decodeURIComponent(String(r.file_url).slice(i + 12).split('?')[0]);
+    if (vistos.has(path) || hay.has('gasoil|' + path)) return; vistos.add(path); out.push({ tabla: 'gasoil', origen: 'gasoil', id: path, empresa: r.empresa_subida, path }); });
   (neu || []).forEach(r => { if (['TYP2014', 'HISPALIS', 'PORTES'].includes(r.empresa) && !hay.has('neumaticos_facturas|' + r.id)) out.push({ tabla: 'neumaticos_facturas', origen: 'neumaticos', id: String(r.id), empresa: r.empresa, path: r.archivo_path }); });
   return out;
 }
 async function gastosTraerPendientes() {
   const P = (_gtf.pend || []).slice(); if (!P.length || _gtf.leyendo) return;
-  _gtf.msgs = []; let ok = 0;
+  _gtf.msgs = []; let ok = 0, dupes = 0;
   for (let i = 0; i < P.length; i++) {
     const p = P[i]; _gtf.leyendo = (i + 1) + '/' + P.length; gastosRender();
     try {
@@ -52205,11 +52209,13 @@ async function gastosTraerPendientes() {
         base: _gtfNum(d.base), iva_pct: d.iva_pct === '' || d.iva_pct == null ? null : _gtfNum(d.iva_pct), cuota_iva: _gtfNum(d.cuota_iva), total: _gtfNum(d.total), file_url: pub, file_path: p.path,
         origen: p.origen, revisado: false, origen_tabla: p.tabla, origen_id: p.id };
       if (d.es_abono === true) ['base', 'cuota_iva', 'total'].forEach(k => { fila[k] = -Math.abs(fila[k]); });
+      if (fila.numero) { const { data: dup } = await sb.from('gastos_facturas').select('id').eq('empresa', fila.empresa).eq('numero', fila.numero).eq('descartado', false).limit(1);
+        if (dup && dup.length) { fila.descartado = true; fila.notas = 'Repetida: ya estaba en Gastos (no cuenta)'; dupes++; } }
       const { error } = await sb.from('gastos_facturas').insert(fila); if (error) throw error;
       ok++;
     } catch (e) { console.error('[gastos] pendiente', p, e); _gtf.msgs.push({ ok: false, txt: '✗ ' + (p.origen === 'gasoil' ? 'Gasoil' : 'Neumáticos') + ' ' + p.path.split('/').pop() + ': ' + (e.message || e) }); }
   }
-  _gtf.leyendo = null; _gtf.msgs.unshift({ ok: true, txt: '✓ ' + ok + ' de ' + P.length + ' facturas de Gasoil / Neumáticos pasadas a Gastos (en amarillo: repásalas)' });
+  _gtf.leyendo = null; _gtf.msgs.unshift({ ok: true, txt: '✓ ' + ok + ' de ' + P.length + ' facturas de Gasoil / Neumáticos pasadas a Gastos (en amarillo: repásalas)' + (dupes ? ' · ' + dupes + ' repetidas apartadas' : '') });
   await gastosCargar();
 }
 function gastosSel(id, on) { if (on) _gtfSel.add(id); else _gtfSel.delete(id); gastosRender(); }

@@ -1,3 +1,7 @@
+## v1458 — 14/12/2026
+- Gastos: las facturas de Gasoil se cogen ahora del módulo Gasoil (todas las subidas: Solred, Petromiralles, Moeve, Soledad), no de la bandeja de correo, que solo existe desde noviembre y no traía Solred de TYP2014.
+- Si una factura ya está en Gastos (misma empresa y número), la nueva se aparta como repetida y no cuenta dos veces.
+
 ## v1457 — 14/12/2026
 - Gastos, Fase 2 (parte 2): facturas de Gasoil (las que llegan por correo a la bandeja) y de Neumáticos (Soledad). Como allí no se guardan los importes, Gastos avisa "⏳ N facturas de Gasoil / Neumáticos sin pasar" con un botón "Leer ahora": la IA las lee y entran en amarillo, con la empresa de su módulo y la etiqueta "de Gasoil" / "de Neumáticos". Si las quitas de Gastos no vuelven. Filtro "De dónde viene" con Gasoil y Neumáticos. Mientras carga sale "Cargando facturas de gastos…". Sin SQL.
 
