@@ -1,3 +1,6 @@
+## v1447 — 14/12/2026
+- ITV › Citas: botón rojo "🗑 Anulada" en cada cita. Cuando la has anulado en el centro, lo pulsas, confirmas y la cita desaparece de la lista (antes había que abrir la ficha y pulsar Eliminar). No sale a los usuarios de solo lectura (Taller).
+
 ## v1446 — 11/12/2026
 - Albaranes: la etiqueta "No facturable" pasa de gris a NARANJA vivo con 🚫, para que se vea al pasar rápido por la lista. También cambia el color del botón en la ficha.
 

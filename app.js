@@ -19366,6 +19366,21 @@ async function _itvCargarQuien() {
 // (antes "cita_<MAT>..."), desde la sesión de JC; las de las personas son capturas/WhatsApp con otro nombre.
 function _itvCitaEsIA(r) { return /(^|[\/_])cita_(ITV_)?[A-Z0-9]{6,8}[_.]/i.test(decodeURIComponent(String(r.file_url || '').split('?')[0].split('/').pop() || '')); }
 function _itvQuienCita(r) { return _itvCitaEsIA(r) ? '🤖 IA (CITAS-ITV)' : (_itvCitaQuien[r.user_id] || ''); }
+// v1447 (JC 14/12/2026): botón "🗑 Anulada" en cada cita: cuando ya se ha anulado en el centro (Applus u otro),
+// se quita de la lista de un clic (pide confirmación). Igual que "Eliminar" de la ficha, pero sin abrirla.
+async function itvCitaAnulada(id) {
+  const r = (itvCitasRecords || []).find(x => x.db_id === id); if (!r) return;
+  if (!confirm('¿Has ANULADO la cita del ' + (r.matricula || '') + (r.fecha_cita ? ' (' + String(r.fecha_cita).split('-').reverse().join('/') + ')' : '') + '?\n\nSe quita de la lista de citas.')) return;
+  try {
+    const { error } = await sb.from('itv_citas').delete().eq('id', id);
+    if (error) throw error;
+    await loadItvCitas();
+    toast('🗑 Cita del ' + (r.matricula || '') + ' anulada y quitada de la lista');
+  } catch (e) {
+    console.error('[v1447 itvCitaAnulada]', e);
+    toast('Error quitando la cita: ' + (e.message || e), 'err');
+  }
+}
 async function itvCitaModificar(id) {
   const r = (itvCitasRecords || []).find(x => x.db_id === id); if (!r) return;
   // v1394 (JC 05/12/2026): si sabemos cuál es el CORREO de Applus de esta cita (resguardo en el Hotmail), se abre
@@ -19404,7 +19419,7 @@ function renderCitasTable() {
       <td style="font-family:var(--mn);font-weight:600">${esc(r.hora_cita || '—')}</td>
       <td>${diasTxt}</td>
       <td style="font-family:var(--mn);font-weight:600;color:#111;white-space:nowrap">${fmtSubida(r)}${_itvQuienCita(r) ? `<div style="font-size:10.5px;font-weight:700;color:${_itvCitaEsIA(r) ? '#7c3aed' : 'var(--mu)'}" title="Quién subió / cogió la cita">${esc(_itvQuienCita(r))}</div>` : ''}</td>
-      <td style="font-size:11px">${esc(r.centro || '—')}${_itvEsApplus(r.centro) ? ` <button class="btn bs" style="font-size:10px;padding:3px 8px;margin-left:6px;border-color:#b45309;color:#b45309;font-weight:800" onclick="event.stopPropagation();itvCitaModificar(${r.db_id})" title="Abre la web de Applus para cambiar la fecha o anular (copia la matrícula)">✏️ Modificar / anular</button>` : ''}${hasValidUrl(r.file_url) ? ` <span onclick="event.stopPropagation();_descargarCita(event,${r.db_id})" title="Descargar foto de la cita" style="cursor:pointer;margin-left:6px">${_svgIco('<path d="M12 3v11"/><path d="M7 10l5 4 5-4"/><path d="M5 20h14"/>', 'var(--in)', 'Descargar')}</span>` : ''} <button class="btn bs" style="font-size:10px;padding:3px 8px;margin-left:6px" onclick="event.stopPropagation();itvCitaWhatsApp(${r.db_id})" title="Mandar recordatorio por WhatsApp"><svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-4px"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M17 14.4c-.3-.15-1.65-.8-1.9-.9-.26-.1-.45-.15-.63.15-.19.3-.72.9-.88 1.08-.16.19-.33.21-.6.07-.28-.14-1.18-.44-2.25-1.4-.83-.74-1.39-1.65-1.55-1.93-.16-.28-.02-.43.12-.57.13-.13.28-.33.42-.5.14-.16.19-.28.28-.47.09-.19.05-.35-.02-.5-.07-.14-.63-1.5-.86-2.06-.23-.55-.46-.47-.63-.48h-.53c-.19 0-.5.07-.76.35-.26.28-1 .98-1 2.4s1.02 2.78 1.16 2.97c.14.19 2 3.06 4.85 4.29.68.29 1.2.47 1.61.6.68.22 1.3.19 1.79.11.55-.08 1.65-.67 1.88-1.32.23-.65.23-1.2.16-1.32-.07-.11-.26-.18-.54-.32z"/></svg> WhatsApp</button>${hasValidUrl(r.file_url) ? ` <button class="btn bs" style="font-size:10px;padding:3px 8px;margin-left:4px" onclick="event.stopPropagation();_compartirCita(event,${r.db_id})" title="Compartir la foto y el texto de una vez (móvil)">📤 Compartir</button>` : ''}</td>
+      <td style="font-size:11px">${esc(r.centro || '—')}${_itvEsApplus(r.centro) ? ` <button class="btn bs" style="font-size:10px;padding:3px 8px;margin-left:6px;border-color:#b45309;color:#b45309;font-weight:800" onclick="event.stopPropagation();itvCitaModificar(${r.db_id})" title="Abre la web de Applus para cambiar la fecha o anular (copia la matrícula)">✏️ Modificar / anular</button>` : ''}${window._itvSoloLectura ? '' : ` <button class="btn bs" style="font-size:10px;padding:3px 8px;margin-left:4px;border-color:#b91c1c;color:#b91c1c;font-weight:800" onclick="event.stopPropagation();itvCitaAnulada(${r.db_id})" title="Ya la has anulado en el centro: quitarla de la lista">🗑 Anulada</button>`}${hasValidUrl(r.file_url) ? ` <span onclick="event.stopPropagation();_descargarCita(event,${r.db_id})" title="Descargar foto de la cita" style="cursor:pointer;margin-left:6px">${_svgIco('<path d="M12 3v11"/><path d="M7 10l5 4 5-4"/><path d="M5 20h14"/>', 'var(--in)', 'Descargar')}</span>` : ''} <button class="btn bs" style="font-size:10px;padding:3px 8px;margin-left:6px" onclick="event.stopPropagation();itvCitaWhatsApp(${r.db_id})" title="Mandar recordatorio por WhatsApp"><svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-4px"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M17 14.4c-.3-.15-1.65-.8-1.9-.9-.26-.1-.45-.15-.63.15-.19.3-.72.9-.88 1.08-.16.19-.33.21-.6.07-.28-.14-1.18-.44-2.25-1.4-.83-.74-1.39-1.65-1.55-1.93-.16-.28-.02-.43.12-.57.13-.13.28-.33.42-.5.14-.16.19-.28.28-.47.09-.19.05-.35-.02-.5-.07-.14-.63-1.5-.86-2.06-.23-.55-.46-.47-.63-.48h-.53c-.19 0-.5.07-.76.35-.26.28-1 .98-1 2.4s1.02 2.78 1.16 2.97c.14.19 2 3.06 4.85 4.29.68.29 1.2.47 1.61.6.68.22 1.3.19 1.79.11.55-.08 1.65-.67 1.88-1.32.23-.65.23-1.2.16-1.32-.07-.11-.26-.18-.54-.32z"/></svg> WhatsApp</button>${hasValidUrl(r.file_url) ? ` <button class="btn bs" style="font-size:10px;padding:3px 8px;margin-left:4px" onclick="event.stopPropagation();_compartirCita(event,${r.db_id})" title="Compartir la foto y el texto de una vez (móvil)">📤 Compartir</button>` : ''}</td>
     </tr>`;
   }).join('');
   // v107AF: re-aplicar blindaje solo-lectura (la tabla se acaba de regenerar)
