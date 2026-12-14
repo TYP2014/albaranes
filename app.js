@@ -10347,6 +10347,17 @@ function _matParecidasEn(m, flota) {
   });
   return [...new Set(cand)];
 }
+// v1449 (JC 14/12/2026) — ⏳ LLEGADOS TARDE SIN FACTURAR: albarán con fecha de un mes ANTERIOR que se ha
+// subido ESTE mes (el papel llegó cuando ese mes ya estaba facturado; p. ej. el 1023109 del 10/11 subido el 14/12)
+// y que sigue pendiente. Se factura con el mes actual; desaparece solo al marcarlo facturado o no facturable.
+function _esLlegadoTarde(r) {
+  if (!r || r._dup || r.procesado === false || !r.created_at) return false;
+  const ef = r.estado_facturacion || 'pendiente';
+  if (ef === 'facturado' || ef === 'no_facturable') return false;
+  const ts = parseDate(r.fecha || ''); if (!ts) return false;
+  const hoy = new Date(), ini = new Date(hoy.getFullYear(), hoy.getMonth(), 1).getTime();
+  return ts < ini && new Date(r.created_at).getTime() >= ini;
+}
 function renderPendientes() {
   const box = document.getElementById('pendientesBox');
   if (!box) return;
@@ -10365,6 +10376,7 @@ function renderPendientes() {
   const dups   = records.filter(r => r._dup).length;
   const posDups = records.filter(r => r._posDup).length; // v351
   const amarillos = records.filter(r => r.marca_revisar).length; // v718
+  const tardes = records.filter(_esLlegadoTarde).length; // v1449
 
   // ITVs solo cuentan si el usuario tiene permiso para verlas (puede_ver_itv=TRUE)
   let itvCad = 0, itvAvi = 0;
@@ -10374,7 +10386,7 @@ function renderPendientes() {
     itvAvi = itvRecords.filter(r => _itvEstado(r).tipo === 'aviso').length;
   }
 
-  const total = pendIA + matDes + warns + dups + posDups + itvCad + itvAvi + amarillos;
+  const total = pendIA + matDes + warns + dups + posDups + itvCad + itvAvi + amarillos + tardes;
   if (total === 0) {
     box.innerHTML = `<div class="pend-ok">✓ Todo al día — sin pendientes</div>`;
     return;
@@ -10387,6 +10399,7 @@ function renderPendientes() {
   if (posDups) chips.push({ic:'🔁', n:posDups, tx:'posibles duplicados', cls:'pend-wn', click:`filterByStatus('posdup')`}); // v351
   if (matDes) chips.push({ic:'🚛', n:matDes, tx:'mat. desconocidas', cls:'pend-wn', click:`filterByStatus('matdes')`});
   if (amarillos) chips.push({ic:'🟡', n:amarillos, tx:'marcados para revisar', cls:'pend-wn', click:`(document.getElementById('fMarca').value='amarillo',applyFilters(),document.getElementById('resCount')?.scrollIntoView({behavior:'smooth',block:'center'}))`}); // v718
+  if (tardes) chips.push({ic:'⏳', n:tardes, tx:'llegados tarde sin facturar', cls:'pend-wn', click:`(document.getElementById('fMarca').value='tarde',document.getElementById('fDesde').value='',document.getElementById('fHasta').value='',applyFilters(),document.getElementById('resCount')?.scrollIntoView({behavior:'smooth',block:'center'}))`}); // v1449
   if (warns)  chips.push({ic:'⚠',  n:warns,  tx:'a revisar',         cls:'pend-wn', click:`filterByStatus('warn')`});
   if (itvCad) chips.push({ic:'🔴', n:itvCad, tx:'ITVs caducadas',    cls:'pend-er', click:`switchTab('itv')`});
   if (itvAvi) chips.push({ic:'⚠️', n:itvAvi, tx:`ITVs <${ITV_AVISO_DIAS}d`, cls:'pend-wn', click:`switchTab('itv')`});
@@ -12179,6 +12192,7 @@ function buildDropdowns() {
     if (_cMarca === 'amarillo' && !r.marca_revisar) return false;
     if (_cMarca === 'naranja' && !r.revisar_pago) return false;
     if (_cMarca === 'ofertado' && !r.ofertado) return false;
+    if (_cMarca === 'tarde' && !_esLlegadoTarde(r)) return false; // v1449
     if (_cMarca === 'marcas' && !r.marca_revisar && !r.revisar_pago && !r.ofertado) return false;
     if (_cSubEl && r.created_at && String(r.created_at).slice(0, 10) !== _cSubEl) return false;
     const ts = parseDate(r.fecha || '');
@@ -12405,6 +12419,7 @@ function applyFilters() {
       if (fm === 'amarillo' && !r.marca_revisar) return false;
       if (fm === 'naranja' && !r.revisar_pago) return false;
       if (fm === 'ofertado' && !r.ofertado) return false; // v806
+      if (fm === 'tarde' && !_esLlegadoTarde(r)) return false; // v1449
       if (fm === 'marcas' && !r.marca_revisar && !r.revisar_pago && !r.ofertado) return false; }
     const ts = parseDate(r.fecha || '');
     // v94: bug de zona horaria. Antes hacíamos new Date(desde).getTime() que JS interpreta

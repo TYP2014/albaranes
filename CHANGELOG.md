@@ -1,3 +1,6 @@
+## v1449 — 14/12/2026
+- Albaranes: aviso nuevo "⏳ llegados tarde sin facturar" en Pendientes de hoy (oficina y Admin). Cuenta los albaranes con fecha de un mes anterior que se han subido este mes y siguen sin facturar (p. ej. el 1023109 del 10/11 subido el 14/12). Al pulsarlo, la tabla muestra solo esos. También está en el filtro Marcas: "⏳ Llegados tarde sin facturar". Cada albarán desaparece solo del aviso al marcarlo facturado o no facturable. Sin SQL.
+
 ## v1448 — 14/12/2026
 - ITV › Citas: la fila se salía por la derecha con el botón nuevo y no se veía "Compartir". Los botones se acortan: "✏️ Modificar", "🗑 Anulada", el de WhatsApp solo con su icono verde y el de Compartir solo con 📤 (al pasar el ratón sale qué hace cada uno).
 
