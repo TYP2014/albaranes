@@ -1,3 +1,6 @@
+## v1456 — 14/12/2026
+- Gastos, Fase 2 (parte 1): las facturas y abonos de Recambios (Taller) y las facturas de Subcontratados entran SOLAS en Gastos (ya revisadas, con etiqueta "de Recambios" / "de Subcontratados"), y se actualizan si cambian allí. Volcado inicial: 238 de Recambios y 19 de Subcontratados. Filtro nuevo "De dónde viene". Quitar una de estas en Gastos solo la oculta: en su módulo no se toca. SQL ya ejecutado (columnas origen_tabla, origen_id, descartado y dos disparadores).
+
 ## v1455 — 14/12/2026
 - Gastos: cada factura con archivo tiene "⬇" (descargar) y "📤 Enviar" (la misma ventana de Documentación y DeCA: WhatsApp o email desde el correo de la empresa). Casillas para marcar varias: "📤 Enviar marcadas" y "⬇ Descargar marcadas" (en ZIP si son varias).
 

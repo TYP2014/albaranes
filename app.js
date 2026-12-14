@@ -52033,7 +52033,7 @@ async function cplBase() {   // primera vez: lo que hay hoy se da por subido (la
 const _GAS_EMP = { B90172735: 'TYP2014', B90286337: 'HISPALIS', B02657435: 'PORTES' };
 const _GAS_EMP_NOM = { TYP2014: 'TYP2014', HISPALIS: 'Híspalis', PORTES: 'Import' };
 let _gtfSel = new Set();
-let _gtf = { emp: 'TODAS', anio: new Date().getFullYear(), tri: 'T' + (Math.floor(new Date().getMonth() / 3) + 1), q: '', lista: [], msgs: [], subiendo: false };
+let _gtf = { org: 'TODOS', emp: 'TODAS', anio: new Date().getFullYear(), tri: 'T' + (Math.floor(new Date().getMonth() / 3) + 1), q: '', lista: [], msgs: [], subiendo: false };
 function _gtfNum(v) { if (v == null || v === '') return 0; if (typeof v === 'number') return v; let s = String(v).replace(/[€\s]/g, ''); if (/,\d{1,2}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); const n = parseFloat(s); return isNaN(n) ? 0 : n; }
 function _gtfEur(n) { return (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
 function _gtfIso(f) { const m = String(f || '').match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return y + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'); } return /^\d{4}-\d{2}-\d{2}$/.test(String(f || '')) ? f : null; }
@@ -52071,9 +52071,9 @@ async function gastosCargar() {
   const box = document.getElementById('gastosBox'); if (!box) return;
   const a = Number(_gtf.anio) || new Date().getFullYear();
   try {
-    const { data, error } = await sb.from('gastos_facturas').select('*').gte('fecha', a + '-01-01').lte('fecha', a + '-12-31').order('fecha', { ascending: false }).limit(5000);
+    const { data, error } = await sb.from('gastos_facturas').select('*').eq('descartado', false).gte('fecha', a + '-01-01').lte('fecha', a + '-12-31').order('fecha', { ascending: false }).limit(5000);
     if (error) throw error;
-    const { data: sinF } = await sb.from('gastos_facturas').select('*').is('fecha', null).limit(500);
+    const { data: sinF } = await sb.from('gastos_facturas').select('*').eq('descartado', false).is('fecha', null).limit(500);
     _gtf.lista = (data || []).concat(sinF || []);
     try { await firmarCampo(_gtf.lista, 'file_url'); } catch (e) { console.warn('[gastos] firmar PDFs:', e); }   // el bucket es privado: enlace firmado solo en memoria
   } catch (e) { console.error('[gastos] cargar:', e); toast('Error cargando gastos: ' + (e.message || e), 'err'); _gtf.lista = []; }
@@ -52083,6 +52083,7 @@ function _gtfFiltrados() {
   const q = String(_gtf.q || '').toLowerCase().trim();
   return _gtf.lista.filter(g => {
     if (_gtf.emp !== 'TODAS' && g.empresa !== _gtf.emp) return false;
+    if (_gtf.org !== 'TODOS' && (g.origen || 'manual') !== _gtf.org) return false;
     if (_gtf.tri !== 'AÑO' && g.fecha) { const m = Number(String(g.fecha).slice(5, 7)); if ('T' + (Math.floor((m - 1) / 3) + 1) !== _gtf.tri) return false; }
     if (q && !((g.proveedor || '') + ' ' + (g.proveedor_cif || '') + ' ' + (g.numero || '') + ' ' + (g.concepto || '')).toLowerCase().includes(q)) return false;
     return true;
@@ -52101,6 +52102,7 @@ function gastosRender() {
   if (_gtf.msgs.length) h += '<div style="margin-bottom:12px;font-size:13.5px;border:1px solid var(--bd);border-radius:8px;padding:8px 12px">' + _gtf.msgs.map(m => '<div style="padding:2px 0;font-weight:700;color:' + (m.ok ? '#15803d' : '#c62828') + '">' + esc(m.txt) + '</div>').join('') + '<div style="text-align:right"><a href="javascript:void(0)" onclick="_gtf.msgs=[];gastosRender()" style="font-size:12px">Ocultar</a></div></div>';
   h += '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">'
     + '<label style="font-size:12px">Empresa<br><select style="' + sel + '" onchange="gastosFiltro(\'emp\',this.value)">' + ['TODAS', 'TYP2014', 'HISPALIS', 'PORTES'].map(e => '<option value="' + e + '"' + (_gtf.emp === e ? ' selected' : '') + '>' + (e === 'TODAS' ? 'Todas' : _GAS_EMP_NOM[e]) + '</option>').join('') + '</select></label>'
+    + '<label style="font-size:12px">De dónde viene<br><select style="' + sel + '" onchange="gastosFiltro(\'org\',this.value)">' + [['TODOS', 'Todas'], ['manual', 'Subidas aquí'], ['recambios', 'Recambios (Taller)'], ['subcontratados', 'Subcontratados']].map(o => '<option value="' + o[0] + '"' + (_gtf.org === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>'
     + '<label style="font-size:12px">Año<br><select style="' + sel + '" onchange="gastosFiltro(\'anio\',this.value)">' + anios.map(y => '<option' + (Number(_gtf.anio) === y ? ' selected' : '') + '>' + y + '</option>').join('') + '</select></label>'
     + '<label style="font-size:12px">Trimestre<br><select style="' + sel + '" onchange="gastosFiltro(\'tri\',this.value)">' + ['T1', 'T2', 'T3', 'T4', 'AÑO'].map(t => '<option value="' + t + '"' + (_gtf.tri === t ? ' selected' : '') + '>' + (t === 'AÑO' ? 'Todo el año' : t + ' (' + ['ene-mar', 'abr-jun', 'jul-sep', 'oct-dic'][Number(t[1]) - 1] + ')') + '</option>').join('') + '</select></label>'
     + '<label style="font-size:12px;flex:1;min-width:200px">Buscar proveedor, CIF, nº o concepto<br><input value="' + _ofEA(_gtf.q) + '" oninput="_gtf.q=this.value;clearTimeout(window._gtfT);window._gtfT=setTimeout(gastosRender,300)" style="' + sel + ';width:100%;box-sizing:border-box;font-weight:600"></label></div>';
@@ -52121,7 +52123,7 @@ function gastosRender() {
     const bg = !g.revisado ? 'background:#fef9c3' : (Number(g.total) < 0 ? 'background:#ecfdf5' : '');
     h += '<tr style="' + bg + '"><td style="' + td + '"><input type="checkbox" ' + (_gtfSel.has(g.id) ? 'checked' : '') + ' onchange="gastosSel(\'' + g.id + '\',this.checked)" style="width:16px;height:16px"></td><td style="' + td + ';white-space:nowrap">' + (g.fecha ? g.fecha.split('-').reverse().join('/') : '<b style="color:#c62828">sin fecha</b>') + '</td>'
       + '<td style="' + td + ';font-weight:700">' + (_GAS_EMP_NOM[g.empresa] || g.empresa) + '</td>'
-      + '<td style="' + td + '"><b>' + esc(g.proveedor || '—') + '</b><div style="font-size:11.5px;color:#64748b">' + esc(g.proveedor_cif || '') + '</div></td>'
+      + '<td style="' + td + '"><b>' + esc(g.proveedor || '—') + '</b><div style="font-size:11.5px;color:#64748b">' + esc(g.proveedor_cif || '') + (g.origen && g.origen !== 'manual' ? ' <span style="background:#e0e7ff;color:#3730a3;border-radius:4px;padding:0 5px;font-weight:700">' + ({ recambios: 'de Recambios', subcontratados: 'de Subcontratados' }[g.origen] || g.origen) + '</span>' : '') + (g.notas ? '<div>' + esc(g.notas) + '</div>' : '') + '</div></td>'
       + '<td style="' + td + ';font-family:var(--mn)">' + esc(g.numero || '—') + (Number(g.total) < 0 ? ' <span style="color:#15803d;font-weight:800">ABONO</span>' : '') + '</td>'
       + '<td style="' + td + '">' + esc(g.concepto || '') + '</td>'
       + '<td style="' + td + ';text-align:right;white-space:nowrap">' + _gtfEur(g.base) + '</td><td style="' + td + ';text-align:right">' + (g.iva_pct != null ? Number(g.iva_pct) + '%' : '') + '</td>'
@@ -52203,8 +52205,8 @@ async function gastosOk(id) {
 }
 async function gastosBorrar(id) {
   const g = _gtf.lista.find(x => x.id === id); if (!g) return;
-  if (!confirm('¿Borrar la factura de ' + (g.proveedor || '¿?') + ' nº ' + (g.numero || '?') + ' (' + _gtfEur(g.total) + ')?\n\nSe quita de Gastos.')) return;
-  const { error } = await sb.from('gastos_facturas').delete().eq('id', id);
+  if (!confirm('¿Quitar de Gastos la factura de ' + (g.proveedor || '¿?') + ' nº ' + (g.numero || '?') + ' (' + _gtfEur(g.total) + ')?' + (g.origen_tabla ? '\n\nViene de ' + (g.origen === 'recambios' ? 'Recambios' : 'Subcontratados') + ': allí NO se toca, solo deja de salir aquí.' : '\n\nSe borra de Gastos.'))) return;
+  const { error } = g.origen_tabla ? await sb.from('gastos_facturas').update({ descartado: true, updated_at: new Date().toISOString() }).eq('id', id) : await sb.from('gastos_facturas').delete().eq('id', id);
   if (error) { toast('Error: ' + error.message, 'err'); return; }
   _gtf.lista = _gtf.lista.filter(x => x.id !== id); gastosRender(); toast('Factura borrada de Gastos');
 }
