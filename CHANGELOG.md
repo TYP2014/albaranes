@@ -1,3 +1,6 @@
+## v1454 — 14/12/2026
+- Gastos: el botón PDF abre el archivo con enlace firmado (el almacén es privado). La empresa se reconoce también si el CIF viene sin la letra. Si la IA pone nuestra empresa como proveedor, no se guarda así: lo deja vacío y avisa para ponerlo con Editar.
+
 ## v1453 — 14/12/2026
 - Pestaña nueva "🧾 Gastos" (facturas recibidas), FASE 1. La ven y gestionan Admin, Marta y María del Mar. Empresas: TYP2014, Híspalis e Import (la Holdings no).
   - Se arrastran uno o varios PDF/fotos: la IA lee el CIF de nuestra empresa (decide la empresa sola), proveedor, CIF, nº, fecha, concepto, base, IVA y total. Abonos en negativo (verde).
