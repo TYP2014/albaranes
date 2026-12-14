@@ -52036,6 +52036,7 @@ let _gtf = { emp: 'TODAS', anio: new Date().getFullYear(), tri: 'T' + (Math.floo
 function _gtfNum(v) { if (v == null || v === '') return 0; if (typeof v === 'number') return v; let s = String(v).replace(/[€\s]/g, ''); if (/,\d{1,2}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); const n = parseFloat(s); return isNaN(n) ? 0 : n; }
 function _gtfEur(n) { return (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
 function _gtfIso(f) { const m = String(f || '').match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return y + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'); } return /^\d{4}-\d{2}-\d{2}$/.test(String(f || '')) ? f : null; }
+function _gtfEmpDeCif(c) { const n = _gtfCifNorm(c); if (!n) return null; if (_GAS_EMP[n]) return _GAS_EMP[n]; const dig = n.replace(/\D/g, ''); const k = Object.keys(_GAS_EMP).find(x => x.replace(/\D/g, '') === dig); return k ? _GAS_EMP[k] : null; }   // admite el CIF sin la letra
 function _gtfCifNorm(c) { return String(c || '').toUpperCase().replace(/^ES/, '').replace(/[^A-Z0-9]/g, ''); }
 
 async function callClaudeGastoFactura(b64, mediaType, isPdf) {
@@ -52073,6 +52074,7 @@ async function gastosCargar() {
     if (error) throw error;
     const { data: sinF } = await sb.from('gastos_facturas').select('*').is('fecha', null).limit(500);
     _gtf.lista = (data || []).concat(sinF || []);
+    try { await firmarCampo(_gtf.lista, 'file_url'); } catch (e) { console.warn('[gastos] firmar PDFs:', e); }   // el bucket es privado: enlace firmado solo en memoria
   } catch (e) { console.error('[gastos] cargar:', e); toast('Error cargando gastos: ' + (e.message || e), 'err'); _gtf.lista = []; }
   gastosRender();
 }
@@ -52139,7 +52141,12 @@ async function gastosSubir(files) {
       const isPdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(nom);
       const b64 = _feB64(new Uint8Array(await f.arrayBuffer()));
       const d = await callClaudeGastoFactura(b64, f.type || 'image/jpeg', isPdf);
-      let emp = _GAS_EMP[_gtfCifNorm(d.cif_cliente)] || null;
+      let emp = _gtfEmpDeCif(d.cif_cliente);
+      let avisoProv = '';
+      if (_gtfEmpDeCif(d.proveedor_cif)) {   // la IA ha puesto nuestra empresa como proveedor: no se guarda así
+        if (!emp) emp = _gtfEmpDeCif(d.proveedor_cif);
+        d.proveedor = ''; d.proveedor_cif = ''; avisoProv = ' — OJO: no he sabido leer el proveedor, pónselo con Editar';
+      }
       if (!emp && _gtf.emp !== 'TODAS') emp = _gtf.emp;
       if (!emp) { _gtf.msgs.push({ ok: false, txt: '✗ ' + nom + ': no veo el CIF de TYP2014, Híspalis ni Import (¿es de la Holdings u otra empresa?). Si es nuestra, elige la empresa arriba y vuelve a subirla.' }); continue; }
       const pcif = _gtfCifNorm(d.proveedor_cif), num = String(d.numero || '').trim();
@@ -52153,7 +52160,7 @@ async function gastosSubir(files) {
       if (d.es_abono === true) ['base', 'cuota_iva', 'total'].forEach(k => { fila[k] = -Math.abs(fila[k]); });
       const { error } = await sb.from('gastos_facturas').insert(fila); if (error) throw error;
       const cuadra = Math.abs((fila.base + fila.cuota_iva) - fila.total) < 0.06;
-      _gtf.msgs.push({ ok: true, txt: '✓ ' + _GAS_EMP_NOM[emp] + ' · ' + (fila.proveedor || '¿proveedor?') + ' nº ' + (num || '?') + ' · ' + _gtfEur(fila.total) + (cuadra ? '' : ' — OJO: base + IVA no da el total, repásala') });
+      _gtf.msgs.push({ ok: true, txt: '✓ ' + _GAS_EMP_NOM[emp] + ' · ' + (fila.proveedor || '¿proveedor?') + ' nº ' + (num || '?') + ' · ' + _gtfEur(fila.total) + (cuadra ? '' : ' — OJO: base + IVA no da el total, repásala') + avisoProv });
     } catch (e) { console.error('[gastos] subir', nom, e); _gtf.msgs.push({ ok: false, txt: '✗ ' + nom + ': ' + (e.message || e) }); }
   }
   _gtf.subiendo = false; toast('Facturas de gastos procesadas'); await gastosCargar();
