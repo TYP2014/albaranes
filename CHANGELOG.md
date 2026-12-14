@@ -1,3 +1,6 @@
+## v1448 — 14/12/2026
+- ITV › Citas: la fila se salía por la derecha con el botón nuevo y no se veía "Compartir". Los botones se acortan: "✏️ Modificar", "🗑 Anulada", el de WhatsApp solo con su icono verde y el de Compartir solo con 📤 (al pasar el ratón sale qué hace cada uno).
+
 ## v1447 — 14/12/2026
 - ITV › Citas: botón rojo "🗑 Anulada" en cada cita. Cuando la has anulado en el centro, lo pulsas, confirmas y la cita desaparece de la lista (antes había que abrir la ficha y pulsar Eliminar). No sale a los usuarios de solo lectura (Taller).
 
