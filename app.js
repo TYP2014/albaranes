@@ -52069,13 +52069,15 @@ No inventes nada: si un dato no se lee, pon "" (o 0 en los importes).`;
 
 async function gastosCargar() {
   const box = document.getElementById('gastosBox'); if (!box) return;
+  if (!box.innerHTML.trim()) box.innerHTML = '<div style="padding:20px;font-weight:700;color:#475569">Cargando facturas de gastos…</div>';
   const a = Number(_gtf.anio) || new Date().getFullYear();
   try {
     const { data, error } = await sb.from('gastos_facturas').select('*').eq('descartado', false).gte('fecha', a + '-01-01').lte('fecha', a + '-12-31').order('fecha', { ascending: false }).limit(5000);
     if (error) throw error;
     const { data: sinF } = await sb.from('gastos_facturas').select('*').eq('descartado', false).is('fecha', null).limit(500);
     _gtf.lista = (data || []).concat(sinF || []);
-    try { await firmarCampo(_gtf.lista, 'file_url'); } catch (e) { console.warn('[gastos] firmar PDFs:', e); }   // el bucket es privado: enlace firmado solo en memoria
+    try { await firmarCampo(_gtf.lista, 'file_url'); } catch (e) { console.warn('[gastos] firmar PDFs:', e); }
+    try { _gtf.pend = await _gtfPendientes(); } catch (e) { console.warn('[gastos] pendientes:', e); _gtf.pend = []; }   // el bucket es privado: enlace firmado solo en memoria
   } catch (e) { console.error('[gastos] cargar:', e); toast('Error cargando gastos: ' + (e.message || e), 'err'); _gtf.lista = []; }
   gastosRender();
 }
@@ -52102,10 +52104,12 @@ function gastosRender() {
   if (_gtf.msgs.length) h += '<div style="margin-bottom:12px;font-size:13.5px;border:1px solid var(--bd);border-radius:8px;padding:8px 12px">' + _gtf.msgs.map(m => '<div style="padding:2px 0;font-weight:700;color:' + (m.ok ? '#15803d' : '#c62828') + '">' + esc(m.txt) + '</div>').join('') + '<div style="text-align:right"><a href="javascript:void(0)" onclick="_gtf.msgs=[];gastosRender()" style="font-size:12px">Ocultar</a></div></div>';
   h += '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">'
     + '<label style="font-size:12px">Empresa<br><select style="' + sel + '" onchange="gastosFiltro(\'emp\',this.value)">' + ['TODAS', 'TYP2014', 'HISPALIS', 'PORTES'].map(e => '<option value="' + e + '"' + (_gtf.emp === e ? ' selected' : '') + '>' + (e === 'TODAS' ? 'Todas' : _GAS_EMP_NOM[e]) + '</option>').join('') + '</select></label>'
-    + '<label style="font-size:12px">De dónde viene<br><select style="' + sel + '" onchange="gastosFiltro(\'org\',this.value)">' + [['TODOS', 'Todas'], ['manual', 'Subidas aquí'], ['recambios', 'Recambios (Taller)'], ['subcontratados', 'Subcontratados']].map(o => '<option value="' + o[0] + '"' + (_gtf.org === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>'
+    + '<label style="font-size:12px">De dónde viene<br><select style="' + sel + '" onchange="gastosFiltro(\'org\',this.value)">' + [['TODOS', 'Todas'], ['manual', 'Subidas aquí'], ['recambios', 'Recambios (Taller)'], ['subcontratados', 'Subcontratados'], ['gasoil', 'Gasoil'], ['neumaticos', 'Neumáticos']].map(o => '<option value="' + o[0] + '"' + (_gtf.org === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>'
     + '<label style="font-size:12px">Año<br><select style="' + sel + '" onchange="gastosFiltro(\'anio\',this.value)">' + anios.map(y => '<option' + (Number(_gtf.anio) === y ? ' selected' : '') + '>' + y + '</option>').join('') + '</select></label>'
     + '<label style="font-size:12px">Trimestre<br><select style="' + sel + '" onchange="gastosFiltro(\'tri\',this.value)">' + ['T1', 'T2', 'T3', 'T4', 'AÑO'].map(t => '<option value="' + t + '"' + (_gtf.tri === t ? ' selected' : '') + '>' + (t === 'AÑO' ? 'Todo el año' : t + ' (' + ['ene-mar', 'abr-jun', 'jul-sep', 'oct-dic'][Number(t[1]) - 1] + ')') + '</option>').join('') + '</select></label>'
     + '<label style="font-size:12px;flex:1;min-width:200px">Buscar proveedor, CIF, nº o concepto<br><input value="' + _ofEA(_gtf.q) + '" oninput="_gtf.q=this.value;clearTimeout(window._gtfT);window._gtfT=setTimeout(gastosRender,300)" style="' + sel + ';width:100%;box-sizing:border-box;font-weight:600"></label></div>';
+  if (_gtf.pend && _gtf.pend.length) h += '<div style="margin-bottom:12px;padding:10px 14px;border:2px solid #b45309;background:#fff7ed;border-radius:8px;font-weight:700;display:flex;gap:12px;align-items:center;flex-wrap:wrap">⏳ ' + _gtf.pend.length + ' factura' + (_gtf.pend.length > 1 ? 's' : '') + ' de Gasoil / Neumáticos sin pasar a Gastos (hay que leerlas con la IA)'
+    + ' <button class="btn" style="font-weight:800;background:#b45309;color:#fff;padding:6px 14px"' + (_gtf.leyendo ? ' disabled' : '') + ' onclick="gastosTraerPendientes()">' + (_gtf.leyendo ? 'Leyendo ' + _gtf.leyendo + '…' : 'Leer ahora') + '</button></div>';
   // Resumen por empresa
   const tot = {}; L.forEach(g => { const e = g.empresa; tot[e] = tot[e] || { n: 0, b: 0, i: 0, t: 0, r: 0 }; tot[e].n++; tot[e].b += Number(g.base) || 0; tot[e].i += Number(g.cuota_iva) || 0; tot[e].t += Number(g.total) || 0; if (!g.revisado) tot[e].r++; });
   h += '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">' + ['TYP2014', 'HISPALIS', 'PORTES'].filter(e => _gtf.emp === 'TODAS' || _gtf.emp === e).map(e => { const t = tot[e] || { n: 0, b: 0, i: 0, t: 0, r: 0 };
@@ -52123,7 +52127,7 @@ function gastosRender() {
     const bg = !g.revisado ? 'background:#fef9c3' : (Number(g.total) < 0 ? 'background:#ecfdf5' : '');
     h += '<tr style="' + bg + '"><td style="' + td + '"><input type="checkbox" ' + (_gtfSel.has(g.id) ? 'checked' : '') + ' onchange="gastosSel(\'' + g.id + '\',this.checked)" style="width:16px;height:16px"></td><td style="' + td + ';white-space:nowrap">' + (g.fecha ? g.fecha.split('-').reverse().join('/') : '<b style="color:#c62828">sin fecha</b>') + '</td>'
       + '<td style="' + td + ';font-weight:700">' + (_GAS_EMP_NOM[g.empresa] || g.empresa) + '</td>'
-      + '<td style="' + td + '"><b>' + esc(g.proveedor || '—') + '</b><div style="font-size:11.5px;color:#64748b">' + esc(g.proveedor_cif || '') + (g.origen && g.origen !== 'manual' ? ' <span style="background:#e0e7ff;color:#3730a3;border-radius:4px;padding:0 5px;font-weight:700">' + ({ recambios: 'de Recambios', subcontratados: 'de Subcontratados' }[g.origen] || g.origen) + '</span>' : '') + (g.notas ? '<div>' + esc(g.notas) + '</div>' : '') + '</div></td>'
+      + '<td style="' + td + '"><b>' + esc(g.proveedor || '—') + '</b><div style="font-size:11.5px;color:#64748b">' + esc(g.proveedor_cif || '') + (g.origen && g.origen !== 'manual' ? ' <span style="background:#e0e7ff;color:#3730a3;border-radius:4px;padding:0 5px;font-weight:700">' + ({ recambios: 'de Recambios', subcontratados: 'de Subcontratados', gasoil: 'de Gasoil', neumaticos: 'de Neumáticos' }[g.origen] || g.origen) + '</span>' : '') + (g.notas ? '<div>' + esc(g.notas) + '</div>' : '') + '</div></td>'
       + '<td style="' + td + ';font-family:var(--mn)">' + esc(g.numero || '—') + (Number(g.total) < 0 ? ' <span style="color:#15803d;font-weight:800">ABONO</span>' : '') + '</td>'
       + '<td style="' + td + '">' + esc(g.concepto || '') + '</td>'
       + '<td style="' + td + ';text-align:right;white-space:nowrap">' + _gtfEur(g.base) + '</td><td style="' + td + ';text-align:right">' + (g.iva_pct != null ? Number(g.iva_pct) + '%' : '') + '</td>'
@@ -52172,6 +52176,42 @@ async function gastosSubir(files) {
   }
   _gtf.subiendo = false; toast('Facturas de gastos procesadas'); await gastosCargar();
 }
+// v1457: facturas de Gasoil (bandeja de correo) y de Neumáticos (Soledad) → Gastos. Allí no se guardan importes,
+// así que se leen con la IA (una vez, al pulsar "Leer ahora") y entran en amarillo "por revisar". La empresa se toma
+// de su módulo. Si se quitan de Gastos no vuelven (quedan marcadas como descartadas).
+async function _gtfPendientes() {
+  const [{ data: gas }, { data: neu }, { data: ya }] = await Promise.all([
+    sb.from('gasoil_entrada').select('id,empresa,archivo_path,archivo_nombre,proveedor,estado').neq('estado', 'descartada').not('archivo_path', 'is', null),
+    sb.from('neumaticos_facturas').select('id,empresa,archivo_path,num_factura,fecha_factura').not('archivo_path', 'is', null),
+    sb.from('gastos_facturas').select('origen_tabla,origen_id').in('origen_tabla', ['gasoil_entrada', 'neumaticos_facturas'])]);
+  const hay = new Set((ya || []).map(x => x.origen_tabla + '|' + x.origen_id));
+  const out = [];
+  (gas || []).forEach(r => { if (['TYP2014', 'HISPALIS', 'PORTES'].includes(r.empresa) && !hay.has('gasoil_entrada|' + r.id)) out.push({ tabla: 'gasoil_entrada', origen: 'gasoil', id: String(r.id), empresa: r.empresa, path: r.archivo_path }); });
+  (neu || []).forEach(r => { if (['TYP2014', 'HISPALIS', 'PORTES'].includes(r.empresa) && !hay.has('neumaticos_facturas|' + r.id)) out.push({ tabla: 'neumaticos_facturas', origen: 'neumaticos', id: String(r.id), empresa: r.empresa, path: r.archivo_path }); });
+  return out;
+}
+async function gastosTraerPendientes() {
+  const P = (_gtf.pend || []).slice(); if (!P.length || _gtf.leyendo) return;
+  _gtf.msgs = []; let ok = 0;
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i]; _gtf.leyendo = (i + 1) + '/' + P.length; gastosRender();
+    try {
+      const pub = SUPA_URL + '/storage/v1/object/public/documentos/' + p.path;
+      const r = await fetch(await firmarUno(pub)); if (!r.ok) throw new Error('no se pudo abrir el PDF (HTTP ' + r.status + ')');
+      const d = await callClaudeGastoFactura(_feB64(new Uint8Array(await r.arrayBuffer())), 'application/pdf', true);
+      let pcif = _gtfCifNorm(d.proveedor_cif), prov = String(d.proveedor || '').trim();
+      if (_gtfEmpDeCif(pcif)) { pcif = ''; prov = ''; }
+      const fila = { empresa: p.empresa, proveedor: prov || null, proveedor_cif: pcif || null, numero: String(d.numero || '').trim() || null, fecha: _gtfIso(d.fecha), concepto: String(d.concepto || '').trim() || (p.origen === 'gasoil' ? 'Gasoil' : 'Neumáticos'),
+        base: _gtfNum(d.base), iva_pct: d.iva_pct === '' || d.iva_pct == null ? null : _gtfNum(d.iva_pct), cuota_iva: _gtfNum(d.cuota_iva), total: _gtfNum(d.total), file_url: pub, file_path: p.path,
+        origen: p.origen, revisado: false, origen_tabla: p.tabla, origen_id: p.id };
+      if (d.es_abono === true) ['base', 'cuota_iva', 'total'].forEach(k => { fila[k] = -Math.abs(fila[k]); });
+      const { error } = await sb.from('gastos_facturas').insert(fila); if (error) throw error;
+      ok++;
+    } catch (e) { console.error('[gastos] pendiente', p, e); _gtf.msgs.push({ ok: false, txt: '✗ ' + (p.origen === 'gasoil' ? 'Gasoil' : 'Neumáticos') + ' ' + p.path.split('/').pop() + ': ' + (e.message || e) }); }
+  }
+  _gtf.leyendo = null; _gtf.msgs.unshift({ ok: true, txt: '✓ ' + ok + ' de ' + P.length + ' facturas de Gasoil / Neumáticos pasadas a Gastos (en amarillo: repásalas)' });
+  await gastosCargar();
+}
 function gastosSel(id, on) { if (on) _gtfSel.add(id); else _gtfSel.delete(id); gastosRender(); }
 function gastosSelTodas(on) { _gtfFiltrados().forEach(g => { if (on) _gtfSel.add(g.id); else _gtfSel.delete(g.id); }); gastosRender(); }
 function _gtfNomArchivo(g) { const ext = (String(g.file_url || '').split('?')[0].match(/\.([a-z0-9]{2,5})$/i) || [, 'pdf'])[1].toLowerCase(); return _vdSinTildes(((g.fecha || '').split('-').reverse().join('-') + ' ' + (g.proveedor || 'Factura') + ' ' + (g.numero || '')).trim()).replace(/[\\/:*?"<>|.]/g, ' ').replace(/\s+/g, ' ').trim() + '.' + ext; }
@@ -52205,7 +52245,7 @@ async function gastosOk(id) {
 }
 async function gastosBorrar(id) {
   const g = _gtf.lista.find(x => x.id === id); if (!g) return;
-  if (!confirm('¿Quitar de Gastos la factura de ' + (g.proveedor || '¿?') + ' nº ' + (g.numero || '?') + ' (' + _gtfEur(g.total) + ')?' + (g.origen_tabla ? '\n\nViene de ' + (g.origen === 'recambios' ? 'Recambios' : 'Subcontratados') + ': allí NO se toca, solo deja de salir aquí.' : '\n\nSe borra de Gastos.'))) return;
+  if (!confirm('¿Quitar de Gastos la factura de ' + (g.proveedor || '¿?') + ' nº ' + (g.numero || '?') + ' (' + _gtfEur(g.total) + ')?' + (g.origen_tabla ? '\n\nViene de ' + ({ recambios: 'Recambios', subcontratados: 'Subcontratados', gasoil: 'Gasoil', neumaticos: 'Neumáticos' }[g.origen] || g.origen) + ': allí NO se toca, solo deja de salir aquí.' : '\n\nSe borra de Gastos.'))) return;
   const { error } = g.origen_tabla ? await sb.from('gastos_facturas').update({ descartado: true, updated_at: new Date().toISOString() }).eq('id', id) : await sb.from('gastos_facturas').delete().eq('id', id);
   if (error) { toast('Error: ' + error.message, 'err'); return; }
   _gtf.lista = _gtf.lista.filter(x => x.id !== id); gastosRender(); toast('Factura borrada de Gastos');

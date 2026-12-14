@@ -1,3 +1,6 @@
+## v1457 — 14/12/2026
+- Gastos, Fase 2 (parte 2): facturas de Gasoil (las que llegan por correo a la bandeja) y de Neumáticos (Soledad). Como allí no se guardan los importes, Gastos avisa "⏳ N facturas de Gasoil / Neumáticos sin pasar" con un botón "Leer ahora": la IA las lee y entran en amarillo, con la empresa de su módulo y la etiqueta "de Gasoil" / "de Neumáticos". Si las quitas de Gastos no vuelven. Filtro "De dónde viene" con Gasoil y Neumáticos. Mientras carga sale "Cargando facturas de gastos…". Sin SQL.
+
 ## v1456 — 14/12/2026
 - Gastos, Fase 2 (parte 1): las facturas y abonos de Recambios (Taller) y las facturas de Subcontratados entran SOLAS en Gastos (ya revisadas, con etiqueta "de Recambios" / "de Subcontratados"), y se actualizan si cambian allí. Volcado inicial: 238 de Recambios y 19 de Subcontratados. Filtro nuevo "De dónde viene". Quitar una de estas en Gastos solo la oculta: en su módulo no se toca. SQL ya ejecutado (columnas origen_tabla, origen_id, descartado y dos disparadores).
 
