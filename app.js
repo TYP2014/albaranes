@@ -23124,6 +23124,53 @@ async function createUser() {
   }
 }
 
+// v1452 (JC 14/12/2026): "🔑 Contraseña" en Usuarios — SOLO para JC (Admin TYP2014). Enseña el usuario con el que
+// entra cada persona (p. ej. carlosg@typ2014.local) y deja poner una contraseña nueva ELEGIDA POR JC. La contraseña
+// vieja no se puede ver nunca (va cifrada). Lo hace la función del servidor "admin-password", que comprueba que quien
+// lo pide es JC; el botón solo es la ventanita.
+const _PASS_JC_ID = 'f0df9632-ca64-4851-ad9c-f455c15e1cd0';
+async function _passLlamar(cuerpo) {
+  const { data: { session } } = await sb.auth.getSession();
+  const r = await fetch(SUPA_URL + '/functions/v1/admin-password', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPA_KEY, Authorization: 'Bearer ' + (session?.access_token || '') }, body: JSON.stringify(cuerpo) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+async function passAbrir(id, nombre) {
+  document.getElementById('passOv')?.remove();
+  const ov = document.createElement('div'); ov.id = 'passOv';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML = '<div style="background:#fff;border-radius:12px;padding:20px;max-width:460px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
+    + '<div style="font-size:18px;font-weight:800">🔑 Contraseña de ' + esc(nombre) + '</div>'
+    + '<div id="passUsr" style="margin-top:12px;font-size:14px">Buscando su usuario…</div>'
+    + '<label style="display:block;margin-top:14px;font-size:13px;font-weight:700">Contraseña nueva (la eliges tú, mínimo 6)<br>'
+    + '<input id="passNueva" type="text" autocomplete="off" style="margin-top:4px;padding:9px 10px;border:1px solid var(--bd);border-radius:6px;font-size:16px;width:100%;box-sizing:border-box;font-weight:700"></label>'
+    + '<div id="passMsg" style="margin-top:10px;font-size:13px"></div>'
+    + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn bs" onclick="document.getElementById(\'passOv\').remove()" style="padding:9px 16px;font-weight:800">Cerrar</button>'
+    + '<button class="btn" id="passBtn" onclick="passGuardar(\'' + id + '\')" style="padding:9px 18px;font-weight:800;background:#1b3254;color:#fff">Guardar contraseña</button></div></div>';
+  document.body.appendChild(ov);
+  try {
+    const j = await _passLlamar({ accion: 'ver', id });
+    window._passEmail = j.email || '';
+    document.getElementById('passUsr').innerHTML = 'Usuario para entrar: <b style="font-size:16px;font-family:var(--mn)">' + esc(j.email || '—') + '</b>'
+      + (j.ultimo ? '<div style="font-size:12px;color:#475569;margin-top:3px">Última vez que entró: ' + esc(new Date(j.ultimo).toLocaleDateString('es-ES')) + '</div>' : '');
+  } catch (e) { document.getElementById('passUsr').innerHTML = '<span style="color:#c62828;font-weight:700">No se pudo ver su usuario: ' + esc(e.message || e) + '</span>'; }
+}
+async function passGuardar(id) {
+  const inp = document.getElementById('passNueva'), msg = document.getElementById('passMsg'), btn = document.getElementById('passBtn');
+  const pass = String(inp?.value || '').trim();
+  if (pass.length < 6) { msg.innerHTML = '<span style="color:#c62828;font-weight:700">Mínimo 6 caracteres</span>'; return; }
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  try {
+    const j = await _passLlamar({ accion: 'cambiar', id, pass });
+    const txt = 'Usuario: ' + (j.email || window._passEmail || '') + '\nContraseña: ' + pass;
+    window._passTxt = txt;
+    msg.innerHTML = '<div style="color:#15803d;font-weight:800">✓ Contraseña cambiada. Mándale esto:</div>'
+      + '<pre style="margin:6px 0 0;padding:8px;background:#f1f5f9;border-radius:6px;font-size:14px;white-space:pre-wrap">' + esc(txt) + '</pre>'
+      + '<button class="btn bs" style="margin-top:6px;font-weight:800" onclick="navigator.clipboard.writeText(window._passTxt).then(()=>toast(\'Copiado\'))">📋 Copiar</button>';
+    inp.value = ''; btn.textContent = 'Hecho';
+  } catch (e) { msg.innerHTML = '<span style="color:#c62828;font-weight:700">No se cambió: ' + esc(e.message || e) + '</span>'; btn.disabled = false; btn.textContent = 'Guardar contraseña'; }
+}
 async function loadUsers() {
   const box = document.getElementById('usersListBox');
   if (!box) return;
@@ -23189,6 +23236,7 @@ async function loadUsers() {
         </select>
         ${itvCheck}
         ${incCheck}
+        ${(!isMe && currentUser?.id === _PASS_JC_ID) ? `<button class="btn bs" onclick="passAbrir('${u.id}','${(u.name || u.id).replace(/'/g, "\\'")}')" title="Ver su usuario y ponerle una contraseña nueva" style="font-weight:800">🔑 Contraseña</button>` : ''}
         ${delBtn}
       </div>
     </div>`;

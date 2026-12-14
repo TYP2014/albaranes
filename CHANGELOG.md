@@ -1,3 +1,6 @@
+## v1452 — 14/12/2026
+- Usuarios: botón "🔑 Contraseña" en cada usuario, SOLO para el Admin (JC). Enseña el usuario con el que entra esa persona (p. ej. carlosg@typ2014.local) y deja ponerle una contraseña nueva que eliges tú; luego te da el texto listo para copiarle por WhatsApp. La contraseña antigua no se puede ver nunca (va cifrada). Lo hace la función del servidor "admin-password", que solo obedece a la cuenta del Admin. Sin SQL.
+
 ## v1451 — 14/12/2026
 - "⏳ Llegados tarde sin facturar": el aviso solo contaba los albaranes cargados, y al arrancar la app solo carga los de FECHA del mes actual y el anterior. Por eso un albarán de octubre (o con el año mal puesto) subido hoy no salía, y en enero habrían desaparecido los de noviembre subidos en diciembre. Ahora la app trae también lo subido desde el día 1 del mes anterior que siga sin facturar (nunca antes del 01/12/2026). Hoy pasa de 135 a 138: entran uno de octubre, uno de abril y uno de diciembre de 2025. Sin SQL.
 
