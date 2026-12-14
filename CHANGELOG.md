@@ -1,3 +1,11 @@
+## v1453 — 14/12/2026
+- Pestaña nueva "🧾 Gastos" (facturas recibidas), FASE 1. La ven y gestionan Admin, Marta y María del Mar. Empresas: TYP2014, Híspalis e Import (la Holdings no).
+  - Se arrastran uno o varios PDF/fotos: la IA lee el CIF de nuestra empresa (decide la empresa sola), proveedor, CIF, nº, fecha, concepto, base, IVA y total. Abonos en negativo (verde).
+  - Aviso si la factura ya estaba (mismo CIF de proveedor y nº) y si base + IVA no da el total.
+  - Cada factura entra en amarillo "por revisar" hasta pulsar "✓ OK" o corregirla con "Editar". Botones PDF y Borrar.
+  - Filtros por empresa, año, trimestre y buscador; arriba, por empresa: nº de facturas, base, IVA soportado y total.
+  - SQL ya ejecutado: tabla gastos_facturas (solo Admin, Marta y María del Mar).
+
 ## v1452 — 14/12/2026
 - Usuarios: botón "🔑 Contraseña" en cada usuario, SOLO para el Admin (JC). Enseña el usuario con el que entra esa persona (p. ej. carlosg@typ2014.local) y deja ponerle una contraseña nueva que eliges tú; luego te da el texto listo para copiarle por WhatsApp. La contraseña antigua no se puede ver nunca (va cifrada). Lo hace la función del servidor "admin-password", que solo obedece a la cuenta del Admin. Sin SQL.
 
