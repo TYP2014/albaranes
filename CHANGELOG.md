@@ -1,3 +1,6 @@
+## v1460 — 15/12/2026
+- Tacógrafo: la tractora nueva 3423NVF tiene grabada en el tacógrafo la matrícula 3423NVP por error del taller. Las descargas que lleguen como 3423NVP se apuntan al 3423NVF (fichero original intacto, con nota). Quitar el alias cuando el taller lo corrija.
+
 ## v1459 — 15/12/2026
 - Documentación › Empresa: nuevo tipo de documento "Inscripción gestor de residuos (NIMA)" (lo pide Control Demeter). Se reconoce solo por el nombre del archivo (NIMA) y no caduca.
 

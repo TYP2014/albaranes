@@ -40671,9 +40671,19 @@ function tacoPintarLista() {
 // sociedad equivocada.
 // ============================================================
 
+// v1460 (JC 15/12/2026): matriculas mal grabadas en el tacografo por el taller.
+// El fichero ORIGINAL no se toca (vale ante inspeccion); solo se apunta en la app
+// al camion correcto, con una nota. Quitar la linea cuando el taller lo corrija.
+const _TACO_MAT_ALIAS = { '3423NVP': '3423NVF' };   // tractora nueva de TYP2014: revision hecha con la matricula mal
+function _tacoAliasMat(r) {
+  if (!r || !r.matricula) return;
+  const k = String(r.matricula).replace(/[\s-]/g, '').toUpperCase(), bien = _TACO_MAT_ALIAS[k];
+  if (bien) { r._notaAlias = 'El tacógrafo tiene grabada la matrícula ' + k + ' por error del taller; es el ' + bien + '. Fichero original sin tocar.'; r.matricula = bien; }
+}
 async function _tacoLeerUno(file) {
   const buf = await file.arrayBuffer();
   const r = tacoLeerBuffer(buf, file.name);
+  _tacoAliasMat(r);   // v1460
   let { empresa, motivo } = await _tacoAdivinarEmpresa(r);
   // v422: si el fichero no delata la empresa, se toma la elegida en el filtro
   // de arriba. Si el fichero apunta a OTRA distinta, manda el fichero (la
@@ -40733,7 +40743,7 @@ async function _tacoGuardarUno(it) {
       dias_datos: r.dias.length, generacion: r.gen,
       tacografo_marca: r.taco || null,
       file_nombre: file.name, file_url: ruta, file_bytes: file.size,
-      sha256: sha, user_id: currentUser?.id || null
+      sha256: sha, user_id: currentUser?.id || null, notas: r._notaAlias || null   // v1460
     }).select('id').single();
     if (eI) {
       try { await sb.storage.from('documentos').remove([ruta]); } catch (_) {}
@@ -45275,6 +45285,7 @@ function tacoSoltar(files) {
   fr.onload = () => {
     try {
       const r = tacoLeerBuffer(fr.result, f.name);
+      _tacoAliasMat(r);   // v1460
       console.log('[v368 tacografo]', r);
       tacoPintar(r);
       _tacoUltimo = { file: f, r };            // v373: se guarda para poder subirlo
