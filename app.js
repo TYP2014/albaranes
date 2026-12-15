@@ -51296,11 +51296,11 @@ function tdRender() {
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="tdEnviarAbrir()" style="font-weight:800;background:#1b3254;color:#fff">📤 Enviar marcados' + (_td.dsel.size ? ' (' + _td.dsel.size + ' doc.)' : '') + '</button><label class="btn" style="font-weight:800;background:#15803d;color:#fff;cursor:pointer">📂 Cargar carpeta de OneDrive<input type="file" webkitdirectory directory multiple style="display:none" onchange="tdCarpeta(this)"></label>' +
     '<button class="btn bs" onclick="tdCargar()" style="font-weight:800">Refrescar</button></div></div>' +
     '<div style="font-size:12.5px;color:#111;margin-bottom:8px">Pulsa <b>Subir</b> en cada hueco, o <b>📂 Cargar carpeta</b> y elige la carpeta de los conductores (por ejemplo CONDUCTORES_HISPALIS): la app reparte cada archivo en su sitio y te lo enseña antes de subir. Las fechas en <u>subrayado</u> se cambian pulsando en ellas.</div>';
-  h += '<div style="border:1px solid var(--bd);border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th style="' + th + ';text-align:left">TRABAJADOR</th><th style="' + th + '">Nº DNI / NIE</th>' +
+  h += '<div style="border:1px solid var(--bd);border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th style="' + th + ';text-align:left;left:0;z-index:7">TRABAJADOR</th><th style="' + th + '">Nº DNI / NIE</th>' +
     _TD_TIPOS.map(([t]) => '<th style="' + th + '">' + cab(t) + '</th>').join('') + '<th style="' + th + '">TODO</th></tr></thead><tbody>';
   L.forEach(w => {
     let n = 0;
-    h += '<tr style="border-top:1px solid var(--bd)"><td style="padding:6px;font-weight:800;color:#111;white-space:nowrap;font-size:12.5px">' + esc(w.nombre) + '</td>'
+    h += '<tr style="border-top:1px solid var(--bd)"><td style="padding:6px;font-weight:800;color:#111;white-space:nowrap;font-size:12.5px;position:sticky;left:0;z-index:3;background:#fff;box-shadow:inset -2px 0 0 #cbd5e1">' + esc(w.nombre) + '</td>'   // v1461: el nombre se queda fijo al desplazarse a la derecha
     h += '<td style="padding:6px;color:#111;white-space:nowrap;font-size:12.5px;font-weight:700;text-align:center;font-family:var(--mn)">' + esc(String(w.dni || '').toUpperCase().trim() || '—') + '</td>';   // v1324: nº de DNI/NIE al lado del nombre
     _TD_TIPOS.forEach(([t]) => {
       const x = _td.docs.get(w.id + '|' + t), url = x && x.file_url ? (_td.firm.get(x.file_url) || x.file_url) : null;

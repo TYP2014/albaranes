@@ -1,3 +1,6 @@
+## v1461 — 15/12/2026
+- Documentación › Trabajadores: la columna del nombre se queda fija a la izquierda al desplazarse a la derecha.
+
 ## v1460 — 15/12/2026
 - Tacógrafo: la tractora nueva 3423NVF tiene grabada en el tacógrafo la matrícula 3423NVP por error del taller. Las descargas que lleguen como 3423NVP se apuntan al 3423NVF (fichero original intacto, con nota). Quitar el alias cuando el taller lo corrija.
 
