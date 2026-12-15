@@ -1,3 +1,6 @@
+## v1459 — 15/12/2026
+- Documentación › Empresa: nuevo tipo de documento "Inscripción gestor de residuos (NIMA)" (lo pide Control Demeter). Se reconoce solo por el nombre del archivo (NIMA) y no caduca.
+
 ## v1458 — 14/12/2026
 - Gastos: las facturas de Gasoil se cogen ahora del módulo Gasoil (todas las subidas: Solred, Petromiralles, Moeve, Soledad), no de la bandeja de correo, que solo existe desde noviembre y no traía Solred de TYP2014.
 - Si una factura ya está en Gastos (misma empresa y número), la nueva se aparta como repetida y no cuenta dos veces.

@@ -51614,9 +51614,10 @@ const _ED_TIPOS = [['ITA', 'ITA (trabajadores en alta)'], ['TC1', 'TC1 / RLC'], 
   // v1259 (JC): homologaciones fuera, no son cosa nuestra
   ['SEGURO_RC', 'Seguro responsabilidad civil'],
   // v1256: otros que piden e-coordina / Achilles / clientes (no Metacontratas)
-  ['PLAN_PRL', 'Plan de prevención'], ['SEGURO_ACC', 'Seguro accidentes convenio'], ['SEGURO_MERC', 'Seguro de mercancías'], ['IAE', 'IAE (alta + justificante)']];
+  ['PLAN_PRL', 'Plan de prevención'], ['SEGURO_ACC', 'Seguro accidentes convenio'], ['SEGURO_MERC', 'Seguro de mercancías'], ['IAE', 'IAE (alta + justificante)'],
+  ['NIMA', 'Inscripción gestor de residuos (NIMA)']];   // v1459 (JC 15/12/2026): lo pide Control Demeter
 // v1255: cómo se reconocen por el NOMBRE del archivo (y, si no, por el texto). Caducidad por defecto en meses (editable con ✏️); sin número = no caduca
-const _ED_EXTRA = [['SEGURO_ACC', /ACCIDENTES?.*CONVENIO|ACCID\.? Y CONVENIO|CONVENIO.*ACCIDENTE/, 12], ['SEGURO_MERC', /MERCANC[IÍ]AS/, 12], ['IAE', /(^|[^A-Z])IAE([^A-Z]|$)|IMPUESTO SOBRE ACTIVIDADES ECON/, 0],
+const _ED_EXTRA = [['NIMA', /(^|[^A-Z])NIMA([^A-Z]|$)|GESTOR DE RESIDUOS/, 0], ['SEGURO_ACC', /ACCIDENTES?.*CONVENIO|ACCID\.? Y CONVENIO|CONVENIO.*ACCIDENTE/, 12], ['SEGURO_MERC', /MERCANC[IÍ]AS/, 12], ['IAE', /(^|[^A-Z])IAE([^A-Z]|$)|IMPUESTO SOBRE ACTIVIDADES ECON/, 0],
   ['PLAN_PRL', /PLAN DE PREVENCI[OÓ]N/, 0], ['SEGURO_RC', /RESPONSABILIDAD CIVIL|(^|[^A-Z])RC([^A-Z]|$)/, 12], ['SERV_PREV', /SERVICIO DE PREVENCI|SERV(ICIO)?\.? ?PREV|\bSPA\b/, 12],
   ['MUTUA', /MUTUA/, 0], ['EVAL_RIESGOS', /EVALUACI[OÓ]N (DE )?RIESGOS|EVAL(UACION)?\.? ?RIESGOS/, 36], ['PLAN_PREV', /PLANIFICACI[OÓ]N PREVENTIVA|PLAN(IFICACION)?\.? ?PREV|(^|[^A-Z])PAP([^A-Z]|$)/, 12],
   ['INFO_PRL', /INFORMACI[OÓ]N (DE )?PRL|PTT\.?19\.?01|INFO\.? ?PRL/, 24], ['PROTOCOLO', /PROTOCOLO/, 24]];   // v1261: fuera el recibí de la herramienta IA (cosa de Holcim)
