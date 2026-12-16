@@ -1,3 +1,6 @@
+## v1469 — 16/12/2026
+- Subir factura de Transmargaz: si eliges el Excel en vez del PDF, avisa claro: "Elige el PDF de la FACTURA".
+
 ## v1468 — 16/12/2026
 - Subir factura de Transmargaz: si el fichero no es una foto, se manda a la IA como PDF siempre. Si falla, el chivato guarda el nombre, tipo y tamaño del fichero.
 

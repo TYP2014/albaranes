@@ -17494,6 +17494,7 @@ async function fiSubLeer(file) {
   try {
     const b = U.bytes, esPdf = /pdf/i.test(file.type) || /\.pdf\s*$/i.test(file.name) || (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46);   // v1467: también por el contenido (%PDF)
     console.log('[v1467] factura subida:', file.name, file.type, b.length, esPdf);
+    if (!esPdf && /\.(xlsx?|xlsm|csv|docx?)$/i.test(file.name)) { U.leido = null; U.estado = '⚠️ Has elegido un Excel/Word (' + file.name + '). Elige el PDF de la FACTURA de Transmargaz.'; _fiUpRender(); return; }   // v1469
     const esImg = !esPdf && (/^image\//i.test(file.type) || /\.(jpe?g|png|gif|webp|heic|bmp)$/i.test(file.name));
     let blk;
     if (esImg) { try { blk = { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await _fiImgJpeg(file) } }; } catch (eI) { blk = null; } }
