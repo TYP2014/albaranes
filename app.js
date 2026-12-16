@@ -19530,6 +19530,14 @@ function _itvDireccionCentro(centro, direccion) {
 // usen IGUAL el boton de WhatsApp de siempre y el nuevo boton de Compartir.
 // Antes estaba dentro de itvCitaWhatsApp; si se hubiera copiado y pegado, un
 // dia se cambiaria uno y el otro no.
+// v1464 (JC 16/12/2026): nombre del archivo de la cita = cita_DDMMAAAA_HHMM (p. ej. cita_16122026_1430).
+// Los ':' no valen en nombres de archivo de Windows, así que la hora va sin dos puntos.
+function _itvCitaNombre(r, id) {
+  const orig = _nombreArchivoDeUrl(r.file_url) || '', ext = (orig.match(/\.(jpe?g|png|pdf|webp)$/i) || ['.jpg'])[0].toLowerCase();
+  const f = String(r.fecha_cita || '').split('-'), h = String(r.hora_cita || '').replace(/[^0-9]/g, '').slice(0, 4);
+  if (f.length === 3) return 'cita_' + f[2] + f[1] + f[0] + (h ? '_' + h.padStart(4, '0') : '') + ext;
+  return orig || ('cita_' + String(r.matricula || id).replace(/[^\w.-]+/g, '_') + ext);
+}
 function _itvCitaTexto(r) {
   const dia = r.fecha_cita ? r.fecha_cita.split('-').reverse().join('/') : '';
   // v541: SIN EMOJIS. En el movil de JC y en el PC de la oficina salian todos
@@ -19604,7 +19612,7 @@ async function _compartirCita(ev, id) {
   const r = (itvCitasRecords || []).find(x => String(x.db_id) === String(id) || String(x.id) === String(id));
   if (!r) return;
   if (!hasValidUrl(r.file_url)) { toast('Esta cita no tiene foto', 'err'); return; }
-  const nombre = _nombreArchivoDeUrl(r.file_url) || ('cita_' + String(r.matricula || id).replace(/[^\w.-]+/g, '_') + '.jpg');
+  const nombre = _itvCitaNombre(r, id);   // v1464
   await _compartirCitaGenerico(_itvCitaTexto(r), r.file_url, nombre, () => {
     _descargarCita(null, id);
     itvCitaWhatsApp(id);
@@ -19616,7 +19624,7 @@ async function _descargarCita(ev, id) {
   if (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {} }
   const r = (itvCitasRecords || []).find(x => String(x.db_id) === String(id) || String(x.id) === String(id));
   if (!r || !hasValidUrl(r.file_url)) { toast('Esta cita no tiene foto para descargar', 'err'); return; }
-  const nombre = _nombreArchivoDeUrl(r.file_url) || ('cita_' + String(r.matricula || id).replace(/[^\w.-]+/g, '_') + '.jpg');
+  const nombre = _itvCitaNombre(r, id);   // v1464
   try {
     const resp = await fetch(r.file_url);
     if (!resp.ok) throw new Error('descarga ' + resp.status);

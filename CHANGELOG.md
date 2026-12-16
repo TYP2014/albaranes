@@ -1,3 +1,6 @@
+## v1464 — 16/12/2026
+- Citas ITV: la foto de la cita se descarga y se comparte con el nombre cita_DDMMAAAA_HHMM (p. ej. cita_16122026_1430).
+
 ## v1463 — 16/12/2026
 - Citas ITV: vuelve el botón de descargar la foto, a la derecha del de WhatsApp.
 
