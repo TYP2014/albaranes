@@ -17492,7 +17492,8 @@ async function fiSubLeer(file) {
   if (!file || !_fiUp) return;
   const U = _fiUp; U.file = file; U.bytes = new Uint8Array(await file.arrayBuffer()); U.leido = null; U.estado = '🤖 Leyendo la factura…'; _fiUpRender();
   try {
-    const esPdf = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name);
+    const b = U.bytes, esPdf = /pdf/i.test(file.type) || /\.pdf\s*$/i.test(file.name) || (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46);   // v1467: también por el contenido (%PDF)
+    console.log('[v1467] factura subida:', file.name, file.type, b.length, esPdf);
     const blk = esPdf ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: _feB64(await _fiPdfRecorte(U.bytes)) } } : { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await _fiImgJpeg(file) } };
     const prompt = 'Es una factura de una empresa de transportes a otra empresa de transportes. Devuelve SOLO un JSON (sin texto alrededor) con: {"numero":"nº de factura","fecha":"AAAA-MM-DD (fecha de la factura)","cif_cliente":"CIF/NIF del CLIENTE (a quién va dirigida, NO el del emisor)","base":número (base imponible total),"iva":número (cuota de IVA en euros),"total":número (TOTAL factura)}. Números con punto decimal, sin símbolo €. Si un dato no aparece, null.';
     const res = await fetch(IA_PROXY_URL, { method: 'POST', headers: await _iaCabeceras(), body: JSON.stringify({ model: 'claude-haiku-4-5', max_tokens: 800, messages: [{ role: 'user', content: [blk, { type: 'text', text: prompt }] }] }) });

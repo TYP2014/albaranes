@@ -1,3 +1,6 @@
+## v1467 — 16/12/2026
+- Subir factura de Transmargaz: el PDF se reconoce también por su contenido (no solo por el nombre o el tipo que da Windows). Antes salía "formato de imagen no válido".
+
 ## v1466 — 16/12/2026
 - Subir factura de Transmargaz: arreglado el error de la IA (HTTP 400). Si el PDF tiene muchas páginas de detalle, a la IA solo van la 1ª y las 2 últimas (donde están los totales); las fotos se pasan a JPEG. Si vuelve a fallar, sale el motivo exacto.
 
