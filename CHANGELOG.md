@@ -1,3 +1,6 @@
+## v1462 — 16/12/2026
+- Citas ITV: un solo botón de envío (icono de WhatsApp) que manda siempre el texto y la foto juntos. Fuera el botón de descargar y el 📤.
+
 ## v1461 — 15/12/2026
 - Documentación › Trabajadores: la columna del nombre se queda fija a la izquierda al desplazarse a la derecha.
 
