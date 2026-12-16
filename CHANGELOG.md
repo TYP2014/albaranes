@@ -1,3 +1,6 @@
+## v1463 — 16/12/2026
+- Citas ITV: vuelve el botón de descargar la foto, a la derecha del de WhatsApp.
+
 ## v1462 — 16/12/2026
 - Citas ITV: un solo botón de envío (icono de WhatsApp) que manda siempre el texto y la foto juntos. Fuera el botón de descargar y el 📤.
 
