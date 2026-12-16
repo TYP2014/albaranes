@@ -1,3 +1,6 @@
+## v1466 — 16/12/2026
+- Subir factura de Transmargaz: arreglado el error de la IA (HTTP 400). Si el PDF tiene muchas páginas de detalle, a la IA solo van la 1ª y las 2 últimas (donde están los totales); las fotos se pasan a JPEG. Si vuelve a fallar, sale el motivo exacto.
+
 ## v1465 — 16/12/2026
 - A factura Híspalis / Transmargaz: en Transmargaz, botón 📤 Subir su factura. La IA lee nº, fecha, base, IVA y total y dice si cuadra con lo calculado en la app (y la diferencia). Se guarda en el Registro de facturas (nueva pestaña Transmargaz) y se puede enviar a Quipu gastos.
 

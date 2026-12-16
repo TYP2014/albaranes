@@ -17471,19 +17471,36 @@ function _fiUpComparar() {
   if (base != null && Math.abs(base - D.base) > 1) h += '<div style="color:#b91c1c;font-weight:700;margin-top:4px">Base: su factura ' + _fiN(base, 2) + ' € · calculado ' + _fiN(D.base, 2) + ' € · diferencia ' + (base - D.base > 0 ? '+' : '') + _fiN(base - D.base, 2) + ' €</div>';
   el.innerHTML = h;
 }
+// v1466: la factura de Transmargaz lleva muchas páginas de detalle: a la IA solo van la 1ª y las 2 últimas (ahí están
+// los totales). Las fotos se pasan a JPEG (la IA no admite HEIC ni otros formatos).
+async function _fiPdfRecorte(bytes) {
+  try { if (typeof PDFLib === 'undefined') return bytes;
+    const src = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true }), n = src.getPageCount(); if (n <= 3) return bytes;
+    const out = await PDFLib.PDFDocument.create(), idx = [0, n - 2, n - 1];
+    (await out.copyPages(src, idx)).forEach(p => out.addPage(p));
+    return new Uint8Array(await out.save());
+  } catch (e) { console.warn('[v1466] recorte PDF:', e); return bytes; }
+}
+async function _fiImgJpeg(file) {
+  const url = URL.createObjectURL(file);
+  try { const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('formato de imagen no válido')); i.src = url; });
+    const k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+  } finally { URL.revokeObjectURL(url); }
+}
 async function fiSubLeer(file) {
   if (!file || !_fiUp) return;
   const U = _fiUp; U.file = file; U.bytes = new Uint8Array(await file.arrayBuffer()); U.leido = null; U.estado = '🤖 Leyendo la factura…'; _fiUpRender();
   try {
     const esPdf = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name);
-    const blk = esPdf ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: _feB64(U.bytes) } } : { type: 'image', source: { type: 'base64', media_type: file.type || 'image/jpeg', data: _feB64(U.bytes) } };
+    const blk = esPdf ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: _feB64(await _fiPdfRecorte(U.bytes)) } } : { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await _fiImgJpeg(file) } };
     const prompt = 'Es una factura de una empresa de transportes a otra empresa de transportes. Devuelve SOLO un JSON (sin texto alrededor) con: {"numero":"nº de factura","fecha":"AAAA-MM-DD (fecha de la factura)","cif_cliente":"CIF/NIF del CLIENTE (a quién va dirigida, NO el del emisor)","base":número (base imponible total),"iva":número (cuota de IVA en euros),"total":número (TOTAL factura)}. Números con punto decimal, sin símbolo €. Si un dato no aparece, null.';
     const res = await fetch(IA_PROXY_URL, { method: 'POST', headers: await _iaCabeceras(), body: JSON.stringify({ model: 'claude-haiku-4-5', max_tokens: 800, messages: [{ role: 'user', content: [blk, { type: 'text', text: prompt }] }] }) });
-    if (!res.ok) throw new Error('IA HTTP ' + res.status);
+    if (!res.ok) { let m = ''; try { const ej = await res.json(); m = (ej && ej.error && ej.error.message) || ''; } catch (e0) {} throw new Error('IA HTTP ' + res.status + (m ? ' · ' + m : '')); }
     const j = await res.json(), t = j.content.map(x => x.text || '').join('').replace(/```json|```/g, '').trim();
     const L = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
     const cif = String(L.cif_cliente || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    L.empresa = _SUBF_CIF[cif] || '';
+    L.empresa = _SUBF_CIF[cif] || 'TYP';
     U.leido = L; U.estado = '';
   } catch (e) { console.error('[v1465] IA factura Transmargaz:', e); U.leido = { numero: '', fecha: '', empresa: '', base: '', iva: '', total: '' }; U.estado = '⚠️ La IA no pudo leerla (' + (e.message || e) + '): rellena los datos a mano.'; }
   _fiUpRender();
