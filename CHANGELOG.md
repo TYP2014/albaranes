@@ -1,3 +1,6 @@
+## v1474 — 16/12/2026
+- Promsa serie N (capturas "Albarán en curso"): si la IA cruza proveedor y cliente, se corrige solo: proveedor Promotora Mediterránea-2, cliente Llantada e Hijos y origen por el número (N 3xxxx/4xxxx Llinars, N-2xxxx Olesa).
+
 ## v1473 — 16/12/2026
 - Albaranes Promsa (Promotora Mediterránea): el origen se pone por la SERIE del número. N-2xxxx = Olesa de Bonesvalls · N 3xxxx / N 4xxxx = Llinars del Vallès (las capturas "Albarán en curso", ej. N 40592, salían con origen Montcada Mortero).
 

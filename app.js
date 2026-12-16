@@ -5864,12 +5864,16 @@ async function _processOne(it, type, key, timeoutMs) {
         // "Albarán en curso" de Llinars: la IA ponía "Montcada Mortero" de origen y había que cambiarlo a mano).
         // Filtro en CÓDIGO por el número (las reglas de prompt no son fiables). Ej. real: N 40592 → Llinars.
         {
-          const _pv = String(data.proveedor || ''), _al = String(data.albaran || '').trim();
+          const _pv = String(data.proveedor || ''), _cl = String(data.cliente || ''), _al = String(data.albaran || '').trim();
           const _mN = _al.match(/^N\s*-?\s*(\d{5})$/i);
-          if (_mN && /Promotora|Promsa|Molins/i.test(_pv)) {
+          // v1474: en la captura "Albarán en curso" la IA a veces CRUZA proveedor y cliente (proveedor = Llantada,
+          // cliente = Promotora). Se detecta mirando los DOS campos y se dejan fijos: proveedor Promotora, cliente Llantada.
+          if (_mN && /Promotora|Promsa|Molins|Llantada/i.test(_pv + ' ' + _cl)) {
             const _n = parseInt(_mN[1], 10), _ori = _n >= 35000 ? 'Llinars del Vallès' : 'Olesa de Bonesvalls';
-            if (data.planta !== _ori) console.log('[v1473 Promsa serie N] ' + _al + ': origen "' + (data.planta || '') + '" → "' + _ori + '"');
+            console.log('[v1473 Promsa serie N] ' + _al + ': origen "' + (data.planta || '') + '" → "' + _ori + '" · proveedor "' + _pv + '" · cliente "' + _cl + '"');
             data.planta = _ori;
+            data.proveedor = 'Promotora Mediterránea-2, S.A.U.';
+            if (!_cl || /Promotora|Promsa|Molins|Llantada/i.test(_cl)) data.cliente = 'Llantada e Hijos, S.L.';
           }
         }
 
