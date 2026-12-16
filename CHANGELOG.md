@@ -1,3 +1,6 @@
+## v1470 — 16/12/2026
+- Reconocimientos médicos: un solo botón de envío (WhatsApp), como en Citas ITV. Si la cita tiene documento, manda el texto con toda la información y el documento juntos; si no, solo el texto. Fuera el botón Compartir. Descargar sigue en su columna.
+
 ## v1469 — 16/12/2026
 - Subir factura de Transmargaz: si eliges el Excel en vez del PDF, avisa claro: "Elige el PDF de la FACTURA".
 

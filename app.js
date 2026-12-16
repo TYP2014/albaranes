@@ -32870,8 +32870,7 @@ function renderRecmed() {
         ? '<button class="btn bs" style="font-size:13px;padding:7px 12px;font-weight:700;color:#111" onclick="recmedDescargar(\'' + c.id + '\')" title="' + esc(c.archivo_nombre || 'documento') + '">⬇ Descargar</button>'
         : '<span style="color:var(--tx);font-size:12px">sin doc.</span>') + '</td>' +
       '<td style="padding:10px 10px;white-space:nowrap;text-align:right">' +
-        '<button class="btn bs" style="font-size:13px;padding:7px 12px;font-weight:700;color:#111" onclick="recmedWhatsApp(\'' + c.id + '\')" title="Mandar recordatorio por WhatsApp">WhatsApp</button> ' +
-        (c.archivo_path ? '<button class="btn bs" style="font-size:13px;padding:7px 12px;font-weight:700;color:#111" onclick="recmedCompartir(\'' + c.id + '\')" title="Compartir el documento y el texto de una vez (móvil)">Compartir</button> ' : '') +
+        '<button class="btn bs" style="font-size:13px;padding:7px 12px;font-weight:700;color:#111" onclick="recmedEnviar(\'' + c.id + '\')" title="Enviar la cita: texto con toda la información' + (c.archivo_path ? ' y el documento' : '') + '">WhatsApp</button> ' +   // v1470: un solo botón (como en Citas ITV)
         (c.estado === 'pendiente' ? '<button class="btn bs" style="font-size:13px;padding:7px 12px;font-weight:700;color:#111" onclick="recmedMarcarHecha(\'' + c.id + '\')">Hecha</button> ' : '') +
         '<button class="btn bs" style="font-size:13px;padding:7px 12px;font-weight:700;color:#111" onclick="openRecmedEdit(\'' + c.id + '\')">Editar</button>' +
       '</td></tr>';
@@ -33181,6 +33180,11 @@ function recmedWhatsApp(id) {
 // OJO, aqui el archivo NO tiene URL publica: vive en el bucket privado
 // `documentos`, asi que hay que pedir antes una URL firmada, igual que hace
 // recmedDescargar. Suele ser el PDF de la carta de la mutua (tambien vale).
+// v1470 (JC 16/12/2026): un solo botón de envío, como en Citas ITV: con documento → texto + documento juntos; sin documento → solo el texto.
+function recmedEnviar(id) {
+  const c = tallerRecmed.find(x => x.id === id); if (!c) return;
+  if (c.archivo_path) recmedCompartir(id); else recmedWhatsApp(id);
+}
 async function recmedCompartir(id) {
   const c = tallerRecmed.find(x => x.id === id);
   if (!c) return;
