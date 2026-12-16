@@ -1,3 +1,6 @@
+## v1472 — 16/12/2026
+- Cobertura ALQUILADA: quitada la llave del recuadro (solo el texto, ej. TIP · ALQUILADA POR HOLCIM).
+
 ## v1471 — 16/12/2026
 - Taller / Documentación: nuevo tipo de cobertura 🔑 ALQUILADA (cisternas de TIP, Silorain…). El recuadro dice de quién es y quién la alquila (ej. TIP · ALQUILADA POR HOLCIM), para saber a quién llamar en una avería o desgaste. Anotadas las 12 cisternas alquiladas.
 
