@@ -17494,7 +17494,11 @@ async function fiSubLeer(file) {
   try {
     const b = U.bytes, esPdf = /pdf/i.test(file.type) || /\.pdf\s*$/i.test(file.name) || (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46);   // v1467: también por el contenido (%PDF)
     console.log('[v1467] factura subida:', file.name, file.type, b.length, esPdf);
-    const blk = esPdf ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: _feB64(await _fiPdfRecorte(U.bytes)) } } : { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await _fiImgJpeg(file) } };
+    const esImg = !esPdf && (/^image\//i.test(file.type) || /\.(jpe?g|png|gif|webp|heic|bmp)$/i.test(file.name));
+    let blk;
+    if (esImg) { try { blk = { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await _fiImgJpeg(file) } }; } catch (eI) { blk = null; } }
+    if (!blk) blk = { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: _feB64(await _fiPdfRecorte(U.bytes)) } };   // v1468: si no es foto, se manda como PDF
+    U.info = file.name + ' · tipo "' + (file.type || '-') + '" · ' + b.length + ' bytes · empieza por "' + String.fromCharCode.apply(null, Array.from(b.slice(0, 8))).replace(/[^\x20-\x7e]/g, '?') + '"';
     const prompt = 'Es una factura de una empresa de transportes a otra empresa de transportes. Devuelve SOLO un JSON (sin texto alrededor) con: {"numero":"nº de factura","fecha":"AAAA-MM-DD (fecha de la factura)","cif_cliente":"CIF/NIF del CLIENTE (a quién va dirigida, NO el del emisor)","base":número (base imponible total),"iva":número (cuota de IVA en euros),"total":número (TOTAL factura)}. Números con punto decimal, sin símbolo €. Si un dato no aparece, null.';
     const res = await fetch(IA_PROXY_URL, { method: 'POST', headers: await _iaCabeceras(), body: JSON.stringify({ model: 'claude-haiku-4-5', max_tokens: 800, messages: [{ role: 'user', content: [blk, { type: 'text', text: prompt }] }] }) });
     if (!res.ok) { let m = ''; try { const ej = await res.json(); m = (ej && ej.error && ej.error.message) || ''; } catch (e0) {} throw new Error('IA HTTP ' + res.status + (m ? ' · ' + m : '')); }
@@ -17503,7 +17507,7 @@ async function fiSubLeer(file) {
     const cif = String(L.cif_cliente || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     L.empresa = _SUBF_CIF[cif] || 'TYP';
     U.leido = L; U.estado = '';
-  } catch (e) { console.error('[v1465] IA factura Transmargaz:', e); U.leido = { numero: '', fecha: '', empresa: '', base: '', iva: '', total: '' }; U.estado = '⚠️ La IA no pudo leerla (' + (e.message || e) + '): rellena los datos a mano.'; }
+  } catch (e) { console.error('[v1468] IA factura Transmargaz:', e, '| fichero:', U.info || ''); U.leido = { numero: '', fecha: '', empresa: '', base: '', iva: '', total: '' }; U.estado = '⚠️ La IA no pudo leerla (' + (e.message || e) + '): rellena los datos a mano.'; }
   _fiUpRender();
 }
 async function fiSubGuardar(yaEnQuipu) {

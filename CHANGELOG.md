@@ -1,3 +1,6 @@
+## v1468 — 16/12/2026
+- Subir factura de Transmargaz: si el fichero no es una foto, se manda a la IA como PDF siempre. Si falla, el chivato guarda el nombre, tipo y tamaño del fichero.
+
 ## v1467 — 16/12/2026
 - Subir factura de Transmargaz: el PDF se reconoce también por su contenido (no solo por el nombre o el tipo que da Windows). Antes salía "formato de imagen no válido".
 
