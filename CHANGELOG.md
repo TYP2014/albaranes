@@ -1,3 +1,6 @@
+## v1471 — 16/12/2026
+- Taller / Documentación: nuevo tipo de cobertura 🔑 ALQUILADA (cisternas de TIP, Silorain…). El recuadro dice de quién es y quién la alquila (ej. TIP · ALQUILADA POR HOLCIM), para saber a quién llamar en una avería o desgaste. Anotadas las 12 cisternas alquiladas.
+
 ## v1470 — 16/12/2026
 - Reconocimientos médicos: un solo botón de envío (WhatsApp), como en Citas ITV. Si la cita tiene documento, manda el texto con toda la información y el documento juntos; si no, solo el texto. Fuera el botón Compartir. Descargar sigue en su columna.
 
