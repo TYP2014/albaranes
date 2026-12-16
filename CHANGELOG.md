@@ -1,3 +1,6 @@
+## v1473 — 16/12/2026
+- Albaranes Promsa (Promotora Mediterránea): el origen se pone por la SERIE del número. N-2xxxx = Olesa de Bonesvalls · N 3xxxx / N 4xxxx = Llinars del Vallès (las capturas "Albarán en curso", ej. N 40592, salían con origen Montcada Mortero).
+
 ## v1472 — 16/12/2026
 - Cobertura ALQUILADA: quitada la llave del recuadro (solo el texto, ej. TIP · ALQUILADA POR HOLCIM).
 

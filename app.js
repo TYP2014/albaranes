@@ -5859,6 +5859,20 @@ async function _processOne(it, type, key, timeoutMs) {
           }
         }
 
+        // v1473 (JC 16/12/2026): Promsa (Promotora Mediterránea) numera cada cantera con su serie "N":
+        // N-2xxxx = OLESA DE BONESVALLS · N 3xxxx/4xxxx = LLINARS DEL VALLÈS (las capturas de la app
+        // "Albarán en curso" de Llinars: la IA ponía "Montcada Mortero" de origen y había que cambiarlo a mano).
+        // Filtro en CÓDIGO por el número (las reglas de prompt no son fiables). Ej. real: N 40592 → Llinars.
+        {
+          const _pv = String(data.proveedor || ''), _al = String(data.albaran || '').trim();
+          const _mN = _al.match(/^N\s*-?\s*(\d{5})$/i);
+          if (_mN && /Promotora|Promsa|Molins/i.test(_pv)) {
+            const _n = parseInt(_mN[1], 10), _ori = _n >= 35000 ? 'Llinars del Vallès' : 'Olesa de Bonesvalls';
+            if (data.planta !== _ori) console.log('[v1473 Promsa serie N] ' + _al + ': origen "' + (data.planta || '') + '" → "' + _ori + '"');
+            data.planta = _ori;
+          }
+        }
+
         // v107AV: regla específica PUIGFEL / COVA SOLERA (escombro de hormigón
         // que sale de una planta/obra Holcim → vertedero Puigfel/Cova Solera en
         // Rubí). A diferencia de Girona Runes (origen fijo Celra), aquí el
