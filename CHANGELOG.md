@@ -1,3 +1,6 @@
+## v1465 — 16/12/2026
+- A factura Híspalis / Transmargaz: en Transmargaz, botón 📤 Subir su factura. La IA lee nº, fecha, base, IVA y total y dice si cuadra con lo calculado en la app (y la diferencia). Se guarda en el Registro de facturas (nueva pestaña Transmargaz) y se puede enviar a Quipu gastos.
+
 ## v1464 — 16/12/2026
 - Citas ITV: la foto de la cita se descarga y se comparte con el nombre cita_DDMMAAAA_HHMM (p. ej. cita_16122026_1430).
 

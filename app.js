@@ -11284,7 +11284,7 @@ function liqRender() {
 // ============================================================================
 let _subf = { filas: [], liqs: [], sub: '', anio: new Date().getFullYear() };
 // v1433 (JC 10/12/2026): la factura mensual de Híspalis (A factura Híspalis) va también a este registro y a Quipu GASTOS de TYP2014.
-const _SUBF_EXTRA = { 'TTES HISPALIS 2016': { corto: 'Híspalis' } };
+const _SUBF_EXTRA = { 'TTES HISPALIS 2016': { corto: 'Híspalis' }, 'TRANSMARGAZ 2018': { corto: 'Transmargaz' } };   // v1465: Transmargaz (su factura se sube en A factura Híspalis / Transmargaz)
 const _subfInfo = k => LIQ_AUTONOMOS[k] || _SUBF_EXTRA[k] || null;
 const _SUBF_CIF = { B90172735: 'TYP', B90286337: 'HISPALIS', B02657435: 'PORTES' };
 // v1407 (JC): en pantalla Portes 2014 Import se llama IMPORT (la clave interna sigue siendo PORTES).
@@ -11327,7 +11327,7 @@ function subfRender() {
       return '<button class="btn ' + (act ? 'bp' : 'bs') + '" style="font-size:12px;padding:8px 12px" onclick="_subf.sub=\'' + esc(k) + '\';subfRender()">' + esc(cor(k)) + ' (' + n + ')' + (fa ? ' <span style="background:#f59e0b;color:#111;border-radius:8px;padding:0 6px;font-size:11px;margin-left:3px" title="Meses con liquidación guardada sin su factura">⏳' + fa + '</span>' : '') + '</button>'; }).join('') + '</div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'
     + '<select class="fil-sel" onchange="_subf.anio=+this.value;subfCargar()">' + anios.map(y => '<option' + (y === _subf.anio ? ' selected' : '') + '>' + y + '</option>').join('') + '</select>'
-    + (LIQ_AUTONOMOS[_subf.sub] ? '<button class="btn bp" style="margin-left:auto" onclick="subfSubirAbrir(_subf.sub)">📤 Subir factura de ' + esc(cor(_subf.sub)) + '</button>' : '<span style="margin-left:auto;font-size:12px;color:var(--mu)">Se hace en Facturación › A factura Híspalis (botón 🧾 Guardar factura y enviar a Quipu)</span>') + '</div>';
+    + (LIQ_AUTONOMOS[_subf.sub] ? '<button class="btn bp" style="margin-left:auto" onclick="subfSubirAbrir(_subf.sub)">📤 Subir factura de ' + esc(cor(_subf.sub)) + '</button>' : '<span style="margin-left:auto;font-size:12px;color:var(--mu)">' + (_subf.sub === 'TRANSMARGAZ 2018' ? 'Se sube en Facturación › A factura Híspalis / Transmargaz (botón 📤 Subir su factura)' : 'Se hace en Facturación › A factura Híspalis (botón 🧾 Guardar factura y enviar a Quipu)') + '</span>') + '</div>';
   if (!rows.length) h += '<div style="padding:12px;color:var(--mu);font-size:13px">No hay facturas de ' + esc(cor(_subf.sub)) + ' en ' + _subf.anio + '.</div>';
   else {
     const th = 'padding:6px 8px;text-align:left;font-size:12px;border-bottom:2px solid var(--bd)';
@@ -17288,6 +17288,7 @@ function fiRender() {
       '<button class="btn bs" onclick="fiFacturaGuardar(true)" style="font-weight:800;font-size:14px" title="Solo descarga el PDF para verlo; no guarda ni envía">👁 Ver PDF</button>' +
       (ya ? '<span style="font-size:14px;font-weight:700;color:' + (ya.quipu_at && ya.quipu_ing_at ? '#15803d' : '#b45309') + '">Nº ' + esc(ya.numero || '') + ' a ' + esc(_subfEmpTxt(ya.empresa)) + ' · ' + (ya.quipu_at ? '✓ gastos ' + esc(_subfEmpTxt(ya.empresa)) : '⏳ gastos sin enviar') + ' · ' + (ya.quipu_ing_at ? '✓ ingresos Híspalis' : '⏳ ingresos Híspalis sin enviar') + (Math.abs(Number(ya.total || 0) - D.total) > 0.009 ? ' · <span style="color:#b91c1c">el total ha cambiado (' + _fiN(ya.total, 2) + ' €)</span>' : '') + '</span>' : '');
   }
+  if (_FI_SUBIDA[D.emp]) h += _fiSubidaHtml(D);   // v1465: su factura subida y si cuadra
   h += '</div>';
   out.innerHTML = h;
 }
@@ -17298,6 +17299,7 @@ function fiRender() {
 // ============================================================================
 const _FI_SUB = { HISPALIS: 'TTES HISPALIS 2016' };
 async function _fiCargarFra(D) {
+  await _fiCargarSubida(D);   // v1465
   try { const [a, m] = D.ym.split('-').map(Number), sub = _FI_SUB[D.emp]; if (!sub) return;
     const { data } = await sb.from('subcontratado_facturas').select('*').eq('subcontratado', sub).eq('origen', 'app').order('anio', { ascending: false }).order('mes', { ascending: false }).limit(24);
     D.fra = (data || []).find(r => r.anio === a && r.mes === m) || null;
@@ -17401,6 +17403,111 @@ async function fiFacturaGuardar(soloVer) {
     else toast('✓ Guardada (ya estaba en los dos Quipu, mismo total)', 'ok');
     D.fra = r; fiRender(); if (typeof subfCargar === 'function' && document.getElementById('subfOut')) subfCargar();
   } catch (e) { console.error('[v1433] factura Híspalis:', e); toast('⚠️ No se pudo: ' + (e.message || e), 'err'); }
+}
+
+// ============================================================================
+// v1465 (JC 16/12/2026): TRANSMARGAZ nos hace su factura. Se sube aquí (como la de los subcontratados) y la app
+// dice si SUMA IGUAL que lo calculado en esta pantalla. Se guarda en el Registro de facturas (pestaña Transmargaz).
+// ============================================================================
+const _FI_SUBIDA = { TRANSMARGAZ: 'TRANSMARGAZ 2018' };
+async function _fiCargarSubida(D) {
+  D.subidas = [];
+  const sub = _FI_SUBIDA[D.emp]; if (!sub) return;
+  try { const [a, m] = D.ym.split('-').map(Number);
+    const { data } = await sb.from('subcontratado_facturas').select('*').eq('subcontratado', sub).eq('anio', a).eq('mes', m).eq('origen', 'subida').order('created_at', { ascending: false });
+    D.subidas = data || [];
+  } catch (e) { console.warn('[v1465] facturas subidas:', e); }
+}
+function _fiCuadra(tot, calc) {
+  if (tot == null || isNaN(tot)) return '';
+  const dif = _fiR2(Number(tot) - Number(calc));
+  return Math.abs(dif) <= 1 ? '<span style="color:#15803d;font-weight:800">✓ Cuadra con lo calculado (' + _fiN(calc, 2) + ' €)</span>'
+    : '<span style="color:#b91c1c;font-weight:800">✗ NO cuadra: su factura ' + _fiN(tot, 2) + ' € · calculado ' + _fiN(calc, 2) + ' € · diferencia ' + (dif > 0 ? '+' : '') + _fiN(dif, 2) + ' €</span>';
+}
+function _fiSubidaHtml(D) {
+  let h = '<button class="btn" onclick="fiSubirAbrir()" style="background:#7c3aed;color:#fff;font-weight:800;font-size:15px;padding:9px 16px;margin-left:10px">📤 Subir su factura</button>';
+  if (!D.subidas.length) return h + '<span style="font-size:14px;font-weight:700;color:#b45309">⏳ Aún no está subida la factura de ' + esc(_FI_NOM[D.emp]) + ' de ' + esc(_fiMesTxt(D.ym)) + '</span>';
+  D.subidas.forEach(r => { h += '<div style="flex-basis:100%;font-size:14.5px;font-weight:700;color:#111;margin-top:4px">Su factura nº ' + esc(r.numero || '?') + ' a ' + esc(_subfEmpTxt(r.empresa)) + ' · total ' + _fiN(r.total, 2) + ' € · ' + _fiCuadra(r.total, D.total)
+    + ' <button class="btn bs" style="font-size:12px;padding:2px 8px" onclick="fiSubidaVer(\'' + r.id + '\')">📄 Ver</button>'
+    + (r.quipu_at ? ' <span style="color:#15803d;font-size:12.5px">✓ en Quipu gastos</span>' : ' <span style="color:#b45309;font-size:12.5px">⏳ sin enviar a Quipu (desde el Registro de facturas)</span>') + '</div>'; });
+  return h;
+}
+async function fiSubidaVer(id) {
+  const r = ((_fiDatos && _fiDatos.subidas) || []).find(x => x.id === id); if (!r || !r.file_path) return;
+  const { data, error } = await sb.storage.from('documentos').createSignedUrl(r.file_path, 600);
+  if (error) { toast('No se pudo abrir: ' + error.message, 'err'); return; }
+  window.open(data.signedUrl, '_blank', 'noopener');
+}
+let _fiUp = null;
+function fiSubirAbrir() {
+  const D = _fiDatos; if (!D || !_FI_SUBIDA[D.emp]) return;
+  _fiUp = { file: null, bytes: null, leido: null, estado: '', guardando: false };
+  document.getElementById('fiUpOv')?.remove();
+  const ov = document.createElement('div'); ov.id = 'fiUpOv'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9100;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 8px';
+  ov.innerHTML = '<div id="fiUpBox" style="background:#fff;color:#111;border-radius:12px;padding:18px 20px;width:min(680px,94vw);font-family:var(--mn)"></div>';
+  document.body.appendChild(ov); _fiUpRender();
+}
+function _fiUpCerrar() { document.getElementById('fiUpOv')?.remove(); _fiUp = null; }
+function _fiUpRender() {
+  const box = document.getElementById('fiUpBox'), D = _fiDatos, U = _fiUp; if (!box || !D || !U) return;
+  const inp = 'padding:6px 8px;border:1px solid #ccc;border-radius:6px;font-size:13.5px;width:100%;box-sizing:border-box';
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800;font-size:16px">📤 Factura de ' + esc(_FI_NOM[D.emp]) + ' · ' + esc(_fiMesTxt(D.ym)) + '</div><button class="btn bs" onclick="_fiUpCerrar()">✕</button></div>'
+    + '<div style="margin-top:8px;font-size:13px">Calculado en la app para este mes: base <b>' + _fiN(D.base, 2) + ' €</b> · total <b>' + _fiN(D.total, 2) + ' €</b></div>'
+    + '<div style="margin-top:10px"><input type="file" id="fiUpFile" aria-label="Factura de Transmargaz" accept="application/pdf,image/*" onchange="fiSubLeer(this.files[0])"></div>';
+  if (U.estado) h += '<div style="margin-top:8px;font-size:13px;color:#444">' + esc(U.estado) + '</div>';
+  if (U.leido) {
+    const L = U.leido, f = (k, t) => '<label style="font-size:11.5px">' + t + '<br><input style="' + inp + '" value="' + esc(L[k] == null ? '' : String(k === 'empresa' ? _subfEmpTxt(L[k]) : L[k])) + '" oninput="_fiUp.leido.' + k + '=' + (k === 'empresa' ? '_subfEmpKey(this.value)' : 'this.value') + ';_fiUpComparar()"></label>';
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">' + f('numero', 'Nº factura') + f('fecha', 'Fecha (aaaa-mm-dd)') + f('empresa', 'Nos factura a (TYP / IMPORT)') + f('base', 'Base') + f('iva', 'IVA') + f('total', 'TOTAL') + '</div>'
+      + '<div id="fiUpCmp" style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#f8fafc"></div>'
+      + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn bs" onclick="_fiUpCerrar()">Cancelar</button><button class="btn bs" style="font-weight:800"' + (U.guardando ? ' disabled' : '') + ' onclick="fiSubGuardar(true)" title="Ya la subiste tú a Quipu: solo se guarda en el registro">Solo guardar (ya está en Quipu)</button><button class="btn" style="background:#15803d;color:#fff;font-weight:800"' + (U.guardando ? ' disabled' : '') + ' onclick="fiSubGuardar()">' + (U.guardando ? 'Guardando…' : 'Guardar y enviar a Quipu gastos') + '</button></div>';
+  }
+  box.innerHTML = h; _fiUpComparar();
+}
+function _fiUpNum(v) { let t = String(v == null ? '' : v).replace(/[€\s]/g, ''); if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); const x = parseFloat(t); return isNaN(x) ? null : Math.round(x * 100) / 100; }
+function _fiUpComparar() {
+  const el = document.getElementById('fiUpCmp'), D = _fiDatos, U = _fiUp; if (!el || !D || !U || !U.leido) return;
+  const tot = _fiUpNum(U.leido.total), base = _fiUpNum(U.leido.base);
+  let h = tot == null ? '<span style="color:#b45309;font-weight:700">Pon el TOTAL para comparar</span>' : _fiCuadra(tot, D.total);
+  if (base != null && Math.abs(base - D.base) > 1) h += '<div style="color:#b91c1c;font-weight:700;margin-top:4px">Base: su factura ' + _fiN(base, 2) + ' € · calculado ' + _fiN(D.base, 2) + ' € · diferencia ' + (base - D.base > 0 ? '+' : '') + _fiN(base - D.base, 2) + ' €</div>';
+  el.innerHTML = h;
+}
+async function fiSubLeer(file) {
+  if (!file || !_fiUp) return;
+  const U = _fiUp; U.file = file; U.bytes = new Uint8Array(await file.arrayBuffer()); U.leido = null; U.estado = '🤖 Leyendo la factura…'; _fiUpRender();
+  try {
+    const esPdf = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name);
+    const blk = esPdf ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: _feB64(U.bytes) } } : { type: 'image', source: { type: 'base64', media_type: file.type || 'image/jpeg', data: _feB64(U.bytes) } };
+    const prompt = 'Es una factura de una empresa de transportes a otra empresa de transportes. Devuelve SOLO un JSON (sin texto alrededor) con: {"numero":"nº de factura","fecha":"AAAA-MM-DD (fecha de la factura)","cif_cliente":"CIF/NIF del CLIENTE (a quién va dirigida, NO el del emisor)","base":número (base imponible total),"iva":número (cuota de IVA en euros),"total":número (TOTAL factura)}. Números con punto decimal, sin símbolo €. Si un dato no aparece, null.';
+    const res = await fetch(IA_PROXY_URL, { method: 'POST', headers: await _iaCabeceras(), body: JSON.stringify({ model: 'claude-haiku-4-5', max_tokens: 800, messages: [{ role: 'user', content: [blk, { type: 'text', text: prompt }] }] }) });
+    if (!res.ok) throw new Error('IA HTTP ' + res.status);
+    const j = await res.json(), t = j.content.map(x => x.text || '').join('').replace(/```json|```/g, '').trim();
+    const L = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+    const cif = String(L.cif_cliente || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    L.empresa = _SUBF_CIF[cif] || '';
+    U.leido = L; U.estado = '';
+  } catch (e) { console.error('[v1465] IA factura Transmargaz:', e); U.leido = { numero: '', fecha: '', empresa: '', base: '', iva: '', total: '' }; U.estado = '⚠️ La IA no pudo leerla (' + (e.message || e) + '): rellena los datos a mano.'; }
+  _fiUpRender();
+}
+async function fiSubGuardar(yaEnQuipu) {
+  const D = _fiDatos, U = _fiUp; if (!D || !U || !U.leido || U.guardando) return;
+  const L = U.leido, emp = _subfEmpKey(L.empresa), sub = _FI_SUBIDA[D.emp];
+  if (!['TYP', 'PORTES'].includes(emp)) { toast('Pon a qué empresa nos factura: TYP o IMPORT', 'err'); return; }
+  const [yy, mm] = D.ym.split('-').map(Number);
+  U.guardando = true; _fiUpRender();
+  try {
+    const ext = (U.file.name.match(/\.[a-z0-9]+$/i) || ['.pdf'])[0].toLowerCase();
+    const path = 'subfacturas/' + _subfSlug(sub) + '/' + D.ym + '_' + Date.now() + ext;
+    const up = await sb.storage.from('documentos').upload(path, U.file, { upsert: false, contentType: U.file.type || undefined }); if (up.error) throw up.error;
+    const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(L.fecha || '').trim()) ? String(L.fecha).trim() : null;
+    const { data: r, error } = await sb.from('subcontratado_facturas').insert({ subcontratado: sub, anio: yy, mes: mm, origen: 'subida', empresa: emp, numero: String(L.numero || ''), fecha,
+      base: _fiUpNum(L.base), iva: _fiUpNum(L.iva), irpf: 0, total: _fiUpNum(L.total), liq_total: D.total, file_path: path, file_name: U.file.name,
+      quipu_at: yaEnQuipu ? new Date().toISOString() : null, notas: yaEnQuipu ? 'Subida a Quipu a mano' : null }).select().single();
+    if (error) throw error;
+    if (yaEnQuipu) toast('✅ Factura guardada en el registro (marcada como ya en Quipu)', 'ok');
+    else try { await _subfMandarQuipu(r, U.bytes); toast('✅ Factura guardada y enviada a Quipu gastos (' + _subfEmpTxt(emp) + ')', 'ok'); }
+    catch (e2) { toast('⚠️ Guardada en el registro, pero NO se envió a Quipu: ' + (e2.message || e2) + ' (reinténtalo desde el Registro de facturas)', 'err'); }
+    _fiUpCerrar(); await _fiCargarSubida(D); fiRender(); if (typeof subfCargar === 'function' && document.getElementById('subfOut')) subfCargar();
+  } catch (e) { U.guardando = false; _fiUpRender(); toast('No se pudo guardar: ' + (e.message || e), 'err'); }
 }
 
 // v820: nueva línea a mano / gasto (se guarda en fi_lineas)
