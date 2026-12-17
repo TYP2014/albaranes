@@ -40901,7 +40901,8 @@ function tacoPintarLista() {
 // v1460 (JC 15/12/2026): matriculas mal grabadas en el tacografo por el taller.
 // El fichero ORIGINAL no se toca (vale ante inspeccion); solo se apunta en la app
 // al camion correcto, con una nota. Quitar la linea cuando el taller lo corrija.
-const _TACO_MAT_ALIAS = { '3423NVP': '3423NVF' };   // tractora nueva de TYP2014: revision hecha con la matricula mal
+const _TACO_MAT_ALIAS = {};   // v1476 (17/12/2026): quitado 3423NVP→3423NVF, el taller ya corrigió la matrícula en el tacógrafo
+//   // tractora nueva de TYP2014: revision hecha con la matricula mal
 function _tacoAliasMat(r) {
   if (!r || !r.matricula) return;
   const k = String(r.matricula).replace(/[\s-]/g, '').toUpperCase(), bien = _TACO_MAT_ALIAS[k];

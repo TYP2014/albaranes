@@ -1,3 +1,7 @@
+## v1476 — 17/12/2026
+- Tacógrafo: quitado el arreglo de matrícula 3423NVP→3423NVF (_TACO_MAT_ALIAS vacío). El taller corrigió el calibrado y las descargas del 16/12 ya llegan como 3423NVF.
+- Para deshacer: volver a v1475.
+
 ## v1475 — 17/12/2026
 - Empleados: aviso de NÓMINAS arriba (degradado naranja-rosa), SOLO para JC (admin). Del día 28 a fin de mes lista todos los trabajadores de cualquier empresa con adelantos/descuentos/otros del cuadrante de Primas, bajas médicas, asuntos propios, permisos, faltas y excedencias del mes, y altas/bajas de empresa. Botón «Visto» lo oculta hasta el día siguiente; el día 1 desaparece solo.
 - Funciones nuevas: nomAvisoPintar, nomAvisoVisto (llamada desde empPintarEmpresas). Div #nomAviso en index.html.
