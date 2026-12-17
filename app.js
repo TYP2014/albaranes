@@ -31736,11 +31736,13 @@ async function primasTraerAlbaranes(soloIso, _opt) {
         Object.keys(d1.rutas).forEach(k => { dia.rutas[k] = (dia.rutas[k] || 0) + d1.rutas[k]; });
         Object.keys(d1.cuenta).forEach(k => { dia.cuenta[k] = (dia.cuenta[k] || 0) + d1.cuenta[k]; });
       });
-      const esFijoDia = lista.some(v1 => PRIMAS_VEHICULOS_FIJO_DIA[v1]);
+      // v1483 · JC 17/12/2026: el fijo del camion grua (25 €) sale de los VIAJES del propio camion grua,
+      // NO de la matricula escrita. Sin albaranes de la grua ese dia → no hay fijo (antes bastaba con
+      // tener 1270LST en VEHÍCULO o algo escrito en el parte para poner 25 €).
+      const listaConViajes = lista.filter(v1 => porVehDia[v1 + '|' + iso]);
+      const esFijoDia = listaConViajes.some(v1 => PRIMAS_VEHICULOS_FIJO_DIA[v1]);
       if (!dia) {
-        // v670: el camion grua no suele tener albaranes; si ese dia hay trabajo apuntado, cuenta igual
-        if (esFijoDia && (g('trabajo') || g('parte_conductor'))) dia = { rutas: {}, cuenta: {} };
-        else {
+        {
           const _w = _primasDate(iso).getDay(); if (_w >= 1 && _w <= 5) sinAlb++;
           // v801: ese día YA NO tiene albaranes (p. ej. se corrigió la fecha de uno) pero quedó guardado
           // el desglose ("1 PUERTO → sin regla...") y la prima que puso la app: se limpian. Lo escrito a mano no se toca.
@@ -31760,7 +31762,7 @@ async function primasTraerAlbaranes(soloIso, _opt) {
       _v730Hay = true;
       const rutas = dia.rutas;
       const resumen = Object.keys(rutas).sort((a, b) => rutas[b] - rutas[a]).map(k => rutas[k] + 'V. ' + k).join(' · ');
-      const prop = _primasPropone(dia.cuenta, lista, iso);
+      const prop = _primasPropone(dia.cuenta, listaConViajes, iso);   // v1483: solo cuentan los camiones con viajes ese dia
       const ausente = _primasAusente(g('parte_conductor'), g('notas'));   // v677: vacaciones / baja / festivo...
       if (ausente) prop.prima = 0;
       const tipos = prop.tipos || (esFijoDia ? 'CAMIÓN GRÚA' : '');

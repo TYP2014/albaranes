@@ -1,3 +1,8 @@
+## v1483 — 17/12/2026 · Primas: el fijo del camión grúa sale de los viajes, no de la matrícula
+- Antes bastaba con poner 1270LST (camión grúa) en VEHÍCULO, o algo en el parte del conductor, para que la app pusiera 25 € aunque ese día no hubiera ningún albarán de la grúa (caso Miguel Piñol, TYP2014).
+- Ahora el fijo de 25 € solo sale si ese día hay albaranes del propio camión grúa. Las reglas de prima solo miran los camiones que tienen viajes ese día.
+- Datos: a Miguel Piñol se le quitaron los 25 € que había puesto la app los días 7, 9, 10, 14, 15 y 16/12 (sin viajes de grúa). Si suben albaranes de esos días, al traer viajes se recalcula solo.
+
 ## v1482 — 17/12/2026
 - Taller › Financiación: también salen las financiaciones de vehículos que NO están en Taller (tipo "fuera de flota"), p. ej. el leasing BBVA del Mercedes GLC de Híspalis. Entran en el Excel para el banco y en el IVA de Gastos. No se crea ningún vehículo en Taller ni se toca ningún otro módulo.
 
