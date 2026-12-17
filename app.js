@@ -52375,8 +52375,8 @@ function gastosRender() {
   let h = '<div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:12px"><div style="font-weight:800;font-size:19px;color:var(--ac);letter-spacing:.5px">🧾 GASTOS · FACTURAS RECIBIDAS</div>'
     + '<div style="font-size:13px;color:#475569">Control interno aproximado. La contabilidad la lleva el gestor.</div></div>';
   h += '<div onclick="document.getElementById(\'gastosFileInput\').click()" ondragover="event.preventDefault();this.style.background=\'#d4e3f7\'" ondragleave="this.style.background=\'#e8f0fb\'" ondrop="event.preventDefault();this.style.background=\'#e8f0fb\';gastosSubir(event.dataTransfer.files)" style="border:3px dashed #1f3a5f;border-radius:12px;padding:14px 20px;text-align:center;cursor:pointer;background:#e8f0fb;margin-bottom:14px">'
-    + '<div style="font-size:20px;font-weight:800;color:var(--ac)">' + (_gtf.subiendo ? '⏳ LEYENDO FACTURAS…' : 'SUBIR FACTURAS DE GASTOS') + '</div><div style="font-size:14px;font-weight:600;margin-top:3px">Arrastra uno o varios PDF/fotos aquí o pincha · la empresa sale sola por el CIF</div>'
-    + '<input type="file" id="gastosFileInput" multiple accept=".pdf,image/*" style="display:none" onchange="gastosSubir(this.files);this.value=\'\'"></div>';
+    + '<div style="font-size:20px;font-weight:800;color:var(--ac)">' + (_gtf.subiendo ? '⏳ LEYENDO FACTURAS…' : 'SUBIR FACTURAS DE GASTOS') + '</div><div style="font-size:14px;font-weight:600;margin-top:3px">Arrastra PDF, fotos o el ZIP de Quipu aquí o pincha · la empresa sale sola por el CIF</div>'
+    + '<input type="file" id="gastosFileInput" multiple accept=".pdf,.zip,image/*" style="display:none" onchange="gastosSubir(this.files);this.value=\'\'"></div>';
   if (_gtf.msgs.length) h += '<div style="margin-bottom:12px;font-size:13.5px;border:1px solid var(--bd);border-radius:8px;padding:8px 12px">' + _gtf.msgs.map(m => '<div style="padding:2px 0;font-weight:700;color:' + (m.ok ? '#15803d' : '#c62828') + '">' + esc(m.txt) + '</div>').join('') + '<div style="text-align:right"><a href="javascript:void(0)" onclick="_gtf.msgs=[];gastosRender()" style="font-size:12px">Ocultar</a></div></div>';
   h += '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">'
     + '<label style="font-size:12px">Empresa<br><select style="' + sel + '" onchange="gastosFiltro(\'emp\',this.value)">' + ['TODAS', 'TYP2014', 'HISPALIS', 'PORTES'].map(e => '<option value="' + e + '"' + (_gtf.emp === e ? ' selected' : '') + '>' + (e === 'TODAS' ? 'Todas' : _GAS_EMP_NOM[e]) + '</option>').join('') + '</select></label>'
@@ -52421,6 +52421,26 @@ function gastosRender() {
 
 async function gastosSubir(files) {
   files = [...(files || [])]; if (!files.length || _gtf.subiendo) return;
+  // v1478: también ZIP (p. ej. el que se baja de Quipu con todas las facturas): se abren y se leen sus PDF/fotos
+  if (files.some(f => /\.zip$/i.test(f.name || ''))) {
+    if (typeof JSZip === 'undefined') { toast('No se puede abrir el ZIP (librería no cargada). Descomprímelo y arrastra los PDF.', 'err'); return; }
+    const sueltos = [];
+    for (const f of files) {
+      if (!/\.zip$/i.test(f.name || '')) { sueltos.push(f); continue; }
+      try {
+        const z = await JSZip.loadAsync(await f.arrayBuffer());
+        for (const n of Object.keys(z.files)) {
+          const e = z.files[n]; const base = n.split('/').pop();
+          if (e.dir || !base || base.startsWith('.') || n.startsWith('__MACOSX')) continue;
+          const m = base.match(/\.(pdf|jpe?g|png|webp)$/i); if (!m) continue;
+          const tipo = m[1].toLowerCase() === 'pdf' ? 'application/pdf' : 'image/' + (m[1].toLowerCase() === 'jpg' ? 'jpeg' : m[1].toLowerCase());
+          sueltos.push(new File([await e.async('blob')], base, { type: tipo }));
+        }
+      } catch (err) { console.error('[gastos] zip:', err); toast('No se pudo abrir ' + f.name, 'err'); }
+    }
+    files = sueltos; if (!files.length) { toast('El ZIP no trae PDF ni fotos', 'err'); return; }
+    toast('ZIP abierto: ' + files.length + ' facturas para leer');
+  }
   _gtf.subiendo = true; _gtf.msgs = []; gastosRender();
   for (let i = 0; i < files.length; i++) {
     const f = files[i], nom = f.name || ('archivo ' + (i + 1));

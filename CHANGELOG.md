@@ -1,3 +1,7 @@
+## v1478 — 17/12/2026
+- Gastos: se puede arrastrar un ZIP (p. ej. el que se baja de Quipu con todas las facturas del trimestre). La app lo abre y lee cada PDF/foto de dentro; las repetidas (mismo CIF y nº) se apartan como siempre.
+- Para deshacer: volver a v1477.
+
 ## v1477 — 17/12/2026
 - Gastos, Fase 3: CUADRO DE IVA por empresa y trimestre (año elegido). Repercutido = IVA de Facturas emitidas (con las autofacturas) · Soportado = IVA de Gastos · Resultado "A pagar" / "A devolver". Trimestre en curso en naranja y total del año por empresa. Respeta el filtro de empresa. Aproximado: solo cuenta lo que hay en la app.
 - Función nueva _gtfCuadroIva; gastosCargar trae también empresa/fecha/iva de facturas_emitidas. Sin SQL.
