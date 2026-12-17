@@ -27174,9 +27174,17 @@ function _vacSaldoTrabajador(trabajadorId, anio) {
 }
 function _vacSaldoBase(trabajadorId, anio) {
   const _ini = anio + '-01-01', _fin = anio + '-12-31';
+  // v1481 (JC 17/12/2026): cómputo POR TRABAJADOR. "laborables" → bolsa de 21 días laborables al año y sus
+  // vacaciones/faltas se cuentan siempre en laborables (L-V sin festivos), aunque el periodo se apuntara en naturales.
+  // "naturales" (por defecto) → 30 días naturales, como siempre. Caso Miguel Cintas: el gestor le cuenta 10 laborables.
+  const _lab = (vacTrabajadores.find(x => x.id === trabajadorId) || {}).vac_computo === 'laborables';
+  const _BASE = _lab ? 21 : VAC_DIAS_VACACIONES;
   const periodos = vacPeriodos.filter(p => p.trabajador_id === trabajadorId && p.fecha_inicio && p.fecha_fin && p.fecha_inicio <= _fin && p.fecha_fin >= _ini)
-    .map(p => (p.fecha_inicio >= _ini && p.fecha_fin <= _fin) ? p
-      : Object.assign({}, p, { dias_contados: _vacContarDias(p.fecha_inicio > _ini ? p.fecha_inicio : _ini, p.fecha_fin < _fin ? p.fecha_fin : _fin, p.computo), _partido: true }));
+    .map(p => {
+      const forzar = _lab && (p.tipo === 'vacaciones' || p.tipo === 'falta_injustificada') && p.computo !== 'laborables';
+      if (p.fecha_inicio >= _ini && p.fecha_fin <= _fin && !forzar) return p;
+      return Object.assign({}, p, { dias_contados: _vacContarDias(p.fecha_inicio > _ini ? p.fecha_inicio : _ini, p.fecha_fin < _fin ? p.fecha_fin : _fin, forzar ? 'laborables' : p.computo), _partido: p.fecha_inicio < _ini || p.fecha_fin > _fin });
+    });
   // v107Z: solo se cuentan vacaciones / asuntos propios para los saldos del trabajador.
   // Bajas médicas y permisos retribuidos se MUESTRAN en el calendario pero NO consumen
   // días (son categorías informativas, no descuento).
@@ -27209,10 +27217,10 @@ function _vacSaldoBase(trabajadorId, anio) {
   const _trab = vacTrabajadores.find(x => x.id === trabajadorId);
   const _alta = (_trab && _trab.fecha_alta) ? new Date(_trab.fecha_alta + 'T00:00:00') : null;
   let bolsa, _genStart;
-  if (!_alta || _alta <= _yStart) { bolsa = VAC_DIAS_VACACIONES; _genStart = _yStart; }
+  if (!_alta || _alta <= _yStart) { bolsa = _BASE; _genStart = _yStart; }
   else if (_alta <= _yEnd) {
     const _diasRest = Math.round((_yEnd - _alta) / _MS) + 1;
-    bolsa = Math.round((_diasRest / _diasAnio) * VAC_DIAS_VACACIONES * 10) / 10;
+    bolsa = _lab ? Math.round((_diasRest / _diasAnio) * _BASE) : Math.round((_diasRest / _diasAnio) * _BASE * 10) / 10;   // v1481: en laborables, días enteros (como el gestor)
     _genStart = _alta;
   } else { bolsa = 0; _genStart = null; }
   // v767 (Juan Carlos 02/10/2026) — EXCEDENCIA: mientras esta en excedencia NO genera vacaciones (caso Makan:
@@ -27231,7 +27239,7 @@ function _vacSaldoBase(trabajadorId, anio) {
     return n;
   };
   const _excAnio = _genStart ? _diasExc(_genStart, _yEnd) : 0;
-  if (_excAnio > 0) bolsa = Math.max(0, Math.round((bolsa - (_excAnio / _diasAnio) * VAC_DIAS_VACACIONES) * 10) / 10);
+  if (_excAnio > 0) bolsa = Math.max(0, Math.round((bolsa - (_excAnio / _diasAnio) * _BASE) * 10) / 10);
   let generado = 0;
   if (_genStart) {
     const _hoy = new Date(); _hoy.setHours(0, 0, 0, 0);
@@ -27242,7 +27250,7 @@ function _vacSaldoBase(trabajadorId, anio) {
     if (_refEnd && _refEnd >= _genStart) {
       const _diasGen = Math.round((_refEnd - _genStart) / _MS) + 1;
       const _diasGenNetos = Math.max(0, _diasGen - _diasExc(_genStart, _refEnd));   // v767: sin los dias de excedencia
-      generado = Math.round((_diasGenNetos / _diasAnio) * VAC_DIAS_VACACIONES * 10) / 10;
+      generado = Math.round((_diasGenNetos / _diasAnio) * _BASE * 10) / 10;
       if (generado > bolsa) generado = bolsa;
     }
   }
@@ -27252,6 +27260,8 @@ function _vacSaldoBase(trabajadorId, anio) {
     vac_faltas: usadasFaltas,             // v563: días de FALTA INJUSTIFICADA
     vac_restantes: Math.round((bolsa - usadasVac) * 10) / 10,
     bolsa,
+    base: _BASE,   // v1481
+    computo: _lab ? 'laborables' : 'naturales',   // v1481
     generado,
     excedencia_dias: _excAnio,   // v767
     ap_disfrutados: usadasAP,
@@ -27320,7 +27330,7 @@ function renderVac() {
                 <span style="color:${colorVac};font-weight:bold;font-size:16px;white-space:nowrap">${s.vac_disfrutadas}/${s.bolsa}</span>
                 <span style="color:var(--tx);white-space:nowrap">(${s.vac_restantes} rest.)${_vacEtq}</span>
               </div>
-              <div style="font-size:13px;color:var(--tx);margin-top:5px">Generado a hoy: <strong>${s.generado}</strong> de ${s.bolsa} · (año completo: ${VAC_DIAS_VACACIONES})</div>
+              <div style="font-size:13px;color:var(--tx);margin-top:5px">Generado a hoy: <strong>${s.generado}</strong> de ${s.bolsa} · (año completo: ${s.base} ${s.computo === 'laborables' ? '<strong>laborables</strong>' : 'naturales'})</div>
               ${s.vac_de_mas_anterior ? `<div style="font-size:13px;color:#b71c1c;margin-top:3px">Incluye <strong>${s.vac_de_mas_anterior}</strong> día(s) disfrutado(s) de más en ${vacAnioActivo - 1}</div>` : ''}
               ${s.vac_pasan_siguiente ? `<div style="font-size:13px;color:#b71c1c;margin-top:3px">Los <strong>${s.vac_pasan_siguiente}</strong> de más se descuentan en ${vacAnioActivo + 1}</div>` : ''}
               ${s.vac_faltas > 0 ? `<div style="font-size:13px;color:var(--er);margin-top:3px">De esos ${s.vac_disfrutadas}: <strong>${s.vac_solo_vacaciones}</strong> de vacaciones + <strong>${s.vac_faltas}</strong> de falta injustificada</div>` : ''}
@@ -27771,6 +27781,12 @@ function openTrabajadorModal(id) {
       <div class="fg"><label class="fl">Rol/Puesto</label><input class="fi" id="trabF_rol" value="${v('rol')}" placeholder="Conductor"></div>
       <div class="fg"><label class="fl">Fecha alta</label><input class="fi" type="date" id="trabF_alta" value="${t?.fecha_alta || ''}"></div>
     </div>
+    <div class="fg full" style="margin-bottom:10px"><label class="fl">🏖️ Cálculo de vacaciones</label>
+      <select class="fi" id="trabF_vaccomp">
+        <option value="naturales"${t?.vac_computo !== 'laborables' ? ' selected' : ''}>⚖️ Días naturales (30 al año)</option>
+        <option value="laborables"${t?.vac_computo === 'laborables' ? ' selected' : ''}>💼 Días laborables (21 al año)</option>
+      </select>
+    </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
       <div class="fg"><label class="fl">📞 Teléfono</label><input class="fi" type="tel" id="trabF_telefono" value="${v('telefono')}" placeholder="600 000 000"></div>
       <div class="fg"><label class="fl">✉️ Email</label><input class="fi" type="email" id="trabF_email" value="${v('email')}" placeholder="nombre@correo.com"></div>
@@ -27905,6 +27921,7 @@ async function saveTrabModal() {
     fecha_baja: document.getElementById('trabF_baja')?.value || null,
     rol: (document.getElementById('trabF_rol').value || '').trim() || null,
     fecha_alta: document.getElementById('trabF_alta').value || null,
+    vac_computo: document.getElementById('trabF_vaccomp')?.value || 'naturales',   // v1481
     telefono: _telFmt(document.getElementById('trabF_telefono')?.value) || null,   // v619 · v1344 mismo formato
     email: (document.getElementById('trabF_email')?.value || '').trim().toLowerCase() || null,   // v619
     direccion: (document.getElementById('trabF_direccion')?.value || '').trim() || null,   // v619
@@ -28063,7 +28080,7 @@ function openVacPeriodoModal(periodoId, trabajadorIdPrefill) {
   const hoy = new Date().toISOString().slice(0, 10);
   document.getElementById('vacPerModalFields').innerHTML = `
     <div class="fg full" style="margin-bottom:10px"><label class="fl">Trabajador</label>
-      <select class="fi" id="vacPerF_trab" ${p ? 'disabled' : ''}>
+      <select class="fi" id="vacPerF_trab" ${p ? 'disabled' : ''} onchange="_vacPerCompTrab()">
         <option value="">— Elige trabajador —</option>
         ${trabsOpciones}
       </select>
@@ -28103,6 +28120,14 @@ function openVacPeriodoModal(periodoId, trabajadorIdPrefill) {
     </div>`;
   document.getElementById('btnDelVacPer').style.display = p ? '' : 'none';
   document.getElementById('ovVacPer').classList.add('open');
+  if (!p) _vacPerCompTrab();   // v1481
+  _vacPerRecalcular();
+}
+// v1481: si el trabajador va por laborables, el periodo nuevo se pone en laborables
+function _vacPerCompTrab() {
+  const id = document.getElementById('vacPerF_trab')?.value, sel = document.getElementById('vacPerF_computo');
+  const t = vacTrabajadores.find(x => x.id === id);
+  if (sel && t) sel.value = t.vac_computo === 'laborables' ? 'laborables' : 'naturales';
   _vacPerRecalcular();
 }
 
@@ -28132,7 +28157,9 @@ async function saveVacPerModal() {
   const trabajador_id = document.getElementById('vacPerF_trab').value;
   if (!trabajador_id) { toast('Elige un trabajador', 'err'); return; }
   const tipo = document.getElementById('vacPerF_tipo').value;
-  const computo = document.getElementById('vacPerF_computo').value;
+  let computo = document.getElementById('vacPerF_computo').value;
+  { const _t = vacTrabajadores.find(x => x.id === trabajador_id);   // v1481: trabajador por laborables → sus vacaciones/faltas en laborables
+    if (_t && _t.vac_computo === 'laborables' && (tipo === 'vacaciones' || tipo === 'falta_injustificada')) computo = 'laborables'; }
   const fecha_inicio = document.getElementById('vacPerF_inicio').value;
   const fecha_fin = document.getElementById('vacPerF_fin').value;
   if (!fecha_inicio || !fecha_fin) { toast('Fechas obligatorias', 'err'); return; }

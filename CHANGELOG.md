@@ -1,3 +1,9 @@
+## v1481 — 17/12/2026
+- Vacaciones: cálculo POR TRABAJADOR en días naturales (30/año, como siempre) o laborables (21/año). Se elige en la ficha del trabajador ("🏖️ Cálculo de vacaciones").
+- Si va por laborables, sus vacaciones y faltas se cuentan siempre de lunes a viernes sin festivos y la bolsa del año de entrada sale en días enteros (como el gestor).
+- Periodo nuevo: el cómputo se pone solo según el trabajador.
+- SQL ya ejecutado: columna trabajadores.vac_computo (por defecto 'naturales'). Miguel Cintas pasado a laborables.
+
 ## v1480 — 17/12/2026
 - Taller › 💰 FINANCIACIÓN (SOLO JC; tablas veh_fin y veh_fin_cuotas con RLS solo para su usuario). Lista de vehículos propios de TYP2014/Híspalis/Import (sin Transmargaz ni cisternas alquiladas) con su situación: Pagado / Leasing / Préstamo / Sin marcar.
 - "📄 Subir cuadro": la IA lee el cuadro de amortización (cuotas, fechas, neta, IVA, total, capital vivo, banco, contrato, empresa por el CIF). Si el cuadro no trae fechas, pide la de la cuota 1 y pone una al mes.
