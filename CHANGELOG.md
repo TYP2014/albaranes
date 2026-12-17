@@ -1,3 +1,7 @@
+## v1484 — 17/12/2026 · Financiación: no se pierden cuotas al pasar de 1000
+- Taller › Financiación leía las cuotas de 1000 en 1000 ordenadas solo por número de cuota; al haber ya más de 1000 cuotas cargadas, en el salto de página se podían saltar o repetir algunas (el 3628NMW salía con 51 cuotas pendientes en vez de 52).
+- Ahora se ordenan por vehículo + nº de cuota + fecha, y la suma de IVA de cuotas para Gastos también se lee por páginas.
+
 ## v1483 — 17/12/2026 · Primas: el fijo del camión grúa sale de los viajes, no de la matrícula
 - Antes bastaba con poner 1270LST (camión grúa) en VEHÍCULO, o algo en el parte del conductor, para que la app pusiera 25 € aunque ese día no hubiera ningún albarán de la grúa (caso Miguel Piñol, TYP2014).
 - Ahora el fijo de 25 € solo sale si ese día hay albaranes del propio camión grúa. Las reglas de prima solo miran los camiones que tienen viajes ese día.

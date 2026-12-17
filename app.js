@@ -30043,7 +30043,7 @@ function _vfFecha(f) { return f ? String(f).slice(0, 10).split('-').reverse().jo
 function _vfEmpDeCif(cif) { const c = String(cif || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^ES/, ''); return { B90172735: 'TYP2014', B90286337: 'HISPALIS', B02657435: 'PORTES' }[c] || null; }
 async function _vfTodasCuotas() {
   const out = []; let d = 0;
-  while (true) { const { data, error } = await sb.from('veh_fin_cuotas').select('fin_id,num,fecha,neta,iva,total,capital_vivo').order('num').range(d, d + 999); if (error) throw error; out.push(...(data || [])); if (!data || data.length < 1000) break; d += 1000; }
+  while (true) { const { data, error } = await sb.from('veh_fin_cuotas').select('fin_id,num,fecha,neta,iva,total,capital_vivo').order('fin_id').order('num').order('fecha').range(d, d + 999)   /* v1484: orden único (antes solo 'num' y al pasar de 1000 filas se saltaban cuotas) */; if (error) throw error; out.push(...(data || [])); if (!data || data.length < 1000) break; d += 1000; }
   return out;
 }
 async function vfCargar() {
@@ -30210,7 +30210,13 @@ function vfExcel() {
 // Para el cuadro de IVA de Gastos: IVA de las cuotas del año, por empresa titular y trimestre (solo JC)
 async function _vfIvaCuotasAnio(anio) {
   if (!_vfSoyJC()) return null;
-  const [rf, rc] = await Promise.all([sb.from('veh_fin').select('id,titular,estado'), sb.from('veh_fin_cuotas').select('fin_id,fecha,iva').gte('fecha', anio + '-01-01').lte('fecha', anio + '-12-31').limit(10000)]);
+  const rf = await sb.from('veh_fin').select('id,titular,estado');
+  const rc = { data: [], error: null };   // v1484: paginado (Supabase da 1000 filas como máximo)
+  for (let d = 0; d < 20000; d += 1000) {
+    const q = await sb.from('veh_fin_cuotas').select('fin_id,num,fecha,iva').gte('fecha', anio + '-01-01').lte('fecha', anio + '-12-31').order('fin_id').order('num').order('fecha').range(d, d + 999);
+    if (q.error) { rc.error = q.error; break; }
+    rc.data.push(...(q.data || [])); if (!q.data || q.data.length < 1000) break;
+  }
   if (rf.error || rc.error) throw (rf.error || rc.error);
   const tit = {}; (rf.data || []).forEach(f => { if (f.estado === 'leasing' || f.estado === 'prestamo') tit[f.id] = f.titular; });
   return (rc.data || []).filter(c => tit[c.fin_id]).map(c => ({ empresa: tit[c.fin_id], fecha: c.fecha, iva: Number(c.iva) || 0 }));
