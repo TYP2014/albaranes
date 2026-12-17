@@ -1,3 +1,8 @@
+## v1475 — 17/12/2026
+- Empleados: aviso de NÓMINAS arriba (degradado naranja-rosa), SOLO para JC (admin). Del día 28 a fin de mes lista todos los trabajadores de cualquier empresa con adelantos/descuentos/otros del cuadrante de Primas, bajas médicas, asuntos propios, permisos, faltas y excedencias del mes, y altas/bajas de empresa. Botón «Visto» lo oculta hasta el día siguiente; el día 1 desaparece solo.
+- Funciones nuevas: nomAvisoPintar, nomAvisoVisto (llamada desde empPintarEmpresas). Div #nomAviso en index.html.
+- Para deshacer: volver a v1474.
+
 ## v1474 — 16/12/2026
 - Promsa serie N (capturas "Albarán en curso"): si la IA cruza proveedor y cliente, se corrige solo: proveedor Promotora Mediterránea-2, cliente Llantada e Hijos y origen por el número (N 3xxxx/4xxxx Llinars, N-2xxxx Olesa).
 

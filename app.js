@@ -30382,6 +30382,65 @@ function empPintarEmpresas() {
   const perm = _empDatosPermitidas().slice().sort((a, b) => orden.indexOf(a) - orden.indexOf(b));
   const n = e => (vacTrabajadores || []).filter(t => (t.empresa === e || (!t.empresa && e === 'TYP2014')) && !t.archivado).length;   // v1308: activos por empresa
   bar.innerHTML = perm.map(e => '<button class="btn ' + (e === vacEmpresaActiva ? 'bp' : 'bs') + '" onclick="empSetEmpresa(\'' + e + '\')">' + (nom[e] || e) + ((vacTrabajadores || []).length ? ' (' + n(e) + ')' : '') + '</button>').join('');
+  try { nomAvisoPintar(); } catch (e) {}   // v1475
+}
+// v1475 (JC 17/12/2026): AVISO DE NÓMINAS arriba en Empleados, SOLO para JC (admin).
+// Del día 28 a fin de mes lista TODOS los trabajadores (cualquier empresa) con algo que pasar al gestor:
+// adelantos/descuentos del cuadrante de Primas, bajas/permisos/faltas del mes y altas/bajas de empresa.
+// "Visto" lo oculta hasta mañana; el día 1 desaparece solo.
+const _NOM_AVISO_UID = 'f0df9632-ca64-4851-ad9c-f455c15e1cd0';
+function _nomHoy() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function nomAvisoVisto() { try { localStorage.setItem('nomAvisoVisto', _nomHoy()); } catch (e) {} const b = document.getElementById('nomAviso'); if (b) { b.style.display = 'none'; b.innerHTML = ''; } }
+async function nomAvisoPintar() {
+  const box = document.getElementById('nomAviso');
+  if (!box) return;
+  const hoy = new Date();
+  const ok = currentRole === 'admin' && currentUser && currentUser.id === _NOM_AVISO_UID && hoy.getDate() >= 28;
+  let visto = null; try { visto = localStorage.getItem('nomAvisoVisto'); } catch (e) {}
+  if (!ok || visto === _nomHoy()) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  if (window._nomAvisoCargando) return; window._nomAvisoCargando = true;
+  try {
+    const y = hoy.getFullYear(), m = hoy.getMonth() + 1, mes = y + '-' + String(m).padStart(2, '0');
+    const ini = mes + '-01', fin = mes + '-' + String(new Date(y, m, 0).getDate()).padStart(2, '0');
+    const [rT, rC, rV] = await Promise.all([
+      sb.from('trabajadores').select('id,nombre,empresa,fecha_alta,fecha_baja,motivo_baja'),
+      sb.from('primas_cuadrante').select('trabajador_id,adelanto,descuento,descuento_concepto,descuento_deuda,otro,otro_concepto').eq('mes', mes),
+      sb.from('vacaciones_periodos').select('trabajador_id,tipo,fecha_inicio,fecha_fin,observaciones').neq('tipo', 'vacaciones').lte('fecha_inicio', fin)
+    ]);
+    const T = {}; (rT.data || []).forEach(t => { T[t.id] = t; });
+    const fx = n => Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    const fd = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) : '…';
+    const items = {};   // por trabajador
+    const add = (id, txt) => { (items[id] = items[id] || []).push(txt); };
+    (rC.data || []).forEach(c => {
+      if (Number(c.adelanto)) add(c.trabajador_id, '<b>Adelanto ' + fx(c.adelanto) + '</b>');
+      if (Number(c.descuento)) add(c.trabajador_id, 'Descuento ' + fx(c.descuento) + (c.descuento_concepto ? ' (' + esc2(c.descuento_concepto) + ')' : ''));
+      if (Number(c.descuento_deuda)) add(c.trabajador_id, 'Descuento deuda ' + fx(c.descuento_deuda));
+      if (Number(c.otro)) add(c.trabajador_id, (c.otro_concepto ? esc2(c.otro_concepto) : 'Otro') + ' ' + fx(c.otro));
+    });
+    const NT = { baja_medica: 'Baja médica', asuntos_propios: 'Asuntos propios', permiso_retribuido: 'Permiso retribuido', falta_injustificada: 'Falta injustificada', excedencia: 'Excedencia' };
+    (rV.data || []).filter(v => !v.fecha_fin || v.fecha_fin >= ini).forEach(v => {
+      add(v.trabajador_id, (v.tipo === 'baja_medica' ? '<b>' : '') + (NT[v.tipo] || v.tipo) + ' ' + fd(v.fecha_inicio) + (v.fecha_fin !== v.fecha_inicio ? '–' + fd(v.fecha_fin) : '') + (v.tipo === 'baja_medica' ? '</b>' : ''));
+    });
+    Object.values(T).forEach(t => {
+      if (t.fecha_alta && t.fecha_alta >= ini && t.fecha_alta <= fin) add(t.id, '<b>Alta ' + fd(t.fecha_alta) + '</b>');
+      if (t.fecha_baja && t.fecha_baja >= ini && t.fecha_baja <= fin) add(t.id, '<b>Baja de empresa ' + fd(t.fecha_baja) + '</b>' + (t.motivo_baja ? ' (' + esc2(t.motivo_baja) + ')' : ''));
+    });
+    const EN = { TYP2014: 'TYP2014', HISPALIS: 'HÍSPALIS', TRANSMARGAZ: 'TRANSMARGAZ', PORTES: 'PORTES 2014 IMPORT' };
+    const filas = Object.keys(items).map(id => ({ t: T[id] || { nombre: '¿?', empresa: '' }, l: items[id] }))
+      .sort((a, b) => (a.t.empresa || '').localeCompare(b.t.empresa || '') || (a.t.nombre || '').localeCompare(b.t.nombre || ''));
+    const NM = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][m - 1];
+    box.innerHTML = '<div style="background:linear-gradient(90deg,#ff6f00,#e91e63);color:#fff;border-radius:12px;padding:14px 18px;margin:0 0 14px;box-shadow:0 4px 14px rgba(233,30,99,.35)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
+      + '<div style="font-size:18px;font-weight:900">📣 NÓMINAS DE ' + NM.toUpperCase() + ': PÁSALE ESTO AL GESTOR (' + filas.length + ' trabajador' + (filas.length === 1 ? '' : 'es') + ')</div>'
+      + '<button class="btn" onclick="nomAvisoVisto()" style="background:#fff;color:#c2185b;font-weight:900;font-size:14px;padding:8px 18px">✔ Visto (vuelve mañana)</button></div>'
+      + (filas.length ? '<div style="margin-top:10px;background:rgba(255,255,255,.95);color:#111;border-radius:8px;padding:8px 12px;font-size:14px;line-height:1.7">'
+        + filas.map(f => '<div><span style="display:inline-block;min-width:150px;font-weight:800;color:#c2185b">' + (EN[f.t.empresa] || f.t.empresa || '') + '</span><b>' + esc2(f.t.nombre || '') + '</b>: ' + f.l.join(' · ') + '</div>').join('')
+        + '</div>' : '<div style="margin-top:8px;font-size:14px">Este mes no hay adelantos, descuentos, bajas ni altas/bajas apuntados.</div>')
+      + '<div style="margin-top:8px;font-size:13px;opacity:.95">Dietas: usa el botón «📤 Excel para el gestor» de Primas.</div></div>';
+    box.style.display = '';
+  } catch (e) { console.warn('nomAviso', e); }
+  finally { window._nomAvisoCargando = false; }
 }
 function empSetEmpresa(e) {
   if (!_empDatosPermitidas().includes(e)) return;
