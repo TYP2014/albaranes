@@ -1,3 +1,7 @@
+## v1479 — 17/12/2026
+- Matrícula 3882NVM (tractora nueva de Transmargaz) añadida a la lista oficial y al diccionario matrícula → transportista: al leer albaranes con esa matrícula sale TRANSMARGAZ 2018.
+- Para deshacer: volver a v1478.
+
 ## v1478 — 17/12/2026
 - Gastos: se puede arrastrar un ZIP (p. ej. el que se baja de Quipu con todas las facturas del trimestre). La app lo abre y lee cada PDF/foto de dentro; las repetidas (mismo CIF y nº) se apartan como siempre.
 - Para deshacer: volver a v1477.
