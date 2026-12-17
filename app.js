@@ -28298,6 +28298,7 @@ let tallerVencHistorico = [];  // v107L3: filas de taller_venc_historico (vencim
 let tallerEmpresaActiva = 'TYP2014';
 
 async function loadTallerData() {
+  try { const bf = document.getElementById('tallerVistaFin'); if (bf) bf.style.display = _vfSoyJC() ? '' : 'none'; } catch (e) {}   // v1480: solo JC
   try {
     // Ajustar subpestañas según permisos (igual que Gasoil/Vacaciones)
     const permitidas = window._empresaTaller
@@ -29969,8 +29970,9 @@ function switchTallerVista(v) {
   const br = document.getElementById('tallerVistaRecambios');
   const bc = document.getElementById('tallerVistaCitas');      // v357
   const db = document.getElementById('tallerVistaDocsBox'), bd = document.getElementById('tallerVistaDocs');   // v1223
+  const fb = document.getElementById('tallerVistaFinBox'), bf = document.getElementById('tallerVistaFin');   // v1480
   // v357: apagar las tres y encender solo la elegida
-  [[mb,bm],[rb,br],[cb,bc],[db,bd]].forEach(([caja,boton]) => {
+  [[mb,bm],[rb,br],[cb,bc],[db,bd],[fb,bf]].forEach(([caja,boton]) => {
     if (caja) caja.style.display = 'none';
     if (boton) { boton.classList.remove('bp'); boton.classList.add('bs'); }
   });
@@ -29982,6 +29984,10 @@ function switchTallerVista(v) {
     if (cb) cb.style.display = '';
     if (bc) { bc.classList.remove('bs'); bc.classList.add('bp'); }
     loadTallerCitas();
+  } else if (v === 'fin' && _vfSoyJC()) {   // v1480
+    if (fb) fb.style.display = '';
+    if (bf) { bf.classList.remove('bs'); bf.classList.add('bp'); }
+    vfCargar();
   } else if (v === 'docs') {   // v1223
     if (db) db.style.display = '';
     if (bd) { bd.classList.remove('bs'); bd.classList.add('bp'); }
@@ -29990,6 +29996,193 @@ function switchTallerVista(v) {
     if (mb) mb.style.display = '';
     if (bm) { bm.classList.remove('bs'); bm.classList.add('bp'); }
   }
+}
+
+// ============================================================
+// v1480 (JC 17/12/2026) · TALLER › 💰 FINANCIACIÓN — SOLO JC
+// Por vehículo: pagado / leasing / préstamo, con su cuadro de amortización (cuotas, fechas, IVA).
+// Sirve para (1) el Excel para el banco: qué vehículos están pagados y qué queda por pagar,
+// y (2) el cuadro de IVA de Gastos: el IVA de cada cuota entra como soportado en su trimestre.
+// Tablas veh_fin y veh_fin_cuotas: RLS solo para el usuario de JC (nadie de oficina las ve).
+// Transmargaz y las cisternas alquiladas no entran (no son nuestras).
+// ============================================================
+const _VF_UID = 'f0df9632-ca64-4851-ad9c-f455c15e1cd0';
+function _vfSoyJC() { try { return currentRole === 'admin' && currentUser && currentUser.id === _VF_UID; } catch (e) { return false; } }
+const _VF_EMP = { TYP2014: 'TYP2014', HISPALIS: 'Híspalis', PORTES: 'Import' };
+let _vf = { veh: [], fin: {}, cuotas: {}, emp: 'TODAS', q: '', subiendo: null };
+function _vfEur(n) { return (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+function _vfHoy() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function _vfFecha(f) { return f ? String(f).slice(0, 10).split('-').reverse().join('/') : ''; }
+function _vfEmpDeCif(cif) { const c = String(cif || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^ES/, ''); return { B90172735: 'TYP2014', B90286337: 'HISPALIS', B02657435: 'PORTES' }[c] || null; }
+async function _vfTodasCuotas() {
+  const out = []; let d = 0;
+  while (true) { const { data, error } = await sb.from('veh_fin_cuotas').select('fin_id,num,fecha,neta,iva,total,capital_vivo').order('num').range(d, d + 999); if (error) throw error; out.push(...(data || [])); if (!data || data.length < 1000) break; d += 1000; }
+  return out;
+}
+async function vfCargar() {
+  const box = document.getElementById('tallerVistaFinBox'); if (!box || !_vfSoyJC()) return;
+  if (!box.innerHTML.trim()) box.innerHTML = '<div style="padding:20px;font-weight:700">Cargando financiación…</div>';
+  try {
+    const [rv, rf] = await Promise.all([
+      sb.from('taller_vehiculos').select('empresa,matricula,tipo_vehiculo,cobertura_tipo').eq('activo', true).in('empresa', ['TYP2014', 'HISPALIS']),
+      sb.from('veh_fin').select('*')]);
+    if (rv.error) throw rv.error; if (rf.error) throw rf.error;
+    _vf.veh = (rv.data || []).filter(v => v.cobertura_tipo !== 'ALQUILADA').sort((a, b) => (a.empresa + a.tipo_vehiculo + a.matricula).localeCompare(b.empresa + b.tipo_vehiculo + b.matricula));
+    _vf.fin = {}; (rf.data || []).forEach(f => { _vf.fin[f.matricula] = f; });
+    const cs = await _vfTodasCuotas(); _vf.cuotas = {}; cs.forEach(c => { (_vf.cuotas[c.fin_id] = _vf.cuotas[c.fin_id] || []).push(c); });
+  } catch (e) { console.error('[vf] cargar:', e); toast('Error cargando financiación: ' + (e.message || e), 'err'); }
+  vfRender();
+}
+// Situación de un vehículo hoy
+function _vfSituacion(mat) {
+  const f = _vf.fin[mat]; const hoy = _vfHoy();
+  if (!f || f.estado === 'sin_datos') return { estado: 'sin_datos', f };
+  if (f.estado === 'pagado') return { estado: 'pagado', f };
+  const cs = (_vf.cuotas[f.id] || []).slice().sort((a, b) => a.num - b.num);
+  if (!cs.length) return { estado: f.estado, f, sinCuadro: true };
+  const pend = cs.filter(c => c.fecha && c.fecha >= hoy), hech = cs.filter(c => c.fecha && c.fecha < hoy);
+  if (!pend.length) return { estado: 'pagado', terminado: cs[cs.length - 1].fecha, f };
+  // Capital pendiente: el capital vivo tras la última cuota pagada; si aún no se ha pagado ninguna, el de antes de la primera
+  const capital = hech.length ? (Number(hech[hech.length - 1].capital_vivo) || 0) : ((Number(pend[0].capital_vivo) || 0) + Math.max(0, (Number(pend[0].neta) || 0)));
+  return { estado: f.estado, f, n: pend.length, total: pend.reduce((s, c) => s + (Number(c.total) || 0), 0), capital, ultima: cs[cs.length - 1].fecha, cuota: Number(pend[pend.length > 1 ? 1 : 0].total) || 0 };
+}
+function _vfTitular(v) { const f = _vf.fin[v.matricula]; return (f && f.titular) || v.empresa; }
+function vfRender() {
+  const box = document.getElementById('tallerVistaFinBox'); if (!box) return;
+  const q = String(_vf.q || '').toUpperCase().replace(/\s/g, '');
+  const L = _vf.veh.filter(v => (_vf.emp === 'TODAS' || _vfTitular(v) === _vf.emp) && (!q || v.matricula.includes(q)));
+  const sel = 'padding:7px 9px;border:1px solid var(--bd);border-radius:6px;font-size:14px;font-weight:700';
+  const tot = { pag: 0, deu: 0, sd: 0, imp: 0, cap: 0 };
+  L.forEach(v => { const s = _vfSituacion(v.matricula); if (s.estado === 'pagado') tot.pag++; else if (s.estado === 'sin_datos') tot.sd++; else { tot.deu++; tot.imp += s.total || 0; tot.cap += s.capital || 0; } });
+  let h = '<div class="card"><div class="card-hd"><div class="st"><div class="dot" style="--c:#7c3aed"></div>💰 FINANCIACIÓN DE VEHÍCULOS <span style="font-size:12px;color:#7c3aed;font-weight:700;margin-left:8px">🔒 solo tú lo ves</span></div></div><div style="padding:12px 14px">';
+  h += '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">'
+    + '<label style="font-size:12px">Empresa<br><select style="' + sel + '" onchange="_vf.emp=this.value;vfRender()">' + [['TODAS', 'Todas'], ['TYP2014', 'TYP2014'], ['HISPALIS', 'Híspalis'], ['PORTES', 'Import']].map(o => '<option value="' + o[0] + '"' + (_vf.emp === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>'
+    + '<label style="font-size:12px">Buscar matrícula<br><input value="' + esc(_vf.q || '') + '" oninput="_vf.q=this.value;clearTimeout(window._vfT);window._vfT=setTimeout(vfRender,300)" style="' + sel + ';width:150px"></label>'
+    + '<button class="btn" style="font-weight:800;background:#15803d;color:#fff;padding:9px 16px" onclick="vfExcel()">📊 Excel para el banco</button></div>';
+  h += '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;font-size:14px"><div><b style="color:#15803d">' + tot.pag + '</b> pagados</div><div><b style="color:#b91c1c">' + tot.deu + '</b> con cuotas · pendiente <b>' + _vfEur(tot.imp) + '</b> (capital ' + _vfEur(tot.cap) + ')</div><div><b style="color:#b45309">' + tot.sd + '</b> sin marcar</div></div>';
+  const th = 'padding:7px;text-align:left;font-size:12px;border-bottom:2px solid var(--bd);white-space:nowrap', td = 'padding:6px 7px;font-size:13.5px;border-bottom:1px solid #e5e7eb;vertical-align:middle';
+  h += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>' + ['Empresa', 'Matrícula', 'Tipo', 'Situación', 'Banco / contrato', 'Cuotas que faltan', 'Pendiente (con IVA)', 'Capital pendiente', 'Última cuota', ''].map(x => '<th style="' + th + '">' + x + '</th>').join('') + '</tr></thead><tbody>';
+  L.forEach(v => {
+    const s = _vfSituacion(v.matricula), f = s.f || {};
+    const deu = (s.estado === 'leasing' || s.estado === 'prestamo') && !s.sinCuadro;
+    const est = s.estado === 'pagado' ? '<b style="color:#15803d">✓ PAGADO</b>' + (s.terminado ? '<div style="font-size:11px;color:#64748b">terminó ' + _vfFecha(s.terminado) + '</div>' : '')
+      : s.estado === 'sin_datos' ? '<span style="color:#b45309;font-weight:700">Sin marcar</span>'
+      : '<b style="color:#b91c1c">' + (s.estado === 'leasing' ? 'LEASING' : 'PRÉSTAMO') + '</b>' + (s.sinCuadro ? '<div style="font-size:11px;color:#b45309">falta el cuadro</div>' : '');
+    h += '<tr><td style="' + td + ';font-weight:700">' + (_VF_EMP[_vfTitular(v)] || _vfTitular(v)) + '</td><td style="' + td + ';font-family:var(--mn);font-weight:800">' + esc(v.matricula) + '</td><td style="' + td + '">' + esc(v.tipo_vehiculo || '') + '</td><td style="' + td + '">' + est + '</td>'
+      + '<td style="' + td + ';font-size:12.5px">' + esc(f.banco || '') + (f.contrato ? '<div style="color:#64748b">' + esc(f.contrato) + '</div>' : '') + '</td>'
+      + '<td style="' + td + ';text-align:center;font-weight:700">' + (deu ? s.n : '') + '</td><td style="' + td + ';text-align:right;font-weight:700">' + (deu ? _vfEur(s.total) : '') + '</td><td style="' + td + ';text-align:right">' + (deu ? _vfEur(s.capital) : '') + '</td><td style="' + td + '">' + (deu ? _vfFecha(s.ultima) : '') + '</td>'
+      + '<td style="' + td + ';white-space:nowrap"><select style="padding:4px;font-size:12px;border-radius:5px" onchange="vfEstado(\'' + v.matricula + '\',this.value,\'' + v.empresa + '\')">' + [['sin_datos', 'Sin marcar'], ['pagado', 'Pagado'], ['leasing', 'Leasing'], ['prestamo', 'Préstamo']].map(o => '<option value="' + o[0] + '"' + ((f.estado || 'sin_datos') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select> '
+      + '<button class="btn bs" style="font-size:11px;padding:4px 8px;font-weight:800" onclick="vfSubirCuadro(\'' + v.matricula + '\',\'' + v.empresa + '\')"' + (_vf.subiendo ? ' disabled' : '') + '>' + (_vf.subiendo === v.matricula ? '⏳ Leyendo…' : '📄 Subir cuadro') + '</button>'
+      + (f.file_path ? ' <button class="btn bs" style="font-size:11px;padding:4px 8px" onclick="vfVer(\'' + v.matricula + '\')">Ver</button>' : '') + '</td></tr>';
+  });
+  if (!L.length) h += '<tr><td colspan="10" style="' + td + ';text-align:center;color:#64748b;padding:18px">No hay vehículos con estos filtros</td></tr>';
+  h += '</tbody></table></div><div style="font-size:12px;color:#475569;margin-top:8px">Sube solo las hojas del <b>cuadro de amortización</b> (las cuotas con sus fechas). Si el cuadro no trae fechas, la app te pide la de la primera cuota. El IVA de cada cuota entra solo en el cuadro de IVA de Gastos. Transmargaz y las cisternas alquiladas no salen.</div></div></div>';
+  box.innerHTML = h;
+}
+async function vfEstado(mat, estado, empTaller) {
+  const f = _vf.fin[mat];
+  if (f && (_vf.cuotas[f.id] || []).length && (estado === 'pagado' || estado === 'sin_datos') && !confirm('Este vehículo tiene un cuadro de cuotas subido. Si lo marcas como "' + (estado === 'pagado' ? 'Pagado' : 'Sin marcar') + '" se borran sus cuotas (y su IVA deja de contar en Gastos). ¿Seguir?')) { vfRender(); return; }
+  try {
+    const { data, error } = await sb.from('veh_fin').upsert({ matricula: mat, estado, titular: (f && f.titular) || empTaller, updated_at: new Date().toISOString() }, { onConflict: 'matricula' }).select().single();
+    if (error) throw error;
+    if ((estado === 'pagado' || estado === 'sin_datos') && f) { const r = await sb.from('veh_fin_cuotas').delete().eq('fin_id', data.id); if (r.error) throw r.error; delete _vf.cuotas[data.id]; }
+    _vf.fin[mat] = data; toast('✓ ' + mat + ': ' + ({ pagado: 'Pagado', leasing: 'Leasing', prestamo: 'Préstamo', sin_datos: 'Sin marcar' }[estado]));
+  } catch (e) { console.error('[vf] estado:', e); toast('Error: ' + (e.message || e), 'err'); }
+  vfRender();
+}
+async function vfVer(mat) {
+  const f = _vf.fin[mat]; if (!f || !f.file_path) return;
+  const { data, error } = await sb.storage.from('documentos').createSignedUrl(f.file_path, 600);
+  if (error) { toast('No se pudo abrir: ' + error.message, 'err'); return; }
+  window.open(data.signedUrl, '_blank', 'noopener');
+}
+function vfSubirCuadro(mat, empTaller) {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = '.pdf,image/*';
+  i.onchange = () => { if (i.files && i.files[0]) _vfLeerCuadro(mat, empTaller, i.files[0]); };
+  i.click();
+}
+async function _vfIaCuadro(file) {
+  const isPdf = /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name || '');
+  const b64 = _feB64(new Uint8Array(await file.arrayBuffer()));
+  const prompt = `Este documento es (o contiene) el CUADRO DE AMORTIZACIÓN / CUADRO DE RENTAS de un leasing o préstamo de un vehículo.
+Devuelve SOLO un JSON con:
+- "tipo": "leasing" o "prestamo".
+- "banco": entidad que financia (p. ej. "BBVA", "Santander", "Caixabank").
+- "contrato": número de contrato.
+- "cif_cliente": CIF de la empresa que paga (el arrendatario / prestatario).
+- "matricula": matrícula si aparece (si no, "").
+- "bastidor": nº de bastidor/serie si aparece (si no, "").
+- "fecha_contrato": fecha del contrato en AAAA-MM-DD (o "").
+- "cuotas": lista de TODAS las filas del cuadro, en orden, incluida la cuota 0 (entrada) si existe. Cada fila: {"num": número de cuota, "fecha": vencimiento AAAA-MM-DD o "" si no viene, "neta": cuota sin IVA, "iva": impuesto de la cuota (0 si es préstamo sin IVA), "total": total de la cuota, "capital_vivo": capital pendiente después de esa cuota}.
+Los importes como números con punto decimal. No inventes fechas: si la columna de fecha viene vacía o con guiones, pon "".`;
+  const cb = isPdf ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 } } : { type: 'image', source: { type: 'base64', media_type: file.type || 'image/jpeg', data: b64 } };
+  const pedir = async (model) => {
+    const res = await fetch(IA_PROXY_URL, { method: 'POST', headers: await _iaCabeceras(), body: JSON.stringify({ model, max_tokens: 16000, messages: [{ role: 'user', content: [cb, { type: 'text', text: prompt }] }] }) });
+    if (!res.ok) { let e = {}; try { e = await res.json(); } catch (_) {} throw new Error(e.error?.message || ('HTTP ' + res.status)); }
+    const d = await res.json(); const t = d.content.map(x => x.text || '').join('').replace(/```json|```/g, '').trim();
+    return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+  };
+  try { return await pedir('claude-haiku-4-5'); } catch (e) { console.warn('[vf] haiku falló, pruebo sonnet:', e); return await pedir('claude-sonnet-4-6'); }
+}
+function _vfSumarMes(iso, n) { const [y, m, d] = iso.split('-').map(Number); const dt = new Date(Date.UTC(y, m - 1 + n, 1)); const ult = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate(); dt.setUTCDate(Math.min(d, ult)); return dt.toISOString().slice(0, 10); }
+async function _vfLeerCuadro(mat, empTaller, file) {
+  _vf.subiendo = mat; vfRender();
+  try {
+    const d = await _vfIaCuadro(file);
+    const fIso = x => /^\d{4}-\d{2}-\d{2}$/.test(x || '') ? x : null;
+    let cs = (d.cuotas || []).map(c => ({ num: Number(c.num) || 0, fecha: fIso(c.fecha), neta: Number(c.neta) || 0, iva: Number(c.iva) || 0, total: Number(c.total) || 0, capital_vivo: c.capital_vivo == null || c.capital_vivo === '' ? null : Number(c.capital_vivo) }));
+    if (!cs.length) throw new Error('No he encontrado las cuotas en el documento. ¿Es la hoja del cuadro de amortización?');
+    const titular = _vfEmpDeCif(d.cif_cliente) || empTaller;
+    if (cs.some(c => !c.fecha)) {   // el cuadro no trae fechas: se pide la de la cuota 1
+      const sug = fIso(d.fecha_contrato) ? _vfFecha(_vfSumarMes(d.fecha_contrato, 1)) : '';
+      const r = prompt('El cuadro no trae las fechas de las cuotas.\n\n¿Qué día se cobra la CUOTA 1? (DD/MM/AAAA)\nLas demás van una cada mes.', sug);
+      if (r === null) throw new Error('Cancelado');
+      const m = String(r).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (!m) throw new Error('Fecha no válida: ' + r);
+      const f1 = m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+      cs = cs.map(c => c.fecha ? c : Object.assign(c, { fecha: c.num <= 0 ? (fIso(d.fecha_contrato) || f1) : _vfSumarMes(f1, c.num - 1) }));
+    }
+    const avisos = [];
+    if (d.matricula && d.matricula.toUpperCase().replace(/[^A-Z0-9]/g, '') !== mat) avisos.push('⚠ El documento dice matrícula ' + d.matricula + ' (lo estás subiendo a ' + mat + ')');
+    if (titular !== empTaller) avisos.push('ℹ Paga ' + (_VF_EMP[titular] || titular) + ' (por el CIF del contrato)');
+    const c1 = cs.filter(c => c.num > 0)[0] || cs[0];
+    const ok = confirm('Cuadro de ' + mat + ' leído:\n\n' + (d.banco || '¿banco?') + (d.contrato ? ' · contrato ' + d.contrato : '') + '\n'
+      + cs.length + ' cuotas (de la ' + cs[0].num + ' a la ' + cs[cs.length - 1].num + ')\n'
+      + 'Cuota: ' + _vfEur(c1.neta) + ' + IVA ' + _vfEur(c1.iva) + ' = ' + _vfEur(c1.total) + '\n'
+      + 'Primera: ' + _vfFecha(cs[0].fecha) + ' · Última: ' + _vfFecha(cs[cs.length - 1].fecha) + '\n'
+      + (avisos.length ? '\n' + avisos.join('\n') + '\n' : '') + '\n¿Guardar?');
+    if (!ok) throw new Error('Cancelado');
+    const path = 'financiacion/' + mat + '/' + Date.now() + '_' + String(file.name || 'cuadro.pdf').replace(/[^\w.\-]+/g, '_');
+    const up = await sb.storage.from('documentos').upload(path, file, { contentType: file.type || 'application/pdf' }); if (up.error) throw up.error;
+    const { data: fin, error } = await sb.from('veh_fin').upsert({ matricula: mat, estado: d.tipo === 'prestamo' ? 'prestamo' : 'leasing', banco: d.banco || null, contrato: d.contrato || null, titular, fecha_contrato: fIso(d.fecha_contrato), file_path: path, updated_at: new Date().toISOString() }, { onConflict: 'matricula' }).select().single();
+    if (error) throw error;
+    const del = await sb.from('veh_fin_cuotas').delete().eq('fin_id', fin.id); if (del.error) throw del.error;
+    const ins = await sb.from('veh_fin_cuotas').insert(cs.map(c => Object.assign({ fin_id: fin.id }, c))); if (ins.error) throw ins.error;
+    toast('✓ Cuadro de ' + mat + ' guardado (' + cs.length + ' cuotas)');
+  } catch (e) { if (e.message !== 'Cancelado') { console.error('[vf] cuadro:', e); toast('Error con el cuadro: ' + (e.message || e), 'err'); } }
+  _vf.subiendo = null; await vfCargar();
+}
+function vfExcel() {
+  const hoy = _vfHoy();
+  const L = _vf.veh.filter(v => _vf.emp === 'TODAS' || _vfTitular(v) === _vf.emp);
+  const filas = [['EMPRESA', 'MATRÍCULA', 'TIPO', 'SITUACIÓN', 'ENTIDAD', 'CONTRATO', 'CUOTAS PENDIENTES', 'IMPORTE PENDIENTE (IVA INCL.)', 'CAPITAL PENDIENTE', 'CUOTA MENSUAL', 'ÚLTIMA CUOTA']];
+  L.forEach(v => {
+    const s = _vfSituacion(v.matricula), f = s.f || {}, deu = (s.estado === 'leasing' || s.estado === 'prestamo') && !s.sinCuadro;
+    filas.push([{ TYP2014: 'TRANSPORTES Y PORTES 2014, S.L.', HISPALIS: 'TRANSPORTES HISPALIS 2016, S.L.', PORTES: 'PORTES 2014 IMPORT, S.L.' }[_vfTitular(v)] || _vfTitular(v), v.matricula, v.tipo_vehiculo || '',
+      s.estado === 'pagado' ? 'PAGADO' : s.estado === 'sin_datos' ? 'SIN DATOS' : (s.estado === 'leasing' ? 'LEASING' : 'PRÉSTAMO'),
+      deu ? (f.banco || '') : '', deu ? (f.contrato || '') : '', deu ? s.n : '', deu ? Math.round(s.total * 100) / 100 : '', deu ? Math.round(s.capital * 100) / 100 : '', deu ? s.cuota : '', deu ? _vfFecha(s.ultima) : '']);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(filas); ws['!cols'] = [30, 11, 14, 11, 14, 22, 10, 16, 16, 13, 12].map(w => ({ wch: w }));
+  for (let r = 1; r < filas.length; r++) ['H', 'I', 'J'].forEach(c => { const cell = ws[c + (r + 1)]; if (cell && typeof cell.v === 'number') cell.z = '#,##0.00 €'; });
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Vehículos');
+  XLSX.writeFile(wb, 'VEHICULOS_FINANCIACION_' + (_vf.emp === 'TODAS' ? 'GRUPO' : _vf.emp) + '_' + hoy.split('-').reverse().join('') + '.xlsx');
+}
+// Para el cuadro de IVA de Gastos: IVA de las cuotas del año, por empresa titular y trimestre (solo JC)
+async function _vfIvaCuotasAnio(anio) {
+  if (!_vfSoyJC()) return null;
+  const [rf, rc] = await Promise.all([sb.from('veh_fin').select('id,titular,estado'), sb.from('veh_fin_cuotas').select('fin_id,fecha,iva').gte('fecha', anio + '-01-01').lte('fecha', anio + '-12-31').limit(10000)]);
+  if (rf.error || rc.error) throw (rf.error || rc.error);
+  const tit = {}; (rf.data || []).forEach(f => { if (f.estado === 'leasing' || f.estado === 'prestamo') tit[f.id] = f.titular; });
+  return (rc.data || []).filter(c => tit[c.fin_id]).map(c => ({ empresa: tit[c.fin_id], fecha: c.fecha, iva: Number(c.iva) || 0 }));
 }
 
 // ============================================================
@@ -52323,6 +52516,7 @@ async function gastosCargar() {
       const { data: fe, error: eFe } = await sb.from('facturas_emitidas').select('empresa,fecha,iva').gte('fecha', a + '-01-01').lte('fecha', a + '-12-31').limit(5000);
       if (eFe) throw eFe; _gtf.emit = fe || [];
     } catch (e) { console.warn('[gastos] emitidas para IVA:', e); _gtf.emit = null; }
+    try { _gtf.leas = await _vfIvaCuotasAnio(a); } catch (e) { console.warn('[gastos] leasings para IVA:', e); _gtf.leas = null; }   // v1480: solo JC
     try { _gtf.pend = await _gtfPendientes(); } catch (e) { console.warn('[gastos] pendientes:', e); _gtf.pend = []; }   // el bucket es privado: enlace firmado solo en memoria
   } catch (e) { console.error('[gastos] cargar:', e); toast('Error cargando gastos: ' + (e.message || e), 'err'); _gtf.lista = []; }
   gastosRender();
@@ -52347,12 +52541,13 @@ function _gtfCuadroIva() {
   const R = {}, S = {};
   _gtf.emit.forEach(x => { const e = EMP[String(x.empresa || '').toUpperCase()]; const t = tri(x.fecha); if (!e || !t) return; R[e + t] = (R[e + t] || 0) + (Number(x.iva) || 0); });
   _gtf.lista.forEach(g => { const t = tri(g.fecha); if (!t) return; S[g.empresa + t] = (S[g.empresa + t] || 0) + (Number(g.cuota_iva) || 0); });
+  const LE = {}; (_gtf.leas || []).forEach(c => { const t = tri(c.fecha); if (!t || !c.empresa) return; S[c.empresa + t] = (S[c.empresa + t] || 0) + c.iva; LE[c.empresa + t] = (LE[c.empresa + t] || 0) + c.iva; });   // v1480: IVA de las cuotas de leasing
   const hoy = new Date(), triHoy = Number(_gtf.anio) === hoy.getFullYear() ? 'T' + (Math.floor(hoy.getMonth() / 3) + 1) : null;
   const emps = ['TYP2014', 'HISPALIS', 'PORTES'].filter(e => _gtf.emp === 'TODAS' || _gtf.emp === e);
   const th = 'padding:7px 9px;font-size:12px;border-bottom:2px solid var(--bd);text-align:right;white-space:nowrap', td = 'padding:7px 9px;font-size:14px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap';
   let h = '<div style="border:2px solid #1b3254;border-radius:12px;padding:12px 14px;margin-bottom:16px;background:#f8fafc">'
     + '<div style="font-weight:800;font-size:16px;color:#1b3254;margin-bottom:2px">📊 CUADRO DE IVA ' + esc(String(_gtf.anio)) + ' (aproximado)</div>'
-    + '<div style="font-size:12.5px;color:#475569;margin-bottom:8px">Repercutido = IVA de Facturas emitidas (con las autofacturas) · Soportado = IVA de las facturas de Gastos · Solo cuenta lo que está en la app.</div>'
+    + '<div style="font-size:12.5px;color:#475569;margin-bottom:8px">Repercutido = IVA de Facturas emitidas (con las autofacturas) · Soportado = IVA de las facturas de Gastos' + (_gtf.leas ? ' + IVA de las cuotas de leasing (Taller › Financiación)' : '') + ' · Solo cuenta lo que está en la app.</div>'
     + '<div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:620px;width:100%"><thead><tr><th style="' + th + ';text-align:left">Empresa</th><th style="' + th + ';text-align:left">Trimestre</th><th style="' + th + '">IVA repercutido</th><th style="' + th + '">IVA soportado</th><th style="' + th + '">Resultado</th></tr></thead><tbody>';
   emps.forEach(e => {
     let tr = 0, ts = 0;
@@ -52361,7 +52556,7 @@ function _gtfCuadroIva() {
       if (!r && !s) return;
       const d = r - s, act = t === triHoy;
       h += '<tr style="' + (act ? 'background:#fff7ed' : '') + '"><td style="' + td + ';text-align:left;font-weight:800">' + _GAS_EMP_NOM[e] + '</td><td style="' + td + ';text-align:left">' + t + ' ' + ['ene-mar', 'abr-jun', 'jul-sep', 'oct-dic'][Number(t[1]) - 1] + (act ? ' <b style="color:#b45309">(en curso)</b>' : '') + '</td>'
-        + '<td style="' + td + '">' + _gtfEur(r) + '</td><td style="' + td + '">' + _gtfEur(s) + '</td>'
+        + '<td style="' + td + '">' + _gtfEur(r) + '</td><td style="' + td + '">' + _gtfEur(s) + (LE[e + t] ? '<div style="font-size:11px;color:#7c3aed">de leasings ' + _gtfEur(LE[e + t]) + '</div>' : '') + '</td>'
         + '<td style="' + td + ';font-weight:800;color:' + (d >= 0 ? '#b91c1c' : '#15803d') + '">' + (d >= 0 ? 'A pagar ' : 'A devolver ') + _gtfEur(Math.abs(d)) + '</td></tr>';
     });
     if (tr || ts) h += '<tr style="background:#e2e8f0"><td style="' + td + ';text-align:left;font-weight:800" colspan="2">' + _GAS_EMP_NOM[e] + ' · total año</td><td style="' + td + ';font-weight:700">' + _gtfEur(tr) + '</td><td style="' + td + ';font-weight:700">' + _gtfEur(ts) + '</td><td style="' + td + ';font-weight:800;color:' + (tr - ts >= 0 ? '#b91c1c' : '#15803d') + '">' + (tr - ts >= 0 ? 'A pagar ' : 'A devolver ') + _gtfEur(Math.abs(tr - ts)) + '</td></tr>';

@@ -1,3 +1,12 @@
+## v1480 — 17/12/2026
+- Taller › 💰 FINANCIACIÓN (SOLO JC; tablas veh_fin y veh_fin_cuotas con RLS solo para su usuario). Lista de vehículos propios de TYP2014/Híspalis/Import (sin Transmargaz ni cisternas alquiladas) con su situación: Pagado / Leasing / Préstamo / Sin marcar.
+- "📄 Subir cuadro": la IA lee el cuadro de amortización (cuotas, fechas, neta, IVA, total, capital vivo, banco, contrato, empresa por el CIF). Si el cuadro no trae fechas, pide la de la cuota 1 y pone una al mes.
+- Se ve: cuotas que faltan, pendiente con IVA, capital pendiente y última cuota. Si ya no quedan cuotas sale PAGADO (terminó dd/mm).
+- "📊 Excel para el banco": todos los vehículos (o los de una empresa) con PAGADO o lo que queda por pagar.
+- Gastos › cuadro de IVA: el IVA de cada cuota de leasing entra como soportado en su trimestre (solo para JC), con la línea "de leasings".
+- SQL ya ejecutado: tablas veh_fin (+ titular) y veh_fin_cuotas.
+- Para deshacer: volver a v1479 (las tablas pueden quedarse).
+
 ## v1479 — 17/12/2026
 - Matrícula 3882NVM (tractora nueva de Transmargaz) añadida a la lista oficial y al diccionario matrícula → transportista: al leer albaranes con esa matrícula sale TRANSMARGAZ 2018.
 - Para deshacer: volver a v1478.
