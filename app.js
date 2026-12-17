@@ -52317,6 +52317,10 @@ async function gastosCargar() {
     const { data: sinF } = await sb.from('gastos_facturas').select('*').eq('descartado', false).is('fecha', null).limit(500);
     _gtf.lista = (data || []).concat(sinF || []);
     try { await firmarCampo(_gtf.lista, 'file_url'); } catch (e) { console.warn('[gastos] firmar PDFs:', e); }
+    try {   // v1477: IVA repercutido (Facturas emitidas, incluidas las autofacturas) para el cuadro de IVA
+      const { data: fe, error: eFe } = await sb.from('facturas_emitidas').select('empresa,fecha,iva').gte('fecha', a + '-01-01').lte('fecha', a + '-12-31').limit(5000);
+      if (eFe) throw eFe; _gtf.emit = fe || [];
+    } catch (e) { console.warn('[gastos] emitidas para IVA:', e); _gtf.emit = null; }
     try { _gtf.pend = await _gtfPendientes(); } catch (e) { console.warn('[gastos] pendientes:', e); _gtf.pend = []; }   // el bucket es privado: enlace firmado solo en memoria
   } catch (e) { console.error('[gastos] cargar:', e); toast('Error cargando gastos: ' + (e.message || e), 'err'); _gtf.lista = []; }
   gastosRender();
@@ -52330,6 +52334,38 @@ function _gtfFiltrados() {
     if (q && !((g.proveedor || '') + ' ' + (g.proveedor_cif || '') + ' ' + (g.numero || '') + ' ' + (g.concepto || '')).toLowerCase().includes(q)) return false;
     return true;
   });
+}
+// v1477 (JC 17/12/2026): CUADRO DE IVA por empresa y trimestre. Repercutido = IVA de Facturas emitidas
+// (incluye las autofacturas de Holcim/CEMEX) · Soportado = IVA de Gastos · Resultado = lo que saldría a
+// pagar (+) o a devolver (−). Aproximado: solo cuenta lo que está en la app (leasings, seguros… si no se suben, no están).
+function _gtfCuadroIva() {
+  if (!_gtf.emit) return '<div style="margin-bottom:14px;padding:8px 12px;border:1px solid #fca5a5;border-radius:8px;color:#b91c1c;font-weight:700">No se pudo cargar el IVA de Facturas emitidas para el cuadro de IVA.</div>';
+  const EMP = { 'TYP2014': 'TYP2014', 'HISPALIS': 'HISPALIS', 'PORTES 2014 IMPORT': 'PORTES', 'PORTES': 'PORTES', 'IMPORT': 'PORTES' };
+  const tri = f => f ? 'T' + (Math.floor((Number(String(f).slice(5, 7)) - 1) / 3) + 1) : null;
+  const R = {}, S = {};
+  _gtf.emit.forEach(x => { const e = EMP[String(x.empresa || '').toUpperCase()]; const t = tri(x.fecha); if (!e || !t) return; R[e + t] = (R[e + t] || 0) + (Number(x.iva) || 0); });
+  _gtf.lista.forEach(g => { const t = tri(g.fecha); if (!t) return; S[g.empresa + t] = (S[g.empresa + t] || 0) + (Number(g.cuota_iva) || 0); });
+  const hoy = new Date(), triHoy = Number(_gtf.anio) === hoy.getFullYear() ? 'T' + (Math.floor(hoy.getMonth() / 3) + 1) : null;
+  const emps = ['TYP2014', 'HISPALIS', 'PORTES'].filter(e => _gtf.emp === 'TODAS' || _gtf.emp === e);
+  const th = 'padding:7px 9px;font-size:12px;border-bottom:2px solid var(--bd);text-align:right;white-space:nowrap', td = 'padding:7px 9px;font-size:14px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap';
+  let h = '<div style="border:2px solid #1b3254;border-radius:12px;padding:12px 14px;margin-bottom:16px;background:#f8fafc">'
+    + '<div style="font-weight:800;font-size:16px;color:#1b3254;margin-bottom:2px">📊 CUADRO DE IVA ' + esc(String(_gtf.anio)) + ' (aproximado)</div>'
+    + '<div style="font-size:12.5px;color:#475569;margin-bottom:8px">Repercutido = IVA de Facturas emitidas (con las autofacturas) · Soportado = IVA de las facturas de Gastos · Solo cuenta lo que está en la app.</div>'
+    + '<div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:620px;width:100%"><thead><tr><th style="' + th + ';text-align:left">Empresa</th><th style="' + th + ';text-align:left">Trimestre</th><th style="' + th + '">IVA repercutido</th><th style="' + th + '">IVA soportado</th><th style="' + th + '">Resultado</th></tr></thead><tbody>';
+  emps.forEach(e => {
+    let tr = 0, ts = 0;
+    ['T1', 'T2', 'T3', 'T4'].forEach(t => {
+      const r = R[e + t] || 0, s = S[e + t] || 0; tr += r; ts += s;
+      if (!r && !s) return;
+      const d = r - s, act = t === triHoy;
+      h += '<tr style="' + (act ? 'background:#fff7ed' : '') + '"><td style="' + td + ';text-align:left;font-weight:800">' + _GAS_EMP_NOM[e] + '</td><td style="' + td + ';text-align:left">' + t + ' ' + ['ene-mar', 'abr-jun', 'jul-sep', 'oct-dic'][Number(t[1]) - 1] + (act ? ' <b style="color:#b45309">(en curso)</b>' : '') + '</td>'
+        + '<td style="' + td + '">' + _gtfEur(r) + '</td><td style="' + td + '">' + _gtfEur(s) + '</td>'
+        + '<td style="' + td + ';font-weight:800;color:' + (d >= 0 ? '#b91c1c' : '#15803d') + '">' + (d >= 0 ? 'A pagar ' : 'A devolver ') + _gtfEur(Math.abs(d)) + '</td></tr>';
+    });
+    if (tr || ts) h += '<tr style="background:#e2e8f0"><td style="' + td + ';text-align:left;font-weight:800" colspan="2">' + _GAS_EMP_NOM[e] + ' · total año</td><td style="' + td + ';font-weight:700">' + _gtfEur(tr) + '</td><td style="' + td + ';font-weight:700">' + _gtfEur(ts) + '</td><td style="' + td + ';font-weight:800;color:' + (tr - ts >= 0 ? '#b91c1c' : '#15803d') + '">' + (tr - ts >= 0 ? 'A pagar ' : 'A devolver ') + _gtfEur(Math.abs(tr - ts)) + '</td></tr>';
+  });
+  h += '</tbody></table></div><div style="font-size:12px;color:#92400e;margin-top:6px">⚠ Si faltan facturas en Gastos (leasings, seguros, gasoil sin leer…), el soportado sale bajo y el "a pagar" sale más alto de lo real.</div></div>';
+  return h;
 }
 function gastosFiltro(k, v) { _gtf[k] = v; if (k === 'anio') gastosCargar(); else gastosRender(); }
 function gastosRender() {
@@ -52355,6 +52391,7 @@ function gastosRender() {
   h += '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">' + ['TYP2014', 'HISPALIS', 'PORTES'].filter(e => _gtf.emp === 'TODAS' || _gtf.emp === e).map(e => { const t = tot[e] || { n: 0, b: 0, i: 0, t: 0, r: 0 };
     return '<div style="border:1px solid var(--bd);border-radius:10px;padding:10px 14px;min-width:230px;background:#fff"><div style="font-weight:800;font-size:15px">' + _GAS_EMP_NOM[e] + ' · ' + t.n + ' facturas' + (t.r ? ' <span style="color:#b45309">(' + t.r + ' por revisar)</span>' : '') + '</div>'
       + '<div style="font-size:14px;margin-top:4px">Base: <b>' + _gtfEur(t.b) + '</b></div><div style="font-size:16px;margin-top:2px">IVA soportado: <b style="color:#1b3254">' + _gtfEur(t.i) + '</b></div><div style="font-size:13px;color:#475569">Total: ' + _gtfEur(t.t) + '</div></div>'; }).join('') + '</div>';
+  h += _gtfCuadroIva();   // v1477
   // Tabla
   const th = 'padding:8px 7px;text-align:left;font-size:12px;border-bottom:2px solid var(--bd);white-space:nowrap', td = 'padding:7px;font-size:13.5px;border-bottom:1px solid #e5e7eb;vertical-align:top';
   const nSel = L.filter(g => _gtfSel.has(g.id)).length;
