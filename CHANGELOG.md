@@ -1,3 +1,6 @@
+## v1482 — 17/12/2026
+- Taller › Financiación: también salen las financiaciones de vehículos que NO están en Taller (tipo "fuera de flota"), p. ej. el leasing BBVA del Mercedes GLC de Híspalis. Entran en el Excel para el banco y en el IVA de Gastos. No se crea ningún vehículo en Taller ni se toca ningún otro módulo.
+
 ## v1481 — 17/12/2026
 - Vacaciones: cálculo POR TRABAJADOR en días naturales (30/año, como siempre) o laborables (21/año). Se elige en la ficha del trabajador ("🏖️ Cálculo de vacaciones").
 - Si va por laborables, sus vacaciones y faltas se cuentan siempre de lunes a viernes sin festivos y la bolsa del año de entrada sale en días enteros (como el gestor).

@@ -30056,6 +30056,10 @@ async function vfCargar() {
     if (rv.error) throw rv.error; if (rf.error) throw rf.error;
     _vf.veh = (rv.data || []).filter(v => v.cobertura_tipo !== 'ALQUILADA').sort((a, b) => (a.empresa + a.tipo_vehiculo + a.matricula).localeCompare(b.empresa + b.tipo_vehiculo + b.matricula));
     _vf.fin = {}; (rf.data || []).forEach(f => { _vf.fin[f.matricula] = f; });
+    // v1482: financiaciones de vehículos que NO están en Taller (p. ej. el turismo Mercedes GLC). Solo se ven aquí y en el
+    // Excel del banco; no se crea nada en taller_vehiculos ni en ningún otro módulo.
+    const enTaller = new Set((rv.data || []).map(v => v.matricula));
+    (rf.data || []).filter(f => !enTaller.has(f.matricula) && f.estado !== 'sin_datos').forEach(f => _vf.veh.push({ empresa: f.titular || 'HISPALIS', matricula: f.matricula, tipo_vehiculo: 'fuera de flota', cobertura_tipo: null, _fuera: true }));
     const cs = await _vfTodasCuotas(); _vf.cuotas = {}; cs.forEach(c => { (_vf.cuotas[c.fin_id] = _vf.cuotas[c.fin_id] || []).push(c); });
   } catch (e) { console.error('[vf] cargar:', e); toast('Error cargando financiación: ' + (e.message || e), 'err'); }
   vfRender();
