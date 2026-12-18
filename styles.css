@@ -647,28 +647,146 @@ tbody tr.row-warn:hover{background:rgba(245,166,35,.22)}
 .btn-anexo:hover{background:var(--ac);color:#fff}
 .btn-anexo b{font-size:11px}
 
-/* v625 (recorte v626: fondo 1040x500, Y menos 3,85cqw): escena animada "el albaran salta a la nube" en la caja SUBIR ALBARANES (imagen de JC + personaje recortado) */
+/* v1485: animación SUBIR ALBARANES — ciclo 8 s. Base de la propuesta externa (curvas de salto, sombra, entrada en la nube)
+   + PIERNAS SEPARADAS (alb_piernaI / alb_piernaD giran desde la cadera: pasos al andar, encoger al agacharse, zancada en el aire)
+   + NUBE QUE "TRAGA": copia de la nube del fondo por delante del personaje que se infla al entrar él. */
 .albFoto{position:relative;width:100%;max-width:560px;aspect-ratio:1040/500;margin:0 auto 12px;border-radius:14px;overflow:hidden;container-type:inline-size;box-shadow:0 6px 16px rgba(30,41,51,.14)}
 .albFoto .albBg{display:block;width:100%;height:100%;object-fit:cover}
-/* v1302 (JC 22/11/2026): movimiento más natural. Tres capas: .albChar = avance en horizontal (lineal) + tamaño/opacidad;
-   .albY = altura con curvas de verdad (sube frenando, baja acelerando = parábola, sin tirones en cada punto);
-   img = postura: pasitos al andar, agacharse antes de saltar, estirarse en el aire y "aplastarse" al aterrizar. Ciclo 8 s. */
-.albChar{position:absolute;left:0;top:0;width:24cqw;animation:albX 8s linear infinite;will-change:transform,opacity}
+.albChar{position:absolute;left:0;top:0;width:24cqw;transform-origin:50% 62%;animation:albX 8s linear infinite;will-change:transform,opacity}
 .albY{animation:albY 8s linear infinite;will-change:transform}
-.albChar img{display:block;width:100%;height:auto;animation:albPose 8s linear infinite;transform-origin:50% 100%}
-.albGlow{position:absolute;left:70.5cqw;top:19.15cqw;width:18cqw;height:15cqw;border-radius:30%;background:radial-gradient(closest-side,rgba(120,200,255,.6),rgba(120,200,255,0));opacity:0;animation:albGlow 8s linear infinite}
-@keyframes albX{0%,6%{transform:translateX(-1.4cqw) scale(1);opacity:1}20%,24%{transform:translateX(10.5cqw) scale(1)}30%,32%{transform:translateX(16.8cqw) scale(1)}38%,40%{transform:translateX(38.3cqw) scale(1)}46%,48%{transform:translateX(53.4cqw) scale(1);opacity:1}52%{opacity:1}55%{transform:translateX(69cqw) scale(.5);opacity:0}55.2%{transform:translateX(-1.4cqw) scale(1);opacity:0}62%,100%{transform:translateX(-1.4cqw) scale(1);opacity:1}}
-@keyframes albY{0%,24%{transform:translateY(17.45cqw);animation-timing-function:cubic-bezier(.2,.65,.4,1)}27%{transform:translateY(11cqw);animation-timing-function:cubic-bezier(.6,0,.8,.35)}30%,32%{transform:translateY(14.9cqw);animation-timing-function:cubic-bezier(.2,.65,.4,1)}35%{transform:translateY(5cqw);animation-timing-function:cubic-bezier(.6,0,.8,.35)}38%,40%{transform:translateY(9.6cqw);animation-timing-function:cubic-bezier(.2,.65,.4,1)}43%{transform:translateY(-1.5cqw);animation-timing-function:cubic-bezier(.6,0,.8,.35)}46%,48%{transform:translateY(2.4cqw);animation-timing-function:cubic-bezier(.2,.65,.4,1)}51.5%{transform:translateY(-6cqw);animation-timing-function:cubic-bezier(.6,0,.8,.35)}55%{transform:translateY(0)}55.2%,100%{transform:translateY(17.45cqw)}}
-@keyframes albPose{
- 0%,6%{transform:none}
- 8%{transform:translateY(-.9cqw) rotate(-3deg)}10%{transform:none}12%{transform:translateY(-.9cqw) rotate(3deg)}14%{transform:none}16%{transform:translateY(-.9cqw) rotate(-3deg)}18%{transform:none}20%{transform:translateY(-.5cqw) rotate(2deg)}
- 21.5%{transform:none}23.5%{transform:scale(1.07,.86)}25%{transform:scale(.95,1.08) rotate(5deg)}27%{transform:rotate(7deg)}29.5%{transform:none}30.5%{transform:scale(1.08,.88)}31.3%{transform:scale(1.03,.92)}
- 32.5%{transform:scale(.95,1.08) rotate(5deg)}35%{transform:rotate(8deg)}37.5%{transform:none}38.5%{transform:scale(1.08,.88)}39.3%{transform:scale(1.03,.92)}
- 40.5%{transform:scale(.95,1.08) rotate(6deg)}43%{transform:rotate(9deg)}45.5%{transform:none}46.5%{transform:scale(1.08,.88)}47.3%{transform:scale(1.03,.92)}
- 48.5%{transform:scale(.95,1.1) rotate(8deg)}51.5%{transform:rotate(14deg)}55%{transform:rotate(20deg)}55.2%,100%{transform:none}
+.albCuerpo{position:relative;aspect-ratio:249/259;animation:albPose 8s linear infinite;transform-origin:50% 100%;will-change:transform}
+.albCuerpo img{position:absolute;inset:0;display:block;width:100%;height:100%}
+.albPI{transform-origin:38% 79%;animation:albPI 8s linear infinite}
+.albPD{transform-origin:68% 72%;animation:albPD 8s linear infinite}
+.albGlow{position:absolute;left:69.5cqw;top:12.5cqw;width:21cqw;height:19cqw;border-radius:50%;background:radial-gradient(closest-side,rgba(135,215,255,.75),rgba(120,200,255,.28) 55%,rgba(120,200,255,0) 78%);opacity:0;transform:scale(.72);animation:albGlow 8s linear infinite;pointer-events:none;z-index:2}
+.albShadow{position:absolute;left:0;top:0;width:17cqw;height:3.1cqw;border-radius:50%;background:radial-gradient(closest-side,rgba(25,70,120,.42),rgba(25,70,120,0) 72%);filter:blur(.35cqw);animation:albShadow 8s linear infinite;will-change:transform,opacity;pointer-events:none}
+.albNube{position:absolute;left:64.9cqw;top:.87cqw;width:34.52cqw;height:auto;transform-origin:50% 75%;opacity:0;animation:albNube 8s linear infinite;pointer-events:none;z-index:1}
+@keyframes albX{
+  0%,5%{transform:translateX(-1.4cqw) scale(1) rotate(0deg);opacity:1;animation-timing-function:cubic-bezier(.45,.05,.55,.95)}
+  19%{transform:translateX(10.5cqw) scale(1) rotate(0deg);animation-timing-function:cubic-bezier(.55,0,.75,.35)}
+  21.5%{transform:translateX(10.15cqw) scale(1) rotate(-1deg);animation-timing-function:cubic-bezier(.2,.7,.3,1)}
+  23%{transform:translateX(11cqw) scale(1) rotate(1deg);animation-timing-function:cubic-bezier(.25,.55,.45,1)}
+  29.5%,31%{transform:translateX(16.8cqw) scale(1) rotate(0deg);animation-timing-function:cubic-bezier(.55,0,.75,.35)}
+  33.5%{transform:translateX(17.5cqw) scale(1) rotate(1deg);animation-timing-function:cubic-bezier(.25,.55,.45,1)}
+  40%,41.5%{transform:translateX(38.3cqw) scale(1) rotate(0deg);animation-timing-function:cubic-bezier(.55,0,.75,.35)}
+  44%{transform:translateX(39.1cqw) scale(1) rotate(1deg);animation-timing-function:cubic-bezier(.25,.55,.45,1)}
+  50.5%,52%{transform:translateX(53.4cqw) scale(1) rotate(0deg);animation-timing-function:cubic-bezier(.55,0,.75,.35)}
+  55%{transform:translateX(54.6cqw) scale(1) rotate(2deg);opacity:1;animation-timing-function:cubic-bezier(.3,.5,.6,1)}
+  58%{transform:translateX(63cqw) scale(.92) rotate(8deg);opacity:1;animation-timing-function:cubic-bezier(.4,0,.7,.6)}
+  60.5%{transform:translateX(67.5cqw) scale(.6) rotate(18deg);opacity:1;animation-timing-function:ease-in}
+  62%{transform:translateX(68.5cqw) scale(.3) rotate(24deg);opacity:0}
+  62.1%,66%{transform:translateX(-1.4cqw) scale(.92) rotate(0deg);opacity:0;animation-timing-function:ease-out}
+  70%,100%{transform:translateX(-1.4cqw) scale(1) rotate(0deg);opacity:1}
 }
-@keyframes albGlow{0%,51%{opacity:0}55%{opacity:1}63%,100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.albChar,.albY,.albChar img,.albGlow{animation:none}.albChar{transform:translate(-1.4cqw,17.45cqw)}}
+@keyframes albY{
+  0%,23%{transform:translateY(17.45cqw);animation-timing-function:cubic-bezier(.18,.72,.32,1)}
+  26.2%{transform:translateY(10.8cqw);animation-timing-function:cubic-bezier(.55,.06,.78,.38)}
+  29.5%,33.5%{transform:translateY(14.9cqw);animation-timing-function:cubic-bezier(.18,.72,.32,1)}
+  36.7%{transform:translateY(4.7cqw);animation-timing-function:cubic-bezier(.55,.06,.78,.38)}
+  40%,44%{transform:translateY(9.6cqw);animation-timing-function:cubic-bezier(.18,.72,.32,1)}
+  47.2%{transform:translateY(-1.8cqw);animation-timing-function:cubic-bezier(.55,.06,.78,.38)}
+  50.5%,55%{transform:translateY(2.4cqw);animation-timing-function:cubic-bezier(.2,.7,.35,1)}
+  58%{transform:translateY(-6.5cqw);animation-timing-function:cubic-bezier(.55,.06,.78,.38)}
+  60.5%{transform:translateY(-3cqw);animation-timing-function:ease-in}
+  61.9%{transform:translateY(1cqw)}
+  62%,100%{transform:translateY(17.45cqw)}
+}
+@keyframes albPose{
+  0%,5%{transform:scale(1,1) rotate(0deg)}
+  6.5%{transform:translateY(-.55cqw) rotate(-2.5deg)}
+  8%{transform:translateY(.12cqw) scale(1.015,.985) rotate(0deg)}
+  9.5%{transform:translateY(-.55cqw) rotate(2.5deg)}
+  11%{transform:translateY(.12cqw) scale(1.015,.985) rotate(0deg)}
+  12.5%{transform:translateY(-.55cqw) rotate(-2.5deg)}
+  14%{transform:translateY(.12cqw) scale(1.015,.985) rotate(0deg)}
+  15.5%{transform:translateY(-.5cqw) rotate(2.5deg)}
+  17%{transform:translateY(.1cqw) scale(1.01,.99) rotate(0deg)}
+  19%{transform:scale(1.03,.96) rotate(0deg)}
+  21.5%{transform:scale(1.11,.82) rotate(-1deg)}
+  23%{transform:scale(.93,1.12) rotate(4deg)}
+  26.2%{transform:scale(.98,1.03) rotate(7deg)}
+  28.3%{transform:scale(.96,1.07) rotate(5deg)}
+  29.5%{transform:scale(1.12,.82) rotate(0deg)}
+  30.6%{transform:scale(.97,1.05) rotate(-1deg)}
+  31.6%{transform:scale(1.04,.95) rotate(0deg)}
+  33.5%{transform:scale(.93,1.12) rotate(5deg)}
+  36.7%{transform:scale(.98,1.03) rotate(8deg)}
+  38.8%{transform:scale(.96,1.07) rotate(6deg)}
+  40%{transform:scale(1.12,.82) rotate(0deg)}
+  41.1%{transform:scale(.97,1.05) rotate(-1deg)}
+  42.1%{transform:scale(1.04,.95) rotate(0deg)}
+  44%{transform:scale(.92,1.13) rotate(6deg)}
+  47.2%{transform:scale(.98,1.03) rotate(9deg)}
+  49.3%{transform:scale(.96,1.07) rotate(7deg)}
+  50.5%{transform:scale(1.13,.81) rotate(0deg)}
+  51.7%{transform:scale(.97,1.05) rotate(-1deg)}
+  52.8%{transform:scale(1.05,.94) rotate(0deg)}
+  55%{transform:scale(.91,1.15) rotate(9deg)}
+  58.5%{transform:scale(.97,1.04) rotate(16deg)}
+  61%{transform:scale(1,1) rotate(8deg)}
+  62%,70%{transform:scale(1,1) rotate(0deg)}
+  78%{transform:scale(1.008,1.014) rotate(0deg)}
+  86%{transform:scale(1,1) rotate(0deg)}
+  94%{transform:scale(1.008,1.014) rotate(0deg)}
+  100%{transform:scale(1,1) rotate(0deg)}
+}
+/* Piernas. Izquierda: + = el pie se va hacia atrás/arriba. Derecha: − = el pie sube hacia delante. */
+@keyframes albPI{
+  0%,5%{transform:rotate(0)}
+  6.5%{transform:rotate(-14deg)}8%{transform:rotate(0)}9.5%{transform:rotate(16deg)}11%{transform:rotate(0)}
+  12.5%{transform:rotate(-14deg)}14%{transform:rotate(0)}15.5%{transform:rotate(16deg)}17%{transform:rotate(0)}
+  19%{transform:rotate(4deg)}21.5%{transform:rotate(14deg)}23%{transform:rotate(-8deg)}26.2%{transform:rotate(18deg)}28.5%{transform:rotate(6deg)}29.5%{transform:rotate(12deg)}31%{transform:rotate(-2deg)}
+  33.5%{transform:rotate(-10deg)}36.7%{transform:rotate(20deg)}39%{transform:rotate(6deg)}40%{transform:rotate(12deg)}41.5%{transform:rotate(-2deg)}
+  44%{transform:rotate(-10deg)}47.2%{transform:rotate(22deg)}49.5%{transform:rotate(6deg)}50.5%{transform:rotate(12deg)}52%{transform:rotate(-2deg)}
+  55%{transform:rotate(-12deg)}58.5%{transform:rotate(26deg)}61%{transform:rotate(30deg)}62%,100%{transform:rotate(0)}
+}
+@keyframes albPD{
+  0%,5%{transform:rotate(0)}
+  6.5%{transform:rotate(14deg)}8%{transform:rotate(0)}9.5%{transform:rotate(-16deg)}11%{transform:rotate(0)}
+  12.5%{transform:rotate(14deg)}14%{transform:rotate(0)}15.5%{transform:rotate(-16deg)}17%{transform:rotate(0)}
+  19%{transform:rotate(-4deg)}21.5%{transform:rotate(-12deg)}23%{transform:rotate(10deg)}26.2%{transform:rotate(-20deg)}28.5%{transform:rotate(-6deg)}29.5%{transform:rotate(-10deg)}31%{transform:rotate(2deg)}
+  33.5%{transform:rotate(10deg)}36.7%{transform:rotate(-22deg)}39%{transform:rotate(-6deg)}40%{transform:rotate(-10deg)}41.5%{transform:rotate(2deg)}
+  44%{transform:rotate(10deg)}47.2%{transform:rotate(-24deg)}49.5%{transform:rotate(-6deg)}50.5%{transform:rotate(-10deg)}52%{transform:rotate(2deg)}
+  55%{transform:rotate(12deg)}58.5%{transform:rotate(18deg)}61%{transform:rotate(24deg)}62%,100%{transform:rotate(0)}
+}
+@keyframes albShadow{
+  0%,5%{transform:translate(2.1cqw,40.7cqw) scale(1);opacity:.75;animation-timing-function:cubic-bezier(.45,.05,.55,.95)}
+  19%,23%{transform:translate(14cqw,40.7cqw) scale(1);opacity:.75;animation-timing-function:ease-out}
+  26.2%{transform:translate(17.2cqw,40.2cqw) scale(.62);opacity:.38;animation-timing-function:ease-in}
+  29.5%,33.5%{transform:translate(20.3cqw,39.9cqw) scale(1);opacity:.78;animation-timing-function:ease-out}
+  36.7%{transform:translate(31cqw,34.4cqw) scale(.55);opacity:.32;animation-timing-function:ease-in}
+  40%,44%{transform:translate(41.8cqw,33.7cqw) scale(1);opacity:.78;animation-timing-function:ease-out}
+  47.2%{transform:translate(49.4cqw,27.4cqw) scale(.52);opacity:.3;animation-timing-function:ease-in}
+  50.5%,55%{transform:translate(56.9cqw,26.7cqw) scale(1);opacity:.78;animation-timing-function:ease-out}
+  58.5%{transform:translate(65cqw,27.2cqw) scale(.48);opacity:.28;animation-timing-function:ease-in}
+  61%{transform:translate(72.5cqw,27.6cqw) scale(.7);opacity:0}
+  62.1%,66%{transform:translate(2.1cqw,40.7cqw) scale(.9);opacity:0;animation-timing-function:ease-out}
+  70%,100%{transform:translate(2.1cqw,40.7cqw) scale(1);opacity:.75}
+}
+@keyframes albGlow{
+  0%,56%{opacity:0;transform:scale(.72)}
+  60%{opacity:.95;transform:scale(1.02)}
+  63%{opacity:.65;transform:scale(1.14)}
+  68%,100%{opacity:0;transform:scale(1.2)}
+}
+/* La nube "traga": se encoge un poco al recibirle, se infla y vuelve con un rebote. */
+@keyframes albNube{
+  0%,55%{opacity:0;transform:scale(1)}
+  58%{opacity:1;transform:scale(1)}
+  60%{transform:scale(1.02,.98)}
+  61.5%{transform:scale(.95,1.06)}
+  63.5%{transform:scale(1.07,.95)}
+  65.5%{transform:scale(.98,1.02)}
+  67.5%{opacity:1;transform:scale(1)}
+  68%,100%{opacity:0;transform:scale(1)}
+}
+@media (prefers-reduced-motion:reduce){
+  .albChar,.albY,.albCuerpo,.albPI,.albPD,.albGlow,.albShadow,.albNube{position:absolute;left:64.9cqw;top:.87cqw;width:34.52cqw;height:auto;transform-origin:50% 75%;opacity:0;animation:albNube 8s linear infinite;pointer-events:none;z-index:1}
+  .albChar{transform:translate(-1.4cqw,17.45cqw);opacity:1}
+  .albY,.albCuerpo{transform:none}
+  .albGlow,.albNube{position:absolute;left:64.9cqw;top:.87cqw;width:34.52cqw;height:auto;transform-origin:50% 75%;opacity:0;animation:albNube 8s linear infinite;pointer-events:none;z-index:1}
+  .albShadow{transform:translate(2.1cqw,40.7cqw);opacity:.75}
+}
 
 /* v627: la caja SUBIR ALBARANES mas baja por abajo (la imagen no cambia) */
 #cardSubirAlb .dz{padding:14px 18px 12px;min-height:0}

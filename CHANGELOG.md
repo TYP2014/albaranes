@@ -1,3 +1,7 @@
+## v1485 — 18/12/2026
+- Animación de la caja SUBIR ALBARANES mejorada: las piernas del albarán se mueven por separado (pasos, encoger al agacharse, zancada en el aire), saltos con más peso y sombra, y el último salto entra en la carpeta de la nube, que se infla al tragárselo.
+- Imágenes nuevas recortadas de las de siempre: alb_cuerpo.png, alb_piernaI.png, alb_piernaD.png, alb_nube.png.
+
 ## v1484 — 17/12/2026 · Financiación: no se pierden cuotas al pasar de 1000
 - Taller › Financiación leía las cuotas de 1000 en 1000 ordenadas solo por número de cuota; al haber ya más de 1000 cuotas cargadas, en el salto de página se podían saltar o repetir algunas (el 3628NMW salía con 51 cuotas pendientes en vez de 52).
 - Ahora se ordenan por vehículo + nº de cuota + fecha, y la suma de IVA de cuotas para Gastos también se lee por páginas.
