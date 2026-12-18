@@ -1,3 +1,8 @@
+## v1487 — 18/12/2026
+- Animación SUBIR ALBARANES con el PERSONAJE NUEVO (pone "ALBARÁN", brazos y piernas blancas, manos y zapatillas azules), montado por piezas (cuerpo, muslo, gemelo, zapatilla): las rodillas se doblan de verdad.
+- Saltos: sentadilla, impulso, en el aire las dos piernas juntas y quietas, caída amortiguada y se queda agachado hasta el siguiente salto. Salto final dentro de la nube.
+- Imágenes nuevas: alb2_cuerpo.png, alb2_muslo.png, alb2_gemelo.png, alb2_zapa.png. Se borra alb_cuerpo.png (ya no se usa).
+
 ## v1486 — 18/12/2026
 - Animación SUBIR ALBARANES: piernas fuertes dibujadas (muslo, rodilla, gemelo y zapatilla) que se doblan de verdad: sentadilla antes de cada salto, impulso, recogida en el aire y amortiguación al caer. Saltos más rápidos (ciclo de 7 s) y salto final "a la piscina" dentro de la nube.
 - Ya no se usan alb_piernaI.png ni alb_piernaD.png (se borran).
