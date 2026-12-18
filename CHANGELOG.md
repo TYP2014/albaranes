@@ -1,3 +1,7 @@
+## v1486 — 18/12/2026
+- Animación SUBIR ALBARANES: piernas fuertes dibujadas (muslo, rodilla, gemelo y zapatilla) que se doblan de verdad: sentadilla antes de cada salto, impulso, recogida en el aire y amortiguación al caer. Saltos más rápidos (ciclo de 7 s) y salto final "a la piscina" dentro de la nube.
+- Ya no se usan alb_piernaI.png ni alb_piernaD.png (se borran).
+
 ## v1485 — 18/12/2026
 - Animación de la caja SUBIR ALBARANES mejorada: las piernas del albarán se mueven por separado (pasos, encoger al agacharse, zancada en el aire), saltos con más peso y sombra, y el último salto entra en la carpeta de la nube, que se infla al tragárselo.
 - Imágenes nuevas recortadas de las de siempre: alb_cuerpo.png, alb_piernaI.png, alb_piernaD.png, alb_nube.png.

@@ -647,145 +647,133 @@ tbody tr.row-warn:hover{background:rgba(245,166,35,.22)}
 .btn-anexo:hover{background:var(--ac);color:#fff}
 .btn-anexo b{font-size:11px}
 
-/* v1485: animación SUBIR ALBARANES — ciclo 8 s. Base de la propuesta externa (curvas de salto, sombra, entrada en la nube)
-   + PIERNAS SEPARADAS (alb_piernaI / alb_piernaD giran desde la cadera: pasos al andar, encoger al agacharse, zancada en el aire)
-   + NUBE QUE "TRAGA": copia de la nube del fondo por delante del personaje que se infla al entrar él. */
+/* v1486 (JC 18/12/2026): SUBIR ALBARANES con PIERNAS FUERTES dibujadas (muslo + rodilla + gemelo + zapatilla) que se doblan de verdad:
+   sentadilla antes de cada salto, impulso, recogida en el aire y amortiguación al caer. Saltos más rápidos de escalón en escalón y
+   "salto a la piscina" final dentro de la nube. Ciclo 7 s. Ángulos de las piernas con variables CSS (@property):
+   --aX = cadera (negativo = muslo hacia delante), --bX = rodilla (positivo = dobla). La zapatilla se mantiene casi plana sola. */
+@property --aL{syntax:'<angle>';inherits:true;initial-value:0deg}
+@property --bL{syntax:'<angle>';inherits:true;initial-value:0deg}
+@property --aR{syntax:'<angle>';inherits:true;initial-value:0deg}
+@property --bR{syntax:'<angle>';inherits:true;initial-value:0deg}
 .albFoto{position:relative;width:100%;max-width:560px;aspect-ratio:1040/500;margin:0 auto 12px;border-radius:14px;overflow:hidden;container-type:inline-size;box-shadow:0 6px 16px rgba(30,41,51,.14)}
 .albFoto .albBg{display:block;width:100%;height:100%;object-fit:cover}
-.albChar{position:absolute;left:0;top:0;width:24cqw;transform-origin:50% 62%;animation:albX 8s linear infinite;will-change:transform,opacity}
-.albY{animation:albY 8s linear infinite;will-change:transform}
-.albCuerpo{position:relative;aspect-ratio:249/259;animation:albPose 8s linear infinite;transform-origin:50% 100%;will-change:transform}
-.albCuerpo img{position:absolute;inset:0;display:block;width:100%;height:100%}
-.albPI{transform-origin:38% 79%;animation:albPI 8s linear infinite}
-.albPD{transform-origin:68% 72%;animation:albPD 8s linear infinite}
-.albGlow{position:absolute;left:69.5cqw;top:12.5cqw;width:21cqw;height:19cqw;border-radius:50%;background:radial-gradient(closest-side,rgba(135,215,255,.75),rgba(120,200,255,.28) 55%,rgba(120,200,255,0) 78%);opacity:0;transform:scale(.72);animation:albGlow 8s linear infinite;pointer-events:none;z-index:2}
-.albShadow{position:absolute;left:0;top:0;width:17cqw;height:3.1cqw;border-radius:50%;background:radial-gradient(closest-side,rgba(25,70,120,.42),rgba(25,70,120,0) 72%);filter:blur(.35cqw);animation:albShadow 8s linear infinite;will-change:transform,opacity;pointer-events:none}
-.albNube{position:absolute;left:64.9cqw;top:.87cqw;width:34.52cqw;height:auto;transform-origin:50% 75%;opacity:0;animation:albNube 8s linear infinite;pointer-events:none;z-index:1}
+.albChar{position:absolute;left:0;top:0;width:24cqw;transform-origin:50% 62%;animation:albX 7s linear infinite;will-change:transform,opacity}
+.albY{animation:albY 7s linear infinite;will-change:transform}
+.albCuerpo{position:relative;aspect-ratio:249/259;margin-top:-9%;transform-origin:50% 76%;animation:albPiernas 7s linear infinite}
+.albCuerpo .albTr{position:absolute;inset:0;display:block;width:100%;height:100%;transform-origin:50% 76%;animation:albPose 7s linear infinite}
+.albPiernas{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.albPiernas g{transform-box:view-box}
+.albMusloL{transform:rotate(var(--aL))}.albRodL{transform:rotate(var(--bL))}.albPieL{transform:rotate(calc((var(--aL) + var(--bL)) * -.85))}
+.albMusloR{transform:rotate(var(--aR))}.albRodR{transform:rotate(var(--bR))}.albPieR{transform:rotate(calc((var(--aR) + var(--bR)) * -.85))}
+.albGlow{position:absolute;left:69.5cqw;top:12.5cqw;width:21cqw;height:19cqw;border-radius:50%;background:radial-gradient(closest-side,rgba(135,215,255,.75),rgba(120,200,255,.28) 55%,rgba(120,200,255,0) 78%);opacity:0;transform:scale(.72);animation:albGlow 7s linear infinite;pointer-events:none;z-index:2}
+.albShadow{position:absolute;left:0;top:0;width:15cqw;height:2.8cqw;border-radius:50%;background:radial-gradient(closest-side,rgba(25,70,120,.4),rgba(25,70,120,0) 72%);filter:blur(.35cqw);animation:albShadow 7s linear infinite;pointer-events:none}
+.albNube{position:absolute;left:64.9cqw;top:.87cqw;width:34.52cqw;height:auto;transform-origin:50% 75%;opacity:0;animation:albNube 7s linear infinite;pointer-events:none;z-index:1}
+
+/* Avance horizontal: anda, y en cada salto avanza recto (en el aire) y se para al agacharse */
 @keyframes albX{
-  0%,5%{transform:translateX(-1.4cqw) scale(1) rotate(0deg);opacity:1;animation-timing-function:cubic-bezier(.45,.05,.55,.95)}
-  19%{transform:translateX(10.5cqw) scale(1) rotate(0deg);animation-timing-function:cubic-bezier(.55,0,.75,.35)}
-  21.5%{transform:translateX(10.15cqw) scale(1) rotate(-1deg);animation-timing-function:cubic-bezier(.2,.7,.3,1)}
-  23%{transform:translateX(11cqw) scale(1) rotate(1deg);animation-timing-function:cubic-bezier(.25,.55,.45,1)}
-  29.5%,31%{transform:translateX(16.8cqw) scale(1) rotate(0deg);animation-timing-function:cubic-bezier(.55,0,.75,.35)}
-  33.5%{transform:translateX(17.5cqw) scale(1) rotate(1deg);animation-timing-function:cubic-bezier(.25,.55,.45,1)}
-  40%,41.5%{transform:translateX(38.3cqw) scale(1) rotate(0deg);animation-timing-function:cubic-bezier(.55,0,.75,.35)}
-  44%{transform:translateX(39.1cqw) scale(1) rotate(1deg);animation-timing-function:cubic-bezier(.25,.55,.45,1)}
-  50.5%,52%{transform:translateX(53.4cqw) scale(1) rotate(0deg);animation-timing-function:cubic-bezier(.55,0,.75,.35)}
-  55%{transform:translateX(54.6cqw) scale(1) rotate(2deg);opacity:1;animation-timing-function:cubic-bezier(.3,.5,.6,1)}
-  58%{transform:translateX(63cqw) scale(.92) rotate(8deg);opacity:1;animation-timing-function:cubic-bezier(.4,0,.7,.6)}
-  60.5%{transform:translateX(67.5cqw) scale(.6) rotate(18deg);opacity:1;animation-timing-function:ease-in}
-  62%{transform:translateX(68.5cqw) scale(.3) rotate(24deg);opacity:0}
-  62.1%,66%{transform:translateX(-1.4cqw) scale(.92) rotate(0deg);opacity:0;animation-timing-function:ease-out}
-  70%,100%{transform:translateX(-1.4cqw) scale(1) rotate(0deg);opacity:1}
+  0%,6%{transform:translateX(-1.4cqw) scale(1) rotate(0);opacity:1;animation-timing-function:cubic-bezier(.4,0,.6,1)}
+  20%,23%{transform:translateX(10.5cqw) scale(1) rotate(0)}
+  31%,35%{transform:translateX(16.8cqw) scale(1) rotate(0)}
+  43%,47%{transform:translateX(38.3cqw) scale(1) rotate(0)}
+  55%,60%{transform:translateX(53.4cqw) scale(1) rotate(0);opacity:1}
+  64%{transform:translateX(62.5cqw) scale(.9) rotate(10deg);opacity:1;animation-timing-function:ease-in}
+  67.5%{transform:translateX(68.5cqw) scale(.32) rotate(26deg);opacity:0}
+  67.6%,69%{transform:translateX(-1.4cqw) scale(.9) rotate(0);opacity:0;animation-timing-function:ease-out}
+  73%,100%{transform:translateX(-1.4cqw) scale(1) rotate(0);opacity:1}
 }
+/* Altura: sale rápido y frena en la cima (ease-out), cae acelerando (ease-in) */
 @keyframes albY{
-  0%,23%{transform:translateY(17.45cqw);animation-timing-function:cubic-bezier(.18,.72,.32,1)}
-  26.2%{transform:translateY(10.8cqw);animation-timing-function:cubic-bezier(.55,.06,.78,.38)}
-  29.5%,33.5%{transform:translateY(14.9cqw);animation-timing-function:cubic-bezier(.18,.72,.32,1)}
-  36.7%{transform:translateY(4.7cqw);animation-timing-function:cubic-bezier(.55,.06,.78,.38)}
-  40%,44%{transform:translateY(9.6cqw);animation-timing-function:cubic-bezier(.18,.72,.32,1)}
-  47.2%{transform:translateY(-1.8cqw);animation-timing-function:cubic-bezier(.55,.06,.78,.38)}
-  50.5%,55%{transform:translateY(2.4cqw);animation-timing-function:cubic-bezier(.2,.7,.35,1)}
-  58%{transform:translateY(-6.5cqw);animation-timing-function:cubic-bezier(.55,.06,.78,.38)}
-  60.5%{transform:translateY(-3cqw);animation-timing-function:ease-in}
-  61.9%{transform:translateY(1cqw)}
-  62%,100%{transform:translateY(17.45cqw)}
+  0%,23%{transform:translateY(17.45cqw);animation-timing-function:cubic-bezier(.2,.7,.35,1)}
+  27%{transform:translateY(10cqw);animation-timing-function:cubic-bezier(.65,0,.8,.3)}
+  31%,35%{transform:translateY(14.9cqw);animation-timing-function:cubic-bezier(.2,.7,.35,1)}
+  39%{transform:translateY(3.6cqw);animation-timing-function:cubic-bezier(.65,0,.8,.3)}
+  43%,47%{transform:translateY(9.6cqw);animation-timing-function:cubic-bezier(.2,.7,.35,1)}
+  51%{transform:translateY(3cqw);animation-timing-function:cubic-bezier(.65,0,.8,.3)}
+  55%,60%{transform:translateY(2.4cqw);animation-timing-function:cubic-bezier(.2,.7,.35,1)}
+  64%{transform:translateY(.5cqw);animation-timing-function:cubic-bezier(.6,0,.8,.4)}
+  67.5%{transform:translateY(4.5cqw)}
+  67.6%,100%{transform:translateY(17.45cqw)}
 }
+/* Piernas + bajada del cuerpo (sentadilla). translateY baja el cuerpo; las rodillas se doblan para que los pies sigan en el suelo. */
+@keyframes albPiernas{
+  0%,6%{transform:none;--aL:8deg;--bL:6deg;--aR:-10deg;--bR:10deg}
+  /* andar: 4 pasos */
+  9.5%{transform:translateY(-1.5%);--aL:26deg;--bL:30deg;--aR:-30deg;--bR:12deg}
+  13%{transform:none;--aL:-26deg;--bL:12deg;--aR:24deg;--bR:30deg}
+  16.5%{transform:translateY(-1.5%);--aL:26deg;--bL:30deg;--aR:-30deg;--bR:12deg}
+  20%{transform:none;--aL:-6deg;--bL:10deg;--aR:-8deg;--bR:10deg}
+  /* SENTADILLA 1 */
+  22.5%{transform:translateY(9%) rotate(-4deg);--aL:-62deg;--bL:112deg;--aR:-66deg;--bR:116deg}
+  /* impulso: piernas estiradas hacia atrás */
+  24.5%{transform:translateY(-2%) rotate(6deg);--aL:22deg;--bL:4deg;--aR:16deg;--bR:6deg}
+  /* en el aire: recoge (como corriendo en el aire) */
+  27%{transform:rotate(4deg);--aL:-48deg;--bL:80deg;--aR:12deg;--bR:56deg}
+  29.5%{transform:rotate(0);--aL:-20deg;--bL:22deg;--aR:-24deg;--bR:22deg}
+  /* cae y amortigua */
+  31%{transform:translateY(7%) rotate(-2deg);--aL:-50deg;--bL:92deg;--aR:-54deg;--bR:96deg}
+  32.5%{transform:translateY(1%);--aL:-14deg;--bL:20deg;--aR:-16deg;--bR:22deg}
+  /* SENTADILLA 2 */
+  34.5%{transform:translateY(9%) rotate(-4deg);--aL:-62deg;--bL:112deg;--aR:-66deg;--bR:116deg}
+  36.5%{transform:translateY(-2%) rotate(7deg);--aL:22deg;--bL:4deg;--aR:16deg;--bR:6deg}
+  39%{transform:rotate(5deg);--aL:-50deg;--bL:84deg;--aR:14deg;--bR:58deg}
+  41.5%{transform:rotate(0);--aL:-20deg;--bL:22deg;--aR:-24deg;--bR:22deg}
+  43%{transform:translateY(7%) rotate(-2deg);--aL:-50deg;--bL:92deg;--aR:-54deg;--bR:96deg}
+  44.5%{transform:translateY(1%);--aL:-14deg;--bL:20deg;--aR:-16deg;--bR:22deg}
+  /* SENTADILLA 3 */
+  46.5%{transform:translateY(9%) rotate(-4deg);--aL:-62deg;--bL:112deg;--aR:-66deg;--bR:116deg}
+  48.5%{transform:translateY(-2%) rotate(8deg);--aL:22deg;--bL:4deg;--aR:16deg;--bR:6deg}
+  51%{transform:rotate(5deg);--aL:-50deg;--bL:84deg;--aR:14deg;--bR:58deg}
+  53.5%{transform:rotate(0);--aL:-20deg;--bL:22deg;--aR:-24deg;--bR:22deg}
+  55%{transform:translateY(7%) rotate(-2deg);--aL:-50deg;--bL:92deg;--aR:-54deg;--bR:96deg}
+  56.5%{transform:translateY(1%);--aL:-14deg;--bL:20deg;--aR:-16deg;--bR:22deg}
+  /* SENTADILLA PROFUNDA y salto "a la piscina" */
+  59.5%{transform:translateY(11%) rotate(-6deg);--aL:-70deg;--bL:122deg;--aR:-74deg;--bR:126deg}
+  61%{transform:translateY(-3%) rotate(8deg);--aL:28deg;--bL:2deg;--aR:22deg;--bR:4deg}
+  64%{transform:rotate(12deg);--aL:30deg;--bL:14deg;--aR:24deg;--bR:20deg}
+  67.5%{transform:rotate(18deg);--aL:36deg;--bL:10deg;--aR:30deg;--bR:14deg}
+  67.6%,100%{transform:none;--aL:8deg;--bL:6deg;--aR:-10deg;--bR:10deg}
+}
+/* Cuerpo (papel): se aplasta en la sentadilla y se estira al impulsarse */
 @keyframes albPose{
-  0%,5%{transform:scale(1,1) rotate(0deg)}
-  6.5%{transform:translateY(-.55cqw) rotate(-2.5deg)}
-  8%{transform:translateY(.12cqw) scale(1.015,.985) rotate(0deg)}
-  9.5%{transform:translateY(-.55cqw) rotate(2.5deg)}
-  11%{transform:translateY(.12cqw) scale(1.015,.985) rotate(0deg)}
-  12.5%{transform:translateY(-.55cqw) rotate(-2.5deg)}
-  14%{transform:translateY(.12cqw) scale(1.015,.985) rotate(0deg)}
-  15.5%{transform:translateY(-.5cqw) rotate(2.5deg)}
-  17%{transform:translateY(.1cqw) scale(1.01,.99) rotate(0deg)}
-  19%{transform:scale(1.03,.96) rotate(0deg)}
-  21.5%{transform:scale(1.11,.82) rotate(-1deg)}
-  23%{transform:scale(.93,1.12) rotate(4deg)}
-  26.2%{transform:scale(.98,1.03) rotate(7deg)}
-  28.3%{transform:scale(.96,1.07) rotate(5deg)}
-  29.5%{transform:scale(1.12,.82) rotate(0deg)}
-  30.6%{transform:scale(.97,1.05) rotate(-1deg)}
-  31.6%{transform:scale(1.04,.95) rotate(0deg)}
-  33.5%{transform:scale(.93,1.12) rotate(5deg)}
-  36.7%{transform:scale(.98,1.03) rotate(8deg)}
-  38.8%{transform:scale(.96,1.07) rotate(6deg)}
-  40%{transform:scale(1.12,.82) rotate(0deg)}
-  41.1%{transform:scale(.97,1.05) rotate(-1deg)}
-  42.1%{transform:scale(1.04,.95) rotate(0deg)}
-  44%{transform:scale(.92,1.13) rotate(6deg)}
-  47.2%{transform:scale(.98,1.03) rotate(9deg)}
-  49.3%{transform:scale(.96,1.07) rotate(7deg)}
-  50.5%{transform:scale(1.13,.81) rotate(0deg)}
-  51.7%{transform:scale(.97,1.05) rotate(-1deg)}
-  52.8%{transform:scale(1.05,.94) rotate(0deg)}
-  55%{transform:scale(.91,1.15) rotate(9deg)}
-  58.5%{transform:scale(.97,1.04) rotate(16deg)}
-  61%{transform:scale(1,1) rotate(8deg)}
-  62%,70%{transform:scale(1,1) rotate(0deg)}
-  78%{transform:scale(1.008,1.014) rotate(0deg)}
-  86%{transform:scale(1,1) rotate(0deg)}
-  94%{transform:scale(1.008,1.014) rotate(0deg)}
-  100%{transform:scale(1,1) rotate(0deg)}
+  0%,20%{transform:none}
+  22.5%{transform:scale(1.06,.92)}24.5%{transform:scale(.95,1.07)}27%{transform:none}31%{transform:scale(1.07,.92)}32.5%{transform:none}
+  34.5%{transform:scale(1.06,.92)}36.5%{transform:scale(.95,1.07)}39%{transform:none}43%{transform:scale(1.07,.92)}44.5%{transform:none}
+  46.5%{transform:scale(1.06,.92)}48.5%{transform:scale(.95,1.07)}51%{transform:none}55%{transform:scale(1.07,.92)}56.5%{transform:none}
+  59.5%{transform:scale(1.08,.9)}61%{transform:scale(.94,1.09)}64%,100%{transform:none}
 }
-/* Piernas. Izquierda: + = el pie se va hacia atrás/arriba. Derecha: − = el pie sube hacia delante. */
-@keyframes albPI{
-  0%,5%{transform:rotate(0)}
-  6.5%{transform:rotate(-14deg)}8%{transform:rotate(0)}9.5%{transform:rotate(16deg)}11%{transform:rotate(0)}
-  12.5%{transform:rotate(-14deg)}14%{transform:rotate(0)}15.5%{transform:rotate(16deg)}17%{transform:rotate(0)}
-  19%{transform:rotate(4deg)}21.5%{transform:rotate(14deg)}23%{transform:rotate(-8deg)}26.2%{transform:rotate(18deg)}28.5%{transform:rotate(6deg)}29.5%{transform:rotate(12deg)}31%{transform:rotate(-2deg)}
-  33.5%{transform:rotate(-10deg)}36.7%{transform:rotate(20deg)}39%{transform:rotate(6deg)}40%{transform:rotate(12deg)}41.5%{transform:rotate(-2deg)}
-  44%{transform:rotate(-10deg)}47.2%{transform:rotate(22deg)}49.5%{transform:rotate(6deg)}50.5%{transform:rotate(12deg)}52%{transform:rotate(-2deg)}
-  55%{transform:rotate(-12deg)}58.5%{transform:rotate(26deg)}61%{transform:rotate(30deg)}62%,100%{transform:rotate(0)}
-}
-@keyframes albPD{
-  0%,5%{transform:rotate(0)}
-  6.5%{transform:rotate(14deg)}8%{transform:rotate(0)}9.5%{transform:rotate(-16deg)}11%{transform:rotate(0)}
-  12.5%{transform:rotate(14deg)}14%{transform:rotate(0)}15.5%{transform:rotate(-16deg)}17%{transform:rotate(0)}
-  19%{transform:rotate(-4deg)}21.5%{transform:rotate(-12deg)}23%{transform:rotate(10deg)}26.2%{transform:rotate(-20deg)}28.5%{transform:rotate(-6deg)}29.5%{transform:rotate(-10deg)}31%{transform:rotate(2deg)}
-  33.5%{transform:rotate(10deg)}36.7%{transform:rotate(-22deg)}39%{transform:rotate(-6deg)}40%{transform:rotate(-10deg)}41.5%{transform:rotate(2deg)}
-  44%{transform:rotate(10deg)}47.2%{transform:rotate(-24deg)}49.5%{transform:rotate(-6deg)}50.5%{transform:rotate(-10deg)}52%{transform:rotate(2deg)}
-  55%{transform:rotate(12deg)}58.5%{transform:rotate(18deg)}61%{transform:rotate(24deg)}62%,100%{transform:rotate(0)}
-}
+/* Sombra: grande y marcada en el suelo, pequeña y suave en el aire */
 @keyframes albShadow{
-  0%,5%{transform:translate(2.1cqw,40.7cqw) scale(1);opacity:.75;animation-timing-function:cubic-bezier(.45,.05,.55,.95)}
-  19%,23%{transform:translate(14cqw,40.7cqw) scale(1);opacity:.75;animation-timing-function:ease-out}
-  26.2%{transform:translate(17.2cqw,40.2cqw) scale(.62);opacity:.38;animation-timing-function:ease-in}
-  29.5%,33.5%{transform:translate(20.3cqw,39.9cqw) scale(1);opacity:.78;animation-timing-function:ease-out}
-  36.7%{transform:translate(31cqw,34.4cqw) scale(.55);opacity:.32;animation-timing-function:ease-in}
-  40%,44%{transform:translate(41.8cqw,33.7cqw) scale(1);opacity:.78;animation-timing-function:ease-out}
-  47.2%{transform:translate(49.4cqw,27.4cqw) scale(.52);opacity:.3;animation-timing-function:ease-in}
-  50.5%,55%{transform:translate(56.9cqw,26.7cqw) scale(1);opacity:.78;animation-timing-function:ease-out}
-  58.5%{transform:translate(65cqw,27.2cqw) scale(.48);opacity:.28;animation-timing-function:ease-in}
-  61%{transform:translate(72.5cqw,27.6cqw) scale(.7);opacity:0}
-  62.1%,66%{transform:translate(2.1cqw,40.7cqw) scale(.9);opacity:0;animation-timing-function:ease-out}
-  70%,100%{transform:translate(2.1cqw,40.7cqw) scale(1);opacity:.75}
+  0%,6%{transform:translate(3cqw,40.4cqw) scale(1);opacity:.7;animation-timing-function:cubic-bezier(.4,0,.6,1)}
+  20%,23%{transform:translate(14.9cqw,40.4cqw) scale(1);opacity:.7}
+  27%{transform:translate(18cqw,39.4cqw) scale(.6);opacity:.3}
+  31%,35%{transform:translate(21.2cqw,37.9cqw) scale(1);opacity:.75}
+  39%{transform:translate(32cqw,35cqw) scale(.5);opacity:.28}
+  43%,47%{transform:translate(42.7cqw,32.6cqw) scale(1);opacity:.75}
+  51%{transform:translate(50.3cqw,29.4cqw) scale(.5);opacity:.28}
+  55%,60%{transform:translate(57.8cqw,25.4cqw) scale(1);opacity:.75}
+  64%{transform:translate(66cqw,26cqw) scale(.45);opacity:.25}
+  67.5%{transform:translate(72cqw,26.5cqw) scale(.5);opacity:0}
+  67.6%,69%{transform:translate(3cqw,40.4cqw) scale(.9);opacity:0}
+  73%,100%{transform:translate(3cqw,40.4cqw) scale(1);opacity:.7}
 }
-@keyframes albGlow{
-  0%,56%{opacity:0;transform:scale(.72)}
-  60%{opacity:.95;transform:scale(1.02)}
-  63%{opacity:.65;transform:scale(1.14)}
-  68%,100%{opacity:0;transform:scale(1.2)}
-}
-/* La nube "traga": se encoge un poco al recibirle, se infla y vuelve con un rebote. */
+@keyframes albGlow{0%,63%{opacity:0;transform:scale(.72)}66.5%{opacity:.95;transform:scale(1.02)}70%{opacity:.6;transform:scale(1.14)}76%,100%{opacity:0;transform:scale(1.2)}}
+/* La nube se pone delante mientras él entra y "traga" con un rebote */
 @keyframes albNube{
-  0%,55%{opacity:0;transform:scale(1)}
-  58%{opacity:1;transform:scale(1)}
-  60%{transform:scale(1.02,.98)}
-  61.5%{transform:scale(.95,1.06)}
-  63.5%{transform:scale(1.07,.95)}
-  65.5%{transform:scale(.98,1.02)}
-  67.5%{opacity:1;transform:scale(1)}
-  68%,100%{opacity:0;transform:scale(1)}
+  0%,60%{opacity:0;transform:scale(1)}
+  63%{opacity:1;transform:scale(1)}
+  66%{transform:scale(1.02,.98)}
+  68.5%{transform:scale(.95,1.06)}
+  70.5%{transform:scale(1.07,.95)}
+  72.5%{transform:scale(.98,1.02)}
+  74.5%{opacity:1;transform:scale(1)}
+  75%,100%{opacity:0;transform:scale(1)}
 }
 @media (prefers-reduced-motion:reduce){
-  .albChar,.albY,.albCuerpo,.albPI,.albPD,.albGlow,.albShadow,.albNube{position:absolute;left:64.9cqw;top:.87cqw;width:34.52cqw;height:auto;transform-origin:50% 75%;opacity:0;animation:albNube 8s linear infinite;pointer-events:none;z-index:1}
-  .albChar{transform:translate(-1.4cqw,17.45cqw);opacity:1}
-  .albY,.albCuerpo{transform:none}
-  .albGlow,.albNube{position:absolute;left:64.9cqw;top:.87cqw;width:34.52cqw;height:auto;transform-origin:50% 75%;opacity:0;animation:albNube 8s linear infinite;pointer-events:none;z-index:1}
-  .albShadow{transform:translate(2.1cqw,40.7cqw);opacity:.75}
+  .albChar,.albY,.albCuerpo,.albCuerpo .albTr,.albGlow,.albShadow,.albNube{animation:none}
+  .albChar{transform:translate(-1.4cqw,17.45cqw)}
+  .albGlow,.albNube{opacity:0}
+  .albShadow{transform:translate(3cqw,40.4cqw);opacity:.7}
+  .albCuerpo{--aL:8deg;--bL:6deg;--aR:-10deg;--bR:10deg}
 }
 
 /* v627: la caja SUBIR ALBARANES mas baja por abajo (la imagen no cambia) */
