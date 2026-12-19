@@ -1542,15 +1542,36 @@ async function _mfaPuerta() {
     const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
     if (error) throw error;
     window._mfaNivel = data;
-    if (data.nextLevel === 'aal2' && data.currentLevel !== 'aal2') return await _mfaPedirCodigo();
+    if (data.nextLevel === 'aal2' && data.currentLevel !== 'aal2') {
+      if (await _mfaRecordado()) return true;   // v1488: iPhone de JC recordado → no se pide el código
+      return await _mfaPedirCodigo();
+    }
   } catch (e) { console.warn('[v1419] doble factor:', e); }
   return true;
+}
+// v1488 (JC 19/12/2026): "RECORDAR ESTE iPHONE". Tras escribir bien el código en el iPhone, ese iPhone queda recordado
+// (app_dispositivos.admin_recordado) y ya no se pide más. Solo iPhone y solo el admin; la base de datos solo deja
+// marcarlo con la sesión ya verificada por el código. Se olvida con el botón 🔐 desde ese iPhone o si se borran los datos de Safari.
+const _mfaEsIphone = () => /iPhone/.test(navigator.userAgent || '');
+async function _mfaRecordado() {
+  if (!_DEV_ID || !currentUser) return false;
+  try { const { data } = await sb.from('app_dispositivos').select('admin_recordado').eq('user_id', currentUser.id).eq('dev_id', _DEV_ID).maybeSingle();
+    return !!(data && data.admin_recordado); } catch (e) { console.warn('[v1488] recordado:', e); return false; }
+}
+async function _mfaRecordar() {
+  try {
+    const { data: ya } = await sb.from('app_dispositivos').select('dev_id').eq('user_id', currentUser.id).eq('dev_id', _DEV_ID).maybeSingle();
+    if (!ya) await sb.from('app_dispositivos').insert({ user_id: currentUser.id, dev_id: _DEV_ID, navegador: _dispNavegador() });
+    await sb.from('app_dispositivos').update({ admin_recordado: true, navegador: _dispNavegador() }).eq('user_id', currentUser.id).eq('dev_id', _DEV_ID);
+    if (await _mfaRecordado()) toast('📱 iPhone recordado: ya no te pedirá el código'); else toast('No se pudo recordar este iPhone', 'err');
+  } catch (e) { console.warn('[v1488] recordar:', e); }
 }
 function _mfaPedirCodigo() {
   return new Promise(resolve => {
     _mfaOverlay('<div style="font-size:22px;font-weight:800;margin-bottom:6px">🔐 Código de entrada</div>'
       + '<div style="font-size:14px;color:#555;margin-bottom:16px">Estás entrando desde un equipo nuevo. Abre <b>Microsoft Authenticator</b> en tu iPhone y escribe los 6 números de <b>App albaranes TYP2014</b>.</div>'
       + '<input id="mfaCod" ' + _MFA_INPUT + '>'
+      + (_mfaEsIphone() ? '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:15px;font-weight:700"><input type="checkbox" id="mfaRec" checked style="width:22px;height:22px"> Recordar este iPhone (no volver a pedirlo)</label>' : '')
       + '<div id="mfaErr" style="color:#c62828;font-size:13px;min-height:18px;margin-top:8px"></div>'
       + '<div style="display:flex;gap:8px;margin-top:10px"><button id="mfaOk" class="btn" style="flex:1;padding:12px;font-size:15px">Entrar</button>'
       + '<button id="mfaSalir" class="btn bs" style="padding:12px;font-size:13px">Salir</button></div>');
@@ -1565,6 +1586,8 @@ function _mfaPedirCodigo() {
         if (!f) throw new Error('No hay código activado');
         const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code });
         if (error) throw error;
+        const rec = document.getElementById('mfaRec');
+        if (rec && rec.checked) await _mfaRecordar();   // v1488
         _mfaCerrarOverlay(); resolve(true);
       } catch (e) { console.warn('[v1419] código incorrecto:', e); err.textContent = 'Código incorrecto o caducado. Prueba con el siguiente.'; inp.value = ''; inp.focus(); ok.disabled = false; }
     };
@@ -1588,7 +1611,12 @@ async function _mfaBoton() {
   try { activo = (await _mfaFactores()).some(x => x.factor_type === 'totp' && x.status === 'verified'); } catch (e) {}
   b.textContent = activo ? '🔐 Código activo' : '🔐 Activar código';
   b.title = activo ? 'Doble factor activado: desde un equipo nuevo se pide el código de Microsoft Authenticator' : 'Activar el código de Microsoft Authenticator para entrar desde equipos nuevos';
-  b.onclick = activo ? () => toast('El código ya está activado: se pedirá al entrar desde un equipo nuevo.') : mfaActivar;
+  const rec = activo && _mfaEsIphone() && await _mfaRecordado();   // v1488
+  if (rec) { b.textContent = '🔐 iPhone recordado'; b.title = 'Este iPhone no pide el código. Pulsa para olvidarlo.'; }
+  b.onclick = !activo ? mfaActivar : rec ? async () => {
+    if (!confirm('¿Olvidar este iPhone? La próxima vez que entres te volverá a pedir el código de Authenticator.')) return;
+    await sb.from('app_dispositivos').update({ admin_recordado: false }).eq('user_id', currentUser.id).eq('dev_id', _DEV_ID);
+    toast('iPhone olvidado'); _mfaBoton(); } : () => toast('El código ya está activado: se pedirá al entrar desde un equipo nuevo.');
 }
 async function mfaActivar() {
   try {

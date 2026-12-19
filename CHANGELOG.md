@@ -1,3 +1,9 @@
+## v1488 — 19/12/2026
+- RECORDAR ESTE iPHONE (código de entrada del admin): al escribir el código de Microsoft Authenticator en el iPhone sale la casilla "Recordar este iPhone" (marcada). Desde ese iPhone ya no se vuelve a pedir el código.
+- Solo iPhone y solo el admin. La base de datos solo deja marcarlo con la sesión ya verificada por el código (columna app_dispositivos.admin_recordado; trigger app_dispositivos_guarda).
+- Para olvidarlo: botón "🔐 iPhone recordado" de arriba, desde ese iPhone. También se olvida si se borran los datos de Safari.
+- El PC y cualquier otro equipo siguen pidiendo el código como antes.
+
 ## v1487 — 18/12/2026
 - Animación SUBIR ALBARANES con el PERSONAJE NUEVO (pone "ALBARÁN", brazos y piernas blancas, manos y zapatillas azules), montado por piezas (cuerpo, muslo, gemelo, zapatilla): las rodillas se doblan de verdad.
 - Saltos: sentadilla, impulso, en el aire las dos piernas juntas y quietas, caída amortiguada y se queda agachado hasta el siguiente salto. Salto final dentro de la nube.
