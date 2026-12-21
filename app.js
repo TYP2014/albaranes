@@ -28176,9 +28176,19 @@ function _vacPerRecalcular() {
   calc.style.color = 'var(--ac)';
 }
 
-function closeVacPerModal() {
+// v1489 (JC 21/12/2026): si el periodo se abrió desde la ficha del trabajador, al guardar, borrar o cancelar se vuelve
+// a esa ficha (ya actualizada) en vez de cerrarse todo. JC decide cuándo salir.
+let _vacVolverA = null;
+function closeVacPerModal(sinVolver) {
   document.getElementById('ovVacPer').classList.remove('open');
   editVacPerId = null;
+  if (!sinVolver && _vacVolverA) { const id = _vacVolverA; _vacVolverA = null; openVacTrabajadorDetalle(id); }
+}
+async function _vacTrasGuardar() {
+  const id = _vacVolverA; _vacVolverA = null;
+  closeVacPerModal(true);
+  await loadVacData();
+  if (id) openVacTrabajadorDetalle(id);
 }
 
 async function saveVacPerModal() {
@@ -28232,8 +28242,7 @@ async function saveVacPerModal() {
       if (error) throw error;
       toast('✓ Periodo registrado');
     }
-    closeVacPerModal();
-    await loadVacData();
+    await _vacTrasGuardar();   // v1489
   } catch (e) {
     console.error('[saveVacPerModal] Error:', e);
     toast('Error: ' + (e.message || JSON.stringify(e)), 'err');
@@ -28246,8 +28255,7 @@ async function deleteVacPer() {
   try {
     const { error } = await sb.from('vacaciones_periodos').delete().eq('id', editVacPerId);
     if (error) throw error;
-    closeVacPerModal();
-    await loadVacData();
+    await _vacTrasGuardar();   // v1489
     toast('✓ Eliminado');
   } catch (e) {
     console.error('[deleteVacPer] Error:', e);
@@ -28276,7 +28284,7 @@ function openVacTrabajadorDetalle(trabajadorId) {
       const computoIcon = p.computo === 'naturales' ? '⚖️' : '💼';
       const fIni = p.fecha_inicio.split('-').reverse().join('/');
       const fFin = p.fecha_fin.split('-').reverse().join('/');
-      return `<div onclick="closeVacDetalle();openVacPeriodoModal('${p.id}')" style="cursor:pointer;padding:12px 14px;margin-bottom:8px;border:1px solid var(--bd);border-radius:8px;background:var(--s2);font-family:var(--mn);font-size:14px;color:var(--tx);display:flex;justify-content:space-between;align-items:center;gap:10px">`
+      return `<div onclick="_vacVolverA=_vacDetalleTrabId;closeVacDetalle();openVacPeriodoModal('${p.id}')" style="cursor:pointer;padding:12px 14px;margin-bottom:8px;border:1px solid var(--bd);border-radius:8px;background:var(--s2);font-family:var(--mn);font-size:14px;color:var(--tx);display:flex;justify-content:space-between;align-items:center;gap:10px">`
            + `<span>${labelMap[p.tipo] || p.tipo} · ${computoIcon} ${fIni} → ${fFin} · <strong>${p.dias_contados}d</strong>${p.observaciones ? ' · ' + esc(p.observaciones) : ''}</span>`
            + `<span style="color:var(--ac);font-size:15px">✏️</span></div>`;
     }).join('');
@@ -28289,6 +28297,7 @@ function closeVacDetalle() {
 }
 function vacDetalleNuevo() {
   const id = _vacDetalleTrabId;
+  _vacVolverA = id;   // v1489
   closeVacDetalle();
   openVacPeriodoModal(null, id);
 }

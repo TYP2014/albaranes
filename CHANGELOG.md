@@ -1,3 +1,6 @@
+## v1489 — 21/12/2026
+- Vacaciones: al editar, añadir o borrar un periodo desde la ficha de un trabajador, al guardar (o cancelar) se vuelve a su ficha ya actualizada, en vez de cerrarse todo. Se sale solo con el ✕ de la ficha.
+
 ## v1488 — 19/12/2026
 - RECORDAR ESTE iPHONE (código de entrada del admin): al escribir el código de Microsoft Authenticator en el iPhone sale la casilla "Recordar este iPhone" (marcada). Desde ese iPhone ya no se vuelve a pedir el código.
 - Solo iPhone y solo el admin. La base de datos solo deja marcarlo con la sesión ya verificada por el código (columna app_dispositivos.admin_recordado; trigger app_dispositivos_guarda).
