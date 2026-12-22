@@ -1,3 +1,8 @@
+## v1490 — 22/12/2026
+- Promsa, capturas "Albarán en curso" cortadas (sin número): el material acabado en -G (AG-4/12-T-G, AG-11/22-T-G) pone origen Llinars del Vallès si el papel no dice otra cantera; y si salen el conductor de proveedor y Promotora de cliente, se corrige a Promotora / Llantada.
+- Fotos de WhatsApp sin fecha legible ni número: la fecha es la del WhatsApp (nombre del archivo), no la del día de subida.
+- Para deshacer: volver a v1489.
+
 ## v1489 — 21/12/2026
 - Vacaciones: al editar, añadir o borrar un periodo desde la ficha de un trabajador, al guardar (o cancelar) se vuelve a su ficha ya actualizada, en vez de cerrarse todo. Se sale solo con el ✕ de la ficha.
 

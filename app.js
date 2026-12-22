@@ -5903,6 +5903,24 @@ async function _processOne(it, type, key, timeoutMs) {
             data.proveedor = 'Promotora Mediterránea-2, S.A.U.';
             if (!_cl || /Promotora|Promsa|Molins|Llantada/i.test(_cl)) data.cliente = 'Llantada e Hijos, S.L.';
           }
+          // v1490 (JC 22/12/2026): la misma captura "Albarán en curso" pero CORTADA por arriba (sin nº ni fecha): la regla del
+          // número no salta y la IA ponía de proveedor al CONDUCTOR y de cliente a Promotora, sin origen. Caso real: 6285LMG 27,68 TN.
+          else if (!_mN && /Promotora|Promsa|Molins/i.test(_pv + ' ' + _cl)) {
+            const _pd = String(data.producto || ''), _pl0 = String(data.planta || '');
+            const _llant = /Llantada/i.test(_pv + ' ' + _cl + ' ' + String(data.observaciones || ''));
+            // Proveedor/cliente cruzados: Promotora sale como cliente y no como proveedor → se colocan.
+            if (/Promotora|Promsa|Molins/i.test(_cl) && !/Promotora|Promsa|Molins/i.test(_pv) && _llant) {
+              console.log('[v1490 Promsa sin nº] proveedor "' + _pv + '" · cliente "' + _cl + '" → Promotora / Llantada');
+              data.proveedor = 'Promotora Mediterránea-2, S.A.U.';
+              data.cliente = 'Llantada e Hijos, S.L.';
+            }
+            // Material acabado en -G (AG-4/12-T-G, AG-11/22-T-G…) = cantera de LLINARS; los -C son Olesa/Garraf.
+            // Si el papel dice otra cantera, no se pisa.
+            if (/\bAG-(?:T-)?\d+\/\d+(?:-T)?-?G\b/i.test(_pd) && !/Garraf|Olesa|Pallej|Llinars/i.test(_pl0)) {
+              console.log('[v1490 Promsa -G] origen "' + _pl0 + '" → "Llinars del Vallès" (' + _pd + ')');
+              data.planta = 'Llinars del Vallès';
+            }
+          }
         }
 
         // v107AV: regla específica PUIGFEL / COVA SOLERA (escombro de hormigón
@@ -6402,6 +6420,16 @@ async function _processOne(it, type, key, timeoutMs) {
         {
           const _numV311 = String(data.albaran || '').trim();
           if (!_numV311) {
+            // v1490: sin fecha en el papel pero foto de WhatsApp ("WhatsApp Image 2026-12-21 at 16.36.44") → el día que la mandó
+            // el conductor, no el día en que se sube.
+            if (!String(data.fecha || '').trim()) {
+              const _mWa = String((it && it.name) || '').match(/WhatsApp\D{0,12}(20\d{2})-(\d{2})-(\d{2})/i);
+              if (_mWa) {
+                data.fecha = _mWa[3] + '/' + _mWa[2] + '/' + _mWa[1];
+                data.observaciones = ((data.observaciones || '') + ' 📅 Fecha = día del WhatsApp (no sale en la captura — corregir si el viaje fue otro día)').trim();
+                console.log('[v1490] fecha del nombre de la foto:', data.fecha);
+              }
+            }
             // 1) Fecha por defecto = hoy, si la IA no leyó ninguna.
             if (!String(data.fecha || '').trim()) {
               const _hoy = new Date();
