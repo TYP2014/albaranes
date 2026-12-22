@@ -1,3 +1,9 @@
+## v1491 — 22/12/2026
+- Facturas, NUMERACIÓN 2027 (elegida por JC): letra de la empresa + año + mes. TYP2014 T27-01-1 · Híspalis H27-01-1 · Import P27-01-1. Import pasa de serie anual a mensual.
+- Series aparte desde 2027: rectificativas T27-R-1 / H27-R-1 / P27-R-1 · inmovilizado T27-I-1 (y H / P) · factura de Híspalis a TYP2014 o Import: H27-G-1.
+- Manda la FECHA de la factura: con fecha de 2026 sigue el formato de siempre (2026-12, 202612, 2026, R2026, C).
+- Sin SQL. Para deshacer: volver a v1490.
+
 ## v1490 — 22/12/2026
 - Promsa, capturas "Albarán en curso" cortadas (sin número): el material acabado en -G (AG-4/12-T-G, AG-11/22-T-G) pone origen Llinars del Vallès si el papel no dice otra cantera; y si salen el conductor de proveedor y Promotora de cliente, se corrige a Promotora / Llantada.
 - Fotos de WhatsApp sin fecha legible ni número: la fecha es la del WhatsApp (nombre del archivo), no la del día de subida.

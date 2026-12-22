@@ -17356,7 +17356,7 @@ function fiRender() {
     const ya = D.fra;
     const cli = D.fraCli || '';
     h += '<span style="font-weight:800;color:#111;font-size:15px;margin-left:10px">Factura a</span><select id="fiCliFra" onchange="_fiDatos.fraCli=this.value" style="' + inp + ';' + (cli ? '' : 'border:2px solid #b91c1c;') + '"><option value=""' + (cli ? '' : ' selected') + '>— elegir —</option><option value="TYP"' + (cli === 'TYP' ? ' selected' : '') + '>TRANSPORTES Y PORTES 2014</option><option value="PORTES"' + (cli === 'PORTES' ? ' selected' : '') + '>IMPORT (Portes 2014 Import)</option></select>' +
-      '<span style="font-weight:800;color:#111;font-size:15px">Fecha</span><input id="fiFechaFra" type="date" style="' + inp + (D.fraFecha ? '' : ';border:2px solid #b91c1c;background:#fde8e8') + '" value="' + ea(D.fraFecha || '') + '" onchange="_fiDatos.fraFecha=this.value;this.style.border=this.value?\'1px solid #999\':\'2px solid #b91c1c\';this.style.background=this.value?\'\':\'#fde8e8\'">' +
+      '<span style="font-weight:800;color:#111;font-size:15px">Fecha</span><input id="fiFechaFra" type="date" style="' + inp + (D.fraFecha ? '' : ';border:2px solid #b91c1c;background:#fde8e8') + '" value="' + ea(D.fraFecha || '') + '" onchange="fiFraFecha(this.value);this.style.border=this.value?\'1px solid #999\':\'2px solid #b91c1c\';this.style.background=this.value?\'\':\'#fde8e8\'">' +
       '<span style="font-weight:800;color:#111;font-size:15px">Serie</span><select id="fiSerieFra" style="' + inp + '" onchange="fiFraNumero(this.value)" title="La serie la cambiáis vosotros (como en Facturas); la fecha no la cambia">' + (function () { const L = _faSeries('HISPALIS'); if (D.fraSerie && !L.includes(D.fraSerie)) L.unshift(D.fraSerie); return L.map(x => '<option' + (x === D.fraSerie ? ' selected' : '') + '>' + esc(x) + '</option>').join(''); })() + '</select>' +
       '<span style="font-weight:800;color:#111;font-size:15px">Nº</span><span id="fiNumFra" style="font-weight:800;font-size:15px;color:#1f3a5f;min-width:90px" title="Sigue el serial de Híspalis (el de Facturas emitidas). Se fija al guardar.">' + esc(D.fraNum || '…') + '</span>' +
       '<button class="btn" onclick="fiFacturaGuardar()" style="background:#1f3a5f;color:#fff;font-weight:800;font-size:15px;padding:9px 16px">🧾 Guardar factura y enviar a Quipu</button>' +
@@ -17380,27 +17380,39 @@ async function _fiCargarFra(D) {
     D.fra = (data || []).find(r => r.anio === a && r.mes === m) || null;
     D.fraFecha = D.fra && D.fra.fecha ? String(D.fra.fecha).slice(0, 10) : '';   // v1437 (JC): sin fecha, en rojo, como en Facturas: la ponéis vosotros
     D.fraCli = D.fra && D.fra.empresa ? D.fra.empresa : '';   // v1435: a quién se factura (TYP2014 o IMPORT) — se elige cada mes, sin valor por defecto   // v1434: la fecha la elige él (por defecto hoy), como en Facturas emitidas
-    D.fraSerie = D.fra && D.fra.numero ? String(D.fra.numero).split('-')[0] : await _fiSerieActual();   // v1436: la serie NO sale de la fecha
+    D.fraSerie = D.fra && D.fra.numero ? _faSerieDeNumero(D.fra.numero) : await _fiSerieActual();   // v1436: la serie NO sale de la fecha
     D.fraNum = D.fra && D.fra.numero ? D.fra.numero : await _fiNumDe(D.fraSerie);
   } catch (e) { console.warn('[v1433] factura guardada:', e); }
 }
 // v1434/v1436 (JC): el nº sigue el serial de Híspalis. La SERIE la cambian ellos (no la fecha): por defecto, la última que se está usando.
-async function _fiSerieActual() {
+async function _fiSerieActual(iso) {
+  // v1491: desde 2027 la factura de Híspalis a TYP2014 / Import va en su serie propia (H27-G), para no gastar números de los clientes
+  const g = _faSerieEsp('HISPALIS', 'G', String(iso || _ofIso(new Date())).slice(0, 4)); if (g) return g;
   const ok = x => /^\d{6}$/.test(String(x || '')), L = [];
   try { const { data } = await sb.from('facturas_app').select('serie').eq('empresa', 'HISPALIS').order('created_at', { ascending: false }).limit(30); (data || []).forEach(r => ok(r.serie) && L.push(r.serie)); } catch (e) {}
   try { const { data } = await sb.from('facturas_emitidas').select('numero').eq('empresa', 'HISPALIS').like('numero', '20%-%').order('fecha', { ascending: false }).limit(30); (data || []).forEach(r => { const x = String(r.numero).split('-')[0]; if (ok(x)) L.push(x); }); } catch (e) {}
   try { const { data } = await sb.from('subcontratado_facturas').select('numero').eq('subcontratado', 'TTES HISPALIS 2016').limit(30); (data || []).forEach(r => { const x = String(r.numero || '').split('-')[0]; if (ok(x)) L.push(x); }); } catch (e) {}
-  return L.sort().pop() || _faSerieDeFecha('HISPALIS', _ofIso(new Date()));
+  return L.sort().pop() || _faSerieDeFecha('HISPALIS', iso || _ofIso(new Date()));
 }
 async function _fiNumDe(serie) {
   if (!_faCfg || !Object.keys(_faCfg).length) { try { await _faCargarCfg(); } catch (e) {} }
   if (!serie) return '';
   return serie + '-' + (await _faSiguiente('HISPALIS', serie));
 }
+// v1491: al poner la fecha, si la serie es de otro año (2026 ↔ 2027) se cambia sola a la que toca. Una factura ya guardada no se mueve.
+async function fiFraFecha(v) {
+  const D = _fiDatos; if (!D) return; D.fraFecha = v;
+  if (!v || (D.fra && D.fra.numero) || !(Number(v.slice(0, 4)) >= 2020)) return;
+  const es27 = x => /^H\d\d-/.test(String(x || '')), g = _faSerieEsp('HISPALIS', 'G', v.slice(0, 4));
+  if (g ? (es27(D.fraSerie) && String(D.fraSerie).slice(0, 3) === g.slice(0, 3)) : !es27(D.fraSerie)) return;
+  const s = await _fiSerieActual(v); await fiFraNumero(s);
+  const sel = document.getElementById('fiSerieFra'); if (sel) { if (![...sel.options].some(o => o.value === s)) sel.insertAdjacentHTML('afterbegin', '<option>' + esc(s) + '</option>'); sel.value = s; }
+  toast('Por la fecha, la serie pasa a ' + s, 'ok');
+}
 async function fiFraNumero(serie) {
   const D = _fiDatos; if (!D || !serie) return;
   D.fraSerie = serie;
-  if (D.fra && D.fra.numero && serie === String(D.fra.numero).split('-')[0]) D.fraNum = D.fra.numero;   // misma serie: se queda su número
+  if (D.fra && D.fra.numero && serie === _faSerieDeNumero(D.fra.numero)) D.fraNum = D.fra.numero;   // misma serie: se queda su número
   else D.fraNum = await _fiNumDe(serie);
   const el = document.getElementById('fiNumFra'); if (el) el.textContent = D.fraNum || '…';
 }
@@ -17448,7 +17460,7 @@ async function fiFacturaGuardar(soloVer) {
   if (!D.fraFecha) { toast('Pon la fecha de la factura', 'err'); return; }
   // v1434: el número se vuelve a calcular justo antes de guardar (por si Marta ha hecho otra factura de Híspalis entretanto)
   const sEl = document.getElementById('fiSerieFra'); if (sEl && sEl.value) D.fraSerie = sEl.value;
-  if (!(D.fra && D.fra.numero && D.fraSerie === String(D.fra.numero).split('-')[0])) D.fraNum = await _fiNumDe(D.fraSerie);
+  if (!(D.fra && D.fra.numero && D.fraSerie === _faSerieDeNumero(D.fra.numero))) D.fraNum = await _fiNumDe(D.fraSerie);
   const numero = String(D.fraNum || '').trim();
   if (!numero) { toast('No he podido sacar el nº de factura', 'err'); return; }
   try {
@@ -49702,14 +49714,21 @@ function _faSeries(emp, fechaIso) {
   const d = new Date(), out = [];
   // v1152: los últimos 12 meses (en enero también sale diciembre del año anterior para cerrar lo pendiente)
   for (let i = 0; i < 12; i++) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1), y = x.getFullYear(), mm = String(x.getMonth() + 1).padStart(2, '0');
-    const ser = emp === 'PORTES' ? String(y) : emp === 'HISPALIS' ? y + mm : y + '-' + mm; if (!out.includes(ser)) out.push(ser); }
+    const ser = _faSerieDeFecha(emp, y + '-' + mm + '-01'); if (!out.includes(ser)) out.push(ser); }
+  // v1491: desde 2027, las series aparte de cada empresa: R rectificativas · I inmovilizado · G entre empresas del grupo (Híspalis)
+  [d.getFullYear(), Number(String(fechaIso || '').slice(0, 4))].forEach(y => ['R', 'I'].concat(emp === 'HISPALIS' ? ['G'] : []).forEach(t => { const x = _faSerieEsp(emp, t, y); if (x && !out.includes(x)) out.push(x); }));
   ((_faCfg[emp] || {}).series || []).forEach(s => { if (!out.includes(s)) out.push(s); });
   if (_fa && _fa.empresa === emp && _fa.serie && !out.includes(_fa.serie)) out.unshift(_fa.serie);
   return out;
 }
 // v1358: serie de rectificativas de cada empresa (la de Quipu): TYP2014 R2026, Híspalis e Import C
-function _faSerieRect(emp) { const c = _faCfg[emp] || {}; return c.serie_rect || ('R' + new Date().getFullYear()); }
-function _faSerieDeFecha(emp, iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})/); if (!m) return ''; return emp === 'PORTES' ? m[1] : emp === 'HISPALIS' ? m[1] + m[2] : m[1] + '-' + m[2]; }
+function _faSerieRect(emp, iso) { const y = Number(String(iso || _ofIso(new Date())).slice(0, 4)), nueva = _faSerieEsp(emp, 'R', y); if (nueva) return nueva; const c = _faCfg[emp] || {}; return c.serie_rect || ('R' + y); }
+// v1491 (JC 22/12/2026): NUMERACIÓN 2027. Letra de la empresa + año + mes: T27-01-1 (TYP2014) · H27-01-1 (Híspalis) · P27-01-1 (Import;
+// la I ya es de inmovilizado). Las de 2026 siguen con su formato de siempre: manda la FECHA de la factura, no el día en que se hace.
+const _FA_LETRA = { TYP: 'T', HISPALIS: 'H', PORTES: 'P' };
+function _faSerieEsp(emp, tipo, anio) { return Number(anio) >= 2027 && Number(anio) < 2100 && _FA_LETRA[emp] ? _FA_LETRA[emp] + String(anio).slice(2) + '-' + tipo : ''; }
+function _faSerieDeNumero(num) { const x = String(num || ''), i = x.lastIndexOf('-'); return i > 0 ? x.slice(0, i) : x; }   // T27-01-3 → T27-01 · 202612-8 → 202612
+function _faSerieDeFecha(emp, iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})/); if (!m) return ''; if (Number(m[1]) >= 2027 && Number(m[1]) < 2100 && _FA_LETRA[emp]) return _FA_LETRA[emp] + m[1].slice(2) + '-' + m[2]; return emp === 'PORTES' ? m[1] : emp === 'HISPALIS' ? m[1] + m[2] : m[1] + '-' + m[2]; }
 let _FA_ESTRICTO = false;   // v1305: Veri*Factu estricto (emitidas bloqueadas). Se lee de app_ajustes; hoy NO (se pueden corregir)
 async function _faCargarCfg() {
   try { const { data } = await sb.from('app_ajustes').select('valor').eq('clave', 'verifactu_estricto').maybeSingle(); _FA_ESTRICTO = !!(data && data.valor === true); } catch (e) { console.warn('[v1305] ajuste Veri*Factu:', e); }
@@ -49836,7 +49855,10 @@ async function faSet(campo, v) {
     _fa.cuenta = v; }
   else if (campo === 'n') _fa.n = parseInt(v, 10) || null;
   else if (campo === 'fecha') {   // v1188: si la serie era la automática del mes, sigue a la fecha
-    const antes = _faSerieDeFecha(_fa.empresa, _fa.fecha || _ofIso(new Date())), nueva = _faSerieDeFecha(_fa.empresa, v); _fa.fecha = v; _faVencAuto();
+    const _fAntes = _fa.fecha || _ofIso(new Date());
+    let antes = _faSerieDeFecha(_fa.empresa, _fAntes), nueva = _faSerieDeFecha(_fa.empresa, v); _fa.fecha = v; _faVencAuto();
+    if (_fa.serie === _faSerieRect(_fa.empresa, _fAntes)) { antes = _fa.serie; nueva = v ? _faSerieRect(_fa.empresa, v) : ''; }   // v1491: la rectificativa sigue al AÑO de su fecha
+    else ['I', 'G'].forEach(t => { if (_fa.serie && _fa.serie === _faSerieEsp(_fa.empresa, t, _fAntes.slice(0, 4))) { const x = _faSerieEsp(_fa.empresa, t, String(v || '').slice(0, 4)); if (x) { antes = _fa.serie; nueva = x; } } });
     if (v && _fa.estado !== 'emitida' && nueva && nueva !== antes && _fa.serie === antes) { _fa.serie = nueva; _fa.n = await _faSiguiente(_fa.empresa, nueva); toast('Por la fecha, la serie pasa a ' + nueva + ' · nº ' + _fa.n, 'ok'); } }
   else if (campo === 'venc') { _fa.venc = v; _fa.vencManual = !!v; if (!v) _faVencAuto(); }
   else if (campo === 'cliente') {
