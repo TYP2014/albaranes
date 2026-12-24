@@ -1,6 +1,7 @@
 ## v1492 — 24/12/2026
 - Vacaciones APLAZADAS (JC, caso Arnau Giribet): en la ventana del periodo, desplegable "¿De qué año son estas vacaciones?" → "Aplazadas: son del año anterior". Salen en el calendario en su fecha, pero descuentan del año anterior y nada del año en que se disfrutan. La lista y la ficha lo avisan en azul.
-- Usa la columna anio que ya existía. Sin SQL. Los periodos ya apuntados no cambian. Para deshacer: volver a v1491.
+- Usa la columna anio que ya existía. Los periodos ya apuntados no cambian. Para deshacer: volver a v1491.
+- SQL ya hecho (24/12): dias_contados de vacaciones_periodos admite medios días (integer → numeric). Arnau: del 01 al 07/02/2027 cuenta 5,5 para dejar 2026 a cero; si se guarda otra vez desde la ventana, la app lo recalcula a 7.
 
 ## v1491 — 22/12/2026
 - Facturas, NUMERACIÓN 2027 (elegida por JC): letra de la empresa + año + mes. TYP2014 T27-01-1 · Híspalis H27-01-1 · Import P27-01-1. Import pasa de serie anual a mensual.
