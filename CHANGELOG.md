@@ -1,3 +1,6 @@
+## v1493 — 27/12/2026
+- Vacaciones, aviso por WhatsApp a logística (JC): sale el nombre (simple o compuesto) y solo el primer apellido. Lo demás igual. Usa la misma regla del calendario (_vacNomCorto). Sin SQL. Para deshacer: volver a v1492.
+
 ## v1492 — 24/12/2026
 - Vacaciones APLAZADAS (JC, caso Arnau Giribet): en la ventana del periodo, desplegable "¿De qué año son estas vacaciones?" → "Aplazadas: son del año anterior". Salen en el calendario en su fecha, pero descuentan del año anterior y nada del año en que se disfrutan. La lista y la ficha lo avisan en azul.
 - Usa la columna anio que ya existía. Los periodos ya apuntados no cambian. Para deshacer: volver a v1491.

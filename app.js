@@ -27139,8 +27139,9 @@ let _vacWa = null;
 const _VAC_WA_TXT = { vacaciones: 'Vacaciones', asuntos_propios: 'Asunto propio', permiso_retribuido: 'Permiso retribuido', baja_medica: 'Baja', falta_injustificada: 'Falta', excedencia: 'Excedencia' };
 function _vacWaDia(iso) { const d = new Date(iso + 'T00:00:00'); return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()] + ' ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + (d.getFullYear() !== new Date().getFullYear() ? '/' + d.getFullYear() : ''); }   // v1415: año si no es el actual
 function _vacWaVuelve(iso) { const d = new Date(iso + 'T00:00:00'); for (let i = 0; i < 20; i++) { d.setDate(d.getDate() + 1); const x = _vacIso(d); if (d.getDay() !== 0 && d.getDay() !== 6 && !_vacEsFestivo(x)) return x; } return null; }
+// v1493 (JC 27/12/2026): en el aviso a logística, nombre + primer apellido (antes salían los dos apellidos)
 function _vacWaLinea(p) {
-  const t = (vacTrabajadores || []).find(x => x.id === p.trabajador_id), nom = t ? _nomTitulo(t.nombre) : '¿?', tipo = _VAC_WA_TXT[p.tipo] || p.tipo || 'Ausencia';
+  const t = (vacTrabajadores || []).find(x => x.id === p.trabajador_id), nom = t ? _nomTitulo(_vacNomCorto(t.nombre)) : '¿?', tipo = _VAC_WA_TXT[p.tipo] || p.tipo || 'Ausencia';
   if (p.fecha_inicio === p.fecha_fin) return '• ' + nom + ' — ' + tipo + ' el ' + _vacWaDia(p.fecha_inicio);
   const v = _vacWaVuelve(p.fecha_fin);
   return '• ' + nom + ' — ' + tipo + ' del ' + _vacWaDia(p.fecha_inicio) + ' al ' + _vacWaDia(p.fecha_fin) + (v ? ' (vuelve el ' + _vacWaDia(v) + ')' : '');
