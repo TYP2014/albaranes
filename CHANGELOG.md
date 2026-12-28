@@ -1,3 +1,9 @@
+## v1497 — 28/12/2026
+- Ofertas, TRES ESTADOS (JC): Enviada, Facturada y Rechazada, en el filtro, los contadores, la ventana y el Excel. "Aprobada" desaparece: al aprobarla dan el nº de pedido y se factura. "Sin enviar" solo se ve mientras se prepara la oferta.
+- "Crear factura" y "Ya facturada fuera" salen directamente en la oferta guardada. Al crear la factura se pide el nº de pedido, que queda en la oferta y en la factura (y se apunta la fecha de aprobación).
+- Si se borra o anula la factura, la oferta vuelve a Enviada. Una oferta facturada ya no enseña botones para cambiarle el estado.
+- Sin SQL. Para deshacer: volver a v1496.
+
 ## v1496 — 28/12/2026
 - Ofertas, filtro de estado (JC): "Aprobadas" daba 0 porque al facturar una oferta pasa a Facturada. Ahora: Aprobadas (todas) = sin facturar + facturadas; Sin aprobar (todas) = enviadas + en estudio; y cada una por separado. Los contadores dicen lo mismo.
 - Sin SQL. Para deshacer: volver a v1495.

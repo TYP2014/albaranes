@@ -48210,7 +48210,7 @@ function _factMesesAnio(origen, anio) {
 // Siguientes versiones: PDF de la oferta, envío por email, y de Aprobada → Factura siguiendo la serie.
 // ============================================================================
 const _OF_ESTADOS = {
-  estudio:   ['En estudio', '#475569', '#f1f5f9'],
+  estudio:   ['Sin enviar', '#475569', '#f1f5f9'],
   enviada:   ['Enviada', '#1d4ed8', '#dbeafe'],
   aprobada:  ['Aprobada', '#a16207', '#fef08a'],   // v1439 (JC): aprobada en amarillo
   rechazada: ['Rechazada', '#b91c1c', '#fee2e2'],
@@ -48300,9 +48300,10 @@ function ofVerCambios(id) { const e = document.getElementById('ofCamb_' + id); i
 function _ofFacNum(o) { return String(o.factura || (_ofFacs[o.id] || {}).numero || '').trim(); }
 function ofFiltroLimpiar() { ['ofFiltroEstado', 'ofFiltroEmp', 'ofFiltroDesde', 'ofFiltroHasta', 'ofFiltroTxt', 'ofFiltroFac'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; }); { const c = document.getElementById('ofFiltroCamb'); if (c) c.checked = false; } ofListar(); }
 let _ofListarN = 0;
-// v1496 (JC): una oferta facturada ANTES se aprobó: "Aprobadas (todas)" = esperando factura + ya facturadas
-const _OF_FILTRO_NOM = { apr_todas: 'APROBADAS', aprobada: 'APROBADAS SIN FACTURAR', sin_aprobar: 'SIN APROBAR', enviada: 'ENVIADAS', estudio: 'EN ESTUDIO', rechazada: 'RECHAZADAS', facturada: 'FACTURADAS' };
-function _ofEnEstado(o, f) { return !f || (f === 'apr_todas' ? o.estado === 'aprobada' || o.estado === 'facturada' : f === 'sin_aprobar' ? o.estado === 'estudio' || o.estado === 'enviada' : o.estado === f); }
+// v1497 (JC): la oferta tiene TRES estados: Enviada, Facturada y Rechazada. "Aprobada" ya no se usa (al aprobarla dan el nº de pedido y se factura):
+// si queda alguna antigua, cuenta como Enviada. "Sin enviar" solo aparece mientras se está preparando.
+const _OF_FILTRO_NOM = { enviada: 'ENVIADAS', facturada: 'FACTURADAS', rechazada: 'RECHAZADAS', estudio: 'SIN ENVIAR' };
+function _ofEst(o) { return o.estado === 'aprobada' ? 'enviada' : (_OF_ESTADOS[o.estado] ? o.estado : 'estudio'); }
 async function ofListar() {
   const out = document.getElementById('ofCardOut'); if (!out) return;
   const turno = ++_ofListarN;
@@ -48318,19 +48319,19 @@ async function ofListar() {
     return (!fem || o.empresa === fem) && (!fd || f >= fd) && (!fh || f <= fh) && (!fq || _ofNrm([o.cliente, o.numero, o.pedido_sap, _ofFacNum(o), o.titulo, X.concepto, X.albs].join(' ')).includes(fq)); });
   if (ff) { const ex = B.filter(o => _ofNrm(_ofFacNum(o)) === ff); B = ex.length ? ex : B.filter(o => _ofFacNum(o) && _ofNrm(_ofFacNum(o)).includes(ff)); }
   if ((document.getElementById('ofFiltroCamb') || {}).checked) B = B.filter(o => ((_ofExtra[o.id] || {}).cambios || []).length);
-  const L = B.filter(o => _ofEnEstado(o, fe)), hay = (document.getElementById('ofFiltroCamb') || {}).checked || fe || fem || fd || fh || fq || ff;
+  const L = B.filter(o => !fe || _ofEst(o) === fe), hay = (document.getElementById('ofFiltroCamb') || {}).checked || fe || fem || fd || fh || fq || ff;
   _ofVistas = L;
-  const cuenta = {}; B.forEach(o => { cuenta[o.estado] = (cuenta[o.estado] || 0) + 1; });
-  let h = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">' + Object.keys(_OF_ESTADOS).map(k => '<span style="font-size:12px;padding:3px 9px;border-radius:12px;background:' + _OF_ESTADOS[k][2] + ';color:' + _OF_ESTADOS[k][1] + ';font-weight:700">' + (k === 'aprobada' ? 'Aprobada sin facturar' : k === 'facturada' ? 'Aprobada y facturada' : _OF_ESTADOS[k][0]) + ': ' + (cuenta[k] || 0) + '</span>').join('') +
+  const cuenta = {}; B.forEach(o => { const k = _ofEst(o); cuenta[k] = (cuenta[k] || 0) + 1; });
+  let h = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">' + ['enviada', 'facturada', 'rechazada'].concat(cuenta.estudio ? ['estudio'] : []).map(k => '<span style="font-size:12px;padding:3px 9px;border-radius:12px;background:' + _OF_ESTADOS[k][2] + ';color:' + _OF_ESTADOS[k][1] + ';font-weight:700">' + _OF_ESTADOS[k][0] + ': ' + (cuenta[k] || 0) + '</span>').join('') +
     '<b style="font-size:13px;margin-left:6px">' + L.length + ' oferta' + (L.length === 1 ? '' : 's') + ' · ' + _ofEur(L.reduce((a, o) => a + (Number(o.base) || 0), 0)) + ' sin IVA</b></div>';
   if (!L.length) {
-    out.innerHTML = h + '<div style="color:var(--mu);padding:10px">No hay ofertas' + (hay ? ' con ese filtro.' + (fe === 'aprobada' && cuenta.facturada ? ' Todas las aprobadas ya tienen factura: elige <b>Aprobadas (todas)</b> para verlas.' : '') + ' Las de 2026 anteriores a OF2026-149 (TYP2014) y OF26-76 (Import) se hicieron en Quipu y no están aquí.' : '. Se crean desde <b>Albaranes › Selección › Crear oferta</b>.') + '</div><div id="ofFacFuera"></div>';
+    out.innerHTML = h + '<div style="color:var(--mu);padding:10px">No hay ofertas' + (hay ? ' con ese filtro.' + ' Las de 2026 anteriores a OF2026-149 (TYP2014) y OF26-76 (Import) se hicieron en Quipu y no están aquí.' : '. Se crean desde <b>Albaranes › Selección › Crear oferta</b>.') + '</div><div id="ofFacFuera"></div>';
     if (ff) _ofFacFuera(val('ofFiltroFac'), turno);
     return; }
   h += '<div style="overflow-x:auto;border:1px solid var(--bd);border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:var(--s2);text-align:left">' +
     ['Estado', 'Nº oferta', 'Fecha', 'Cliente / concepto', 'Alb.', 'Sin IVA', 'Total', 'Pedido SAP', 'Factura', 'Enviada', ''].map((x, i) => '<th style="padding:7px 8px' + (i === 5 || i === 6 ? ';text-align:right' : '') + '">' + x + '</th>').join('') + '</tr></thead><tbody>';
   L.forEach(o => {
-    const E = _OF_ESTADOS[o.estado] || _OF_ESTADOS.estudio, X = _ofExtra[o.id] || {}, nf = _ofFacNum(o), F = _ofFacs[o.id], cc = X.concepto || '';
+    const E = _OF_ESTADOS[_ofEst(o)], X = _ofExtra[o.id] || {}, nf = _ofFacNum(o), F = _ofFacs[o.id], cc = X.concepto || '';
     h += '<tr style="border-top:1px solid var(--bd);cursor:pointer" onclick="ofAbrir(\'' + o.id + '\')">' +
       '<td style="padding:7px 8px"><span style="font-size:11px;padding:2px 8px;border-radius:10px;background:' + E[2] + ';color:' + E[1] + ';font-weight:800;white-space:nowrap">' + E[0].toUpperCase() + '</span></td>' +
       '<td style="padding:7px 8px;font-weight:700;white-space:nowrap">' + (o.numero ? esc(o.numero) : '<span style="color:var(--mu);font-weight:400">(sin nº)</span>') + '<div style="font-size:11px;color:var(--mu)">' + esc(_OF_EMP[o.empresa] || o.empresa || '') + '</div></td>' +
@@ -48408,11 +48409,11 @@ function _ofListadoWb(L) {
   const A = [['CONCEPTO', 'Nº OFERTA', 'Nº DE PEDIDO', 'Nº DE FACTURA', 'PRECIO SIN IVA', 'ESTADO', 'EMPRESA', 'CLIENTE', 'FECHA OFERTA', 'ENVIADA', 'APROBADA', 'FECHA FACTURA'].map(x => cel(x, sH))];
   const orden = L.slice().sort((a, b) => String(a.empresa).localeCompare(String(b.empresa)) || String(a.numero || '').localeCompare(String(b.numero || ''), 'es', { numeric: true }));
   orden.forEach(o => { const X = _ofExtra[o.id] || {}, F = _ofFacs[o.id];
-    A.push([cel(X.concepto || o.titulo || '', sC), cel(o.numero || '', sC), cel(o.pedido_sap || '', sC), cel(_ofFacNum(o), sC), cel(_ofR2(Number(o.base) || 0), sE), cel((_OF_ESTADOS[o.estado] || _OF_ESTADOS.estudio)[0], sC), cel(_OF_EMP[o.empresa] || o.empresa || '', sC), cel(o.cliente || '', sC), cel(_ofFechaEs(o.fecha), sC), cel(X.env ? dia(X.env) : (_ofEnviadas[o.id] || '').split(/[ ,]/)[0].replace(/\b(\d)(?=\/)/g, '0$1'), sC), cel(dia(X.apr), sC), cel(F && _ofFacNum(o) ? _ofFechaEs(F.fecha) : '', sC)]); });
+    A.push([cel(X.concepto || o.titulo || '', sC), cel(o.numero || '', sC), cel(o.pedido_sap || '', sC), cel(_ofFacNum(o), sC), cel(_ofR2(Number(o.base) || 0), sE), cel(_OF_ESTADOS[_ofEst(o)][0], sC), cel(_OF_EMP[o.empresa] || o.empresa || '', sC), cel(o.cliente || '', sC), cel(_ofFechaEs(o.fecha), sC), cel(X.env ? dia(X.env) : (_ofEnviadas[o.id] || '').split(/[ ,]/)[0].replace(/\b(\d)(?=\/)/g, '0$1'), sC), cel(dia(X.apr), sC), cel(F && _ofFacNum(o) ? _ofFechaEs(F.fecha) : '', sC)]); });
   const n = A.length, ws = XLSX.utils.aoa_to_sheet(A);
   ws['!cols'] = [70, 14, 22, 16, 15, 13, 12, 28, 13, 12, 12, 13].map(w => ({ wch: w })); ws['!autofilter'] = { ref: 'A1:L' + n }; ws['!rows'] = [{ hpt: 24 }];
-  const R = [['ESTADO', 'Nº DE OFERTAS', 'IMPORTE SIN IVA'].map(x => cel(x, sH))], ks = Object.keys(_OF_ESTADOS);
-  ks.forEach((k, i) => { const Q = orden.filter(o => (_OF_ESTADOS[o.estado] ? o.estado : 'estudio') === k), r = i + 2;
+  const R = [['ESTADO', 'Nº DE OFERTAS', 'IMPORTE SIN IVA'].map(x => cel(x, sH))], ks = ['enviada', 'facturada', 'rechazada'].concat(orden.some(o => _ofEst(o) === 'estudio') ? ['estudio'] : []);
+  ks.forEach((k, i) => { const Q = orden.filter(o => _ofEst(o) === k), r = i + 2;
     R.push([cel(_OF_ESTADOS[k][0], sC), { t: 'n', v: Q.length, f: 'COUNTIF(OFERTAS!$F$2:$F$' + n + ',A' + r + ')', s: sC }, { t: 'n', v: _ofR2(Q.reduce((a, o) => a + (Number(o.base) || 0), 0)), f: 'SUMIF(OFERTAS!$F$2:$F$' + n + ',A' + r + ',OFERTAS!$E$2:$E$' + n + ')', s: sE }]); });
   const u = ks.length + 1; R.push([cel('TOTAL', sB), { t: 'n', v: orden.length, f: 'SUM(B2:B' + u + ')', s: sB }, { t: 'n', v: _ofR2(orden.reduce((a, o) => a + (Number(o.base) || 0), 0)), f: 'SUM(C2:C' + u + ')', s: sBE }]);
   const ws2 = XLSX.utils.aoa_to_sheet(R); ws2['!cols'] = [{ wch: 18 }, { wch: 16 }, { wch: 20 }];
@@ -48842,11 +48843,11 @@ function _ofRender() {
   h += '<label style="display:block;margin-top:10px;font-size:12px;color:#111">Observaciones (salen en la oferta)<textarea rows="2" onchange="_of.observaciones=this.value" style="width:100%;' + inp + ';font-family:inherit">' + esc(_of.observaciones || '') + '</textarea></label>';
   // Estado
   const hEstado = '<div style="margin-top:10px;padding:12px 14px;background:var(--s2);border:1px solid var(--bd);border-radius:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:15px">Estado:</b>' +
-    ['estudio', 'enviada', 'aprobada', 'rechazada'].map(k => '<button class="btn" onclick="ofEstado(\'' + k + '\')" style="font-size:14px;padding:9px 18px;border:2px solid ' + _OF_ESTADOS[k][1] + ';background:' + (_of.estado === k ? _OF_ESTADOS[k][1] : '#fff') + ';color:' + (_of.estado === k ? '#fff' : _OF_ESTADOS[k][1]) + ';font-weight:800">' + _OF_ESTADOS[k][0] + '</button>').join('') +
-    (_of.estado === 'aprobada' ? '<span style="font-size:14px;font-weight:700">Pedido SAP: <input value="' + _ofEA(_of.pedido_sap) + '" onchange="_of.pedido_sap=this.value.trim()" style="' + inp + ';width:140px;font-weight:700"></span>' : '') +
-    '<span style="font-size:12px;color:#111">(el estado se guarda al pulsar)</span><span style="margin-left:auto"></span>' +
-    (_of.estado === 'aprobada' ? '<button class="btn" onclick="ofAFactura()" style="font-size:14px;padding:10px 18px;background:#1b3254;color:#fff;font-weight:800" title="Abre una factura nueva con los conceptos, los albaranes y el pedido de esta oferta">Crear factura</button>' : '') +
-    (_of.estado === 'aprobada' ? '<button class="btn" onclick="ofFacturada()" style="font-size:14px;padding:10px 18px;background:#fff;border:2px solid #7c3aed;color:#7c3aed;font-weight:800" title="Si la factura se hizo fuera de la app (Quipu): apunta su nº, pasa la oferta a FACTURADA y marca sus albaranes como facturados">Ya facturada fuera</button>' : '') +
+    (_of.estado === 'facturada' ? [] : ['enviada', 'rechazada']).map(k => '<button class="btn" onclick="ofEstado(\'' + k + '\')" style="font-size:14px;padding:9px 18px;border:2px solid ' + _OF_ESTADOS[k][1] + ';background:' + (_ofEst(_of) === k ? _OF_ESTADOS[k][1] : '#fff') + ';color:' + (_ofEst(_of) === k ? '#fff' : _OF_ESTADOS[k][1]) + ';font-weight:800">' + _OF_ESTADOS[k][0] + '</button>').join('') +
+    (_of.estado !== 'facturada' && _of.estado !== 'rechazada' ? '<span style="font-size:14px;font-weight:700">Nº de pedido: <input value="' + _ofEA(_of.pedido_sap) + '" onchange="_of.pedido_sap=this.value.trim()" style="' + inp + ';width:140px;font-weight:700"></span>' : '') +
+    (_of.estado === 'facturada' ? '' : '<span style="font-size:12px;color:#111">' + (_of.estado === 'estudio' ? '(sin enviar todavía)' : '(el estado se guarda al pulsar)') + '</span>') + '<span style="margin-left:auto"></span>' +
+    (_of.id && _of.estado !== 'facturada' && _of.estado !== 'rechazada' ? '<button class="btn" onclick="ofAFactura()" style="font-size:14px;padding:10px 18px;background:#1b3254;color:#fff;font-weight:800" title="Abre una factura nueva con los conceptos, los albaranes y el pedido de esta oferta">Crear factura</button>' : '') +
+    (_of.id && _of.estado !== 'facturada' && _of.estado !== 'rechazada' ? '<button class="btn" onclick="ofFacturada()" style="font-size:14px;padding:10px 18px;background:#fff;border:2px solid #7c3aed;color:#7c3aed;font-weight:800" title="Si la factura se hizo fuera de la app (Quipu): apunta su nº, pasa la oferta a FACTURADA y marca sus albaranes como facturados">Ya facturada fuera</button>' : '') +
     (_of.estado === 'facturada' ? '<span style="font-size:15px;font-weight:800;color:#7c3aed">FACTURADA' + (_of.factura ? ' · factura ' + esc(_of.factura) : '') + '</span><button class="btn bs" style="font-weight:800" onclick="ofVerFactura()">Abrir la factura</button>' : '') +
     '<button class="btn" onclick="ofGuardar()" style="font-size:14px;padding:10px 20px;background:#1b3254;color:#fff;font-weight:800">Guardar oferta</button></div>';
   // Botones
@@ -49953,6 +49954,13 @@ async function ofAFactura() {
     const { data: ya, error } = await sb.from('facturas_app').select('id,numero,estado').eq('oferta_id', _of.id).limit(1); if (error) throw error;
     if (ya && ya.length) { toast('Esta oferta ya tiene la factura ' + (ya[0].numero || '') + (ya[0].estado === 'emitida' ? '' : ' (borrador)') + ': te la abro', 'ok'); document.getElementById('ofOv')?.remove(); _of = null; await faAbrir(ya[0].id); return; }
   } catch (e) { console.error('[v1166] factura de la oferta:', e); toast('⚠️ No se pudo comprobar si la oferta ya tiene factura. Inténtalo otra vez.', 'err'); return; }
+  {   // v1497: sin paso "Aprobada": el nº de pedido se pide aquí y queda guardado en la oferta, con la fecha de aprobación
+    const p = prompt('Crear la factura de la oferta ' + (_of.numero || '') + '.\n\nNº de pedido que ha dado el cliente (déjalo vacío si no lleva):', _of.pedido_sap || '');
+    if (p === null) return;
+    _of.pedido_sap = p.trim(); const id = _of.id;
+    if (!(await ofGuardar(true))) return;
+    try { const { error } = await sb.from('ofertas').update({ aprobada_el: new Date().toISOString() }).eq('id', id).is('aprobada_el', null); if (error) throw error; } catch (e) { console.warn('[v1497] fecha de aprobación:', e); }
+  }
   const L = _ofConceptos(), lineas = [];
   L.forEach(c => c.tramos.forEach(t => { if (!t.viajes) return;
     const u = c.cfg.unidad === 'viaje' ? 'viaje' : c.cfg.unidad === 'hora' ? 'h' : 'tn';
@@ -50361,8 +50369,8 @@ async function faAnular() {
   const etiqueta = oferta ? ((oferta.cliente || '') + (oferta.numero ? ' (' + oferta.numero + ')' : '') + ' · ' + (_OF_EMP_CORTO[_fa.empresa] || _fa.empresa)) : null;
   for (let i = 0; i < ids.length; i += 100) { try { const { error } = await sb.from('albaranes').update({ estado_facturacion: 'pendiente', factura_fecha: null, ofertado: !!oferta, ofertado_cliente: etiqueta, factura_ref: null, factura_tipo: null }).in('id', ids.slice(i, i + 100)); if (error) throw error; } catch (e) { console.error('[v1296] albaranes:', e); err++; } }
   ids.forEach(id => { const r = records.find(x => String(x.db_id) === id); if (r) { r.estado_facturacion = 'pendiente'; r.factura_fecha = null; r.ofertado = !!oferta; r.ofertado_cliente = etiqueta; r.factura_ref = null; r.factura_tipo = null; } });
-  if (oferta) { try { const d = Object.assign({}, oferta.datos || {}, { factura: '' }); d.historial = (Array.isArray(d.historial) ? d.historial : []).concat([{ t: new Date().toISOString(), q: _ofQuien(), c: ['Factura ' + num + ' ANULADA: la oferta vuelve a Aprobada'] }]);
-    const { error } = await sb.from('ofertas').update({ estado: 'aprobada', datos: d }).eq('id', oferta.id); if (error) throw error; } catch (e) { console.error('[v1296] oferta:', e); err++; } }
+  if (oferta) { try { const d = Object.assign({}, oferta.datos || {}, { factura: '' }); d.historial = (Array.isArray(d.historial) ? d.historial : []).concat([{ t: new Date().toISOString(), q: _ofQuien(), c: ['Factura ' + num + ' ANULADA: la oferta vuelve a Enviada'] }]);
+    const { error } = await sb.from('ofertas').update({ estado: 'enviada', datos: d }).eq('id', oferta.id); if (error) throw error; } catch (e) { console.error('[v1296] oferta:', e); err++; } }
   const mias = fe.filter(x => /^Hecha en la app/i.test(x.observaciones || ''));
   if (mias.length) { try { const { error } = await sb.from('facturas_emitidas').delete().in('id', mias.map(x => x.id)); if (error) throw error; } catch (e) { console.error('[v1296] F. Emitidas:', e); err++; } }
   try { renderTable(); } catch (e) {}
@@ -50446,7 +50454,7 @@ async function faBorrar() {
   if (!confirm('BORRAR la factura EMITIDA ' + num + ' y DESHACER todo:\n\n' +
     '  · Se borra de Facturas y de F. Emitidas\n' +
     (ids.length ? '  · Sus ' + ids.length + ' albaranes dejan de estar FACTURADOS' + (oferta ? ' y vuelven a su oferta (violeta)' : ' y quedan libres para facturar') + '\n' : '') +
-    (oferta ? '  · La oferta ' + (oferta.numero || '(sin nº)') + ' vuelve a APROBADA\n' : '') +
+    (oferta ? '  · La oferta ' + (oferta.numero || '(sin nº)') + ' vuelve a ENVIADA\n' : '') +
     '  · El nº ' + num + ' queda libre\n' +
     (aCli || aQ ? '\n⚠️ Esta factura YA SE ENVIÓ ' + [aCli && 'al cliente', aQ && 'a Quipu'].filter(Boolean).join(' y ') + '. Borrarla aquí NO la borra de su correo' + (aQ ? ' ni de Quipu (allí hay que quitarla a mano)' : '') + '.\n' : '') +
     '\n¿Continuar?')) return;
@@ -50456,9 +50464,9 @@ async function faBorrar() {
   for (let i = 0; i < ids.length; i += 100) { try { const { error } = await sb.from('albaranes').update({ estado_facturacion: 'pendiente', factura_fecha: null, ofertado: !!oferta, ofertado_cliente: etiqueta, factura_ref: null, factura_tipo: null }).in('id', ids.slice(i, i + 100)).eq('estado_facturacion', 'facturado'); if (error) throw error; } catch (e) { console.error('[v1172] desmarcar albaranes:', e); err++; } }
   if (err) { toast('⚠️ No se pudieron desmarcar los albaranes: la factura NO se ha borrado. Inténtalo otra vez.', 'err'); return; }
   ids.forEach(id => { const r = records.find(x => String(x.db_id) === id); if (r && r.estado_facturacion === 'facturado') { r.estado_facturacion = 'pendiente'; r.factura_fecha = null; r.ofertado = !!oferta; r.ofertado_cliente = etiqueta; r.factura_ref = null; r.factura_tipo = null; } });
-  // 2) La oferta vuelve a APROBADA
-  if (oferta) { try { const d = Object.assign({}, oferta.datos || {}, { factura: '' }); d.historial = (Array.isArray(d.historial) ? d.historial : []).concat([{ t: new Date().toISOString(), q: _ofQuien(), c: ['Factura ' + num + ' BORRADA: la oferta vuelve a Aprobada'] }]);
-    const { error } = await sb.from('ofertas').update({ estado: 'aprobada', datos: d }).eq('id', oferta.id); if (error) throw error; } catch (e) { console.error('[v1172] oferta a aprobada:', e); err++; } }
+  // 2) La oferta vuelve a ENVIADA
+  if (oferta) { try { const d = Object.assign({}, oferta.datos || {}, { factura: '' }); d.historial = (Array.isArray(d.historial) ? d.historial : []).concat([{ t: new Date().toISOString(), q: _ofQuien(), c: ['Factura ' + num + ' BORRADA: la oferta vuelve a Enviada'] }]);
+    const { error } = await sb.from('ofertas').update({ estado: 'enviada', datos: d }).eq('id', oferta.id); if (error) throw error; } catch (e) { console.error('[v1172] oferta a aprobada:', e); err++; } }
   // 3) F. Emitidas (solo la línea que apuntó la app)
   const mias = fe.filter(x => /^Hecha en la app/i.test(x.observaciones || ''));
   if (mias.length) { try { const { error } = await sb.from('facturas_emitidas').delete().in('id', mias.map(x => x.id)); if (error) throw error; } catch (e) { console.error('[v1172] quitar de F. Emitidas:', e); err++; } }

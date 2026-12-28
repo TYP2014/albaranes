@@ -82,7 +82,7 @@ if (typeof pdfjsLib !== 'undefined') {
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=1496">
+<link rel="stylesheet" href="styles.css?v=1497">
 <style>.fil-label{color:#000;font-weight:800;font-size:12.5px;letter-spacing:.8px}</style>
 <style>/* v1060: PESTAÑAS PRINCIPALES más grandes y la ACTIVA en azul oscuro + títulos de la tabla de Taller más grandes (solo PC). La barra de pestañas mide ahora 46px fijos → todo lo que se pega debajo usa top:94px (48 cabecera + 46). */@media (min-width:1000px){#adminView>.tabs{height:46px;align-items:stretch;padding:0 12px}#adminView>.tabs>.tab{font-size:14px;font-weight:800;letter-spacing:.4px;padding:0 10px;white-space:nowrap;border-bottom-width:3px;color:#1a2433}#adminView>.tabs>.tab.active{background:#1f3a5f;color:#fff;border-bottom-color:#f29900;border-radius:6px 6px 0 0}#adminView>.tabs>.tab.active svg{stroke:#fff!important}#adminView>.tabs>.tab.active .tab-badge{background:#fff;color:#1f3a5f}.card:has(#tallerTabla),.card:has(#tallerTabla)>.card-bd{overflow:visible!important}#tallerTabla thead th{position:sticky;top:94px;z-index:5;font-size:14px;font-weight:800;color:#0b2545;background:#dbe5f1;letter-spacing:.6px;padding:13px 12px;box-shadow:0 2px 0 #1e3a5f}}</style>
 <style>/* v1090: consumo de gasoil legible */#gasConTabla td{font-size:15px!important;color:#111!important;font-weight:700;padding:9px 12px!important}#gasConTabla th{font-size:12.5px!important}#gasVistaConsumo .fil-label{font-size:12px!important;color:#1e293b!important;font-weight:800}</style>
@@ -578,13 +578,13 @@ if (typeof pdfjsLib !== 'undefined') {
 
       <div class="card" id="ofCard" style="margin-top:18px;display:none">
         <div class="card-hd">
-          <div class="st"><div class="dot" style="--c:#9333ea"></div>OFERTAS <span style="font-size:10px;color:var(--mu);font-weight:400">(en estudio · enviadas · aprobadas con pedido SAP)</span></div>
+          <div class="st"><div class="dot" style="--c:#9333ea"></div>OFERTAS <span style="font-size:10px;color:var(--mu);font-weight:400">(enviadas · facturadas · rechazadas)</span></div>
         </div>
         <div class="card-bd">
           <div style="font-size:14px;color:#111;line-height:1.6">Las ofertas con albaranes se crean desde <b>Albaranes › Selección › Crear oferta</b>; las de horas u otros servicios, con <b>Nueva oferta (sin albaranes)</b>. Aquí ves todas: pincha una para abrirla, ponerle precios, cambiar su estado o sacar el Excel y los albaranes.</div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
             <select id="ofFiltroEmp" onchange="ofListar()" style="padding:8px 10px;border:1px solid var(--bd);border-radius:6px;font-size:14px"><option value="">Todas las empresas</option><option value="TYP">TYP2014</option><option value="PORTES">Import</option><option value="HISPALIS">Híspalis</option></select>
-            <select id="ofFiltroEstado" onchange="ofListar()" style="padding:8px 10px;border:1px solid var(--bd);border-radius:6px;font-size:14px"><option value="">Todos los estados</option><option value="apr_todas">Aprobadas (todas)</option><option value="aprobada">· Aprobadas sin facturar</option><option value="facturada">· Aprobadas y facturadas</option><option value="sin_aprobar">Sin aprobar (todas)</option><option value="enviada">· Enviadas</option><option value="estudio">· En estudio</option><option value="rechazada">Rechazadas</option></select>
+            <select id="ofFiltroEstado" onchange="ofListar()" style="padding:8px 10px;border:1px solid var(--bd);border-radius:6px;font-size:14px"><option value="">Todos los estados</option><option value="enviada">Enviadas</option><option value="facturada">Facturadas</option><option value="rechazada">Rechazadas</option></select>
             <label style="font-size:13px;font-weight:700">Desde <input id="ofFiltroDesde" type="date" onchange="ofListar()" style="padding:8px 10px;border:1px solid var(--bd);border-radius:6px;font-size:14px"></label>
             <label style="font-size:13px;font-weight:700">Hasta <input id="ofFiltroHasta" type="date" onchange="ofListar()" style="padding:8px 10px;border:1px solid var(--bd);border-radius:6px;font-size:14px"></label>
             <input id="ofFiltroTxt" type="search" placeholder="Buscar: oferta, pedido, concepto, matrícula, albarán, cliente" onchange="ofListar()" style="padding:8px 10px;border:1px solid var(--bd);border-radius:6px;font-size:14px;width:380px">
@@ -2281,6 +2281,6 @@ if (typeof pdfjsLib !== 'undefined') {
 </div>
 
 <!-- v1002: quitado el rotulo gris de tiempos de arranque (v992/v993). -->
-<script src="app.js?v=1496"></script>
+<script src="app.js?v=1497"></script>
 </body>
 </html>
