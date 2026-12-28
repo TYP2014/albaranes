@@ -1,3 +1,8 @@
+## v1495 — 28/12/2026
+- Ofertas, retoques de la v1494: los botones de PDF se ven sin desplazar la tabla, letra blanca en los botones verdes, y en "Enviada" se distingue la mandada desde la app de la marcada a mano ("Fuera de la app").
+- ARREGLO: un doble clic en Guardar guardaba la oferta dos veces (cambios repetidos en el historial y un error en el chivato). Ahora solo cuenta el primero.
+- Sin SQL. Para deshacer: volver a v1494.
+
 ## v1494 — 28/12/2026
 - Ofertas, LOCALIZADOR (JC): filtros por empresa, estado, fechas, texto (busca también en el concepto, la matrícula y el nº de albarán) y casilla "Nº de factura: ¿de qué oferta viene?". Si la factura no sale de una oferta de la app, se mira en F. Emitidas y se lee en su PDF el nº de oferta (las de Quipu).
 - En la lista: empresa, concepto, precio sin IVA, y botones "PDF oferta" y "PDF factura". Arriba, cuántas salen y su importe.

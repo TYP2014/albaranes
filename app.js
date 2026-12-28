@@ -48295,7 +48295,7 @@ function _ofConceptoTxt(o) {   // los mismos textos que salen en la oferta, sin 
   return [...new Set(T)].join(' + ');
 }
 // Solo las MODIFICACIONES de verdad (precio, concepto, líneas, albaranes, IVA, total…); fuera crear, numerar, titular, estados y factura. El historial completo sigue dentro de la oferta.
-function _ofCambiosDe(H) { return (Array.isArray(H) ? H : []).map(x => ({ t: x.t, q: x.q, c: (x.c || []).filter(c => !/^(Oferta creada|Estado:|N[ºo°] de oferta:|Título:|Pedido SAP:|Email|Correo|Facturada|Factura |Enviar desde|Mensaje|Válida|Validez)/i.test(c)) })).filter(x => x.c.length); }
+function _ofCambiosDe(H) { return (Array.isArray(H) ? H : []).map(x => ({ t: x.t, q: x.q, c: (x.c || []).filter(c => !/^(Oferta creada|Estado:|N[ºo°] de oferta:|Título:|Pedido SAP:|Email|Correo|Facturada|Factura |Enviar desde|Mensaje|Válida|Validez)/i.test(c) && !/= 0,00 €"$/.test(c)) })).filter((x, i, A) => x.c.length && !(i && x.c.join('|') === A[i - 1].c.join('|') && Math.abs(new Date(x.t) - new Date(A[i - 1].t)) < 60000)); }   // sin líneas vacías ni guardados repetidos
 function ofVerCambios(id) { const e = document.getElementById('ofCamb_' + id); if (e) e.style.display = e.style.display === 'none' ? '' : 'none'; }
 function _ofFacNum(o) { return String(o.factura || (_ofFacs[o.id] || {}).numero || '').trim(); }
 function ofFiltroLimpiar() { ['ofFiltroEstado', 'ofFiltroEmp', 'ofFiltroDesde', 'ofFiltroHasta', 'ofFiltroTxt', 'ofFiltroFac'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; }); { const c = document.getElementById('ofFiltroCamb'); if (c) c.checked = false; } ofListar(); }
@@ -48325,23 +48325,23 @@ async function ofListar() {
     if (ff) _ofFacFuera(val('ofFiltroFac'), turno);
     return; }
   h += '<div style="overflow-x:auto;border:1px solid var(--bd);border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:var(--s2);text-align:left">' +
-    ['Estado', 'Nº oferta', 'Fecha', 'Cliente / concepto', 'Albaranes', 'Sin IVA', 'Total', 'Pedido SAP', 'Factura', 'Enviada al cliente', ''].map((x, i) => '<th style="padding:7px 8px' + (i === 5 || i === 6 ? ';text-align:right' : '') + '">' + x + '</th>').join('') + '</tr></thead><tbody>';
+    ['Estado', 'Nº oferta', 'Fecha', 'Cliente / concepto', 'Alb.', 'Sin IVA', 'Total', 'Pedido SAP', 'Factura', 'Enviada', ''].map((x, i) => '<th style="padding:7px 8px' + (i === 5 || i === 6 ? ';text-align:right' : '') + '">' + x + '</th>').join('') + '</tr></thead><tbody>';
   L.forEach(o => {
     const E = _OF_ESTADOS[o.estado] || _OF_ESTADOS.estudio, X = _ofExtra[o.id] || {}, nf = _ofFacNum(o), F = _ofFacs[o.id], cc = X.concepto || '';
     h += '<tr style="border-top:1px solid var(--bd);cursor:pointer" onclick="ofAbrir(\'' + o.id + '\')">' +
       '<td style="padding:7px 8px"><span style="font-size:11px;padding:2px 8px;border-radius:10px;background:' + E[2] + ';color:' + E[1] + ';font-weight:800;white-space:nowrap">' + E[0].toUpperCase() + '</span></td>' +
       '<td style="padding:7px 8px;font-weight:700;white-space:nowrap">' + (o.numero ? esc(o.numero) : '<span style="color:var(--mu);font-weight:400">(sin nº)</span>') + '<div style="font-size:11px;color:var(--mu)">' + esc(_OF_EMP[o.empresa] || o.empresa || '') + '</div></td>' +
       '<td style="padding:7px 8px;white-space:nowrap">' + esc(_ofFechaEs(o.fecha)) + '</td>' +
-      '<td style="padding:7px 8px;min-width:240px">' + esc(o.cliente || '') + (o.titulo ? '<div style="font-size:12px;font-weight:700">' + esc(o.titulo) + '</div>' : '') + (cc ? '<div style="font-size:12px;color:#475569" title="' + _ofEA(cc) + '">' + esc(cc.length > 150 ? cc.slice(0, 150) + '…' : cc) + '</div>' : '') + '</td>' +
+      '<td style="padding:7px 8px;min-width:240px;max-width:440px;white-space:normal">' + esc(o.cliente || '') + (o.titulo ? '<div style="font-size:12px;font-weight:700">' + esc(o.titulo) + '</div>' : '') + (cc ? '<div style="font-size:12px;color:#475569" title="' + _ofEA(cc) + '">' + esc(cc.length > 130 ? cc.slice(0, 130) + '…' : cc) + '</div>' : '') + '</td>' +
       '<td style="padding:7px 8px">' + ((o.albaranes || []).length) + '</td>' +
       '<td style="padding:7px 8px;text-align:right;white-space:nowrap">' + _ofEur(o.base) + '</td>' +
       '<td style="padding:7px 8px;text-align:right;font-weight:700;white-space:nowrap">' + _ofEur(o.total) + '</td>' +
       '<td style="padding:7px 8px">' + esc(o.pedido_sap || '') + '</td>' +
       '<td style="padding:7px 8px;white-space:nowrap;font-weight:700;color:' + (nf ? '#15803d' : '#888') + '">' + (nf ? esc(nf) + '<div style="font-size:11px;color:var(--mu);font-weight:400">' + esc(F ? (F.estado === 'borrador' ? 'borrador' : _ofFechaEs(F.fecha)) : '') + '</div>' : (o.estado === 'facturada' ? 'Facturada' : F ? 'En borrador' : 'Sin facturar')) + '</td>' +
-      '<td style="padding:7px 8px;white-space:nowrap;font-size:12px;font-weight:700;color:' + (_ofEnviadas[o.id] ? '#15803d' : '#888') + '">' + (_ofEnviadas[o.id] ? '✔ ' + esc(_ofEnviadas[o.id]) : 'No') + '</td>' +
+      '<td style="padding:7px 8px;white-space:nowrap;font-size:12px;font-weight:700;color:' + (_ofEnviadas[o.id] ? '#15803d' : '#888') + '">' + (_ofEnviadas[o.id] ? '✔ ' + esc(_ofEnviadas[o.id].replace(/ /, '<>')).replace('&lt;&gt;', '<br>') : X.env ? 'Fuera de la app<br>' + esc(_ofFechaEs(_ofIso(new Date(X.env)))) : 'No') + '</td>' +
       '<td style="padding:7px 8px;white-space:nowrap"><button class="btn bs" style="font-size:11px;padding:3px 9px" onclick="event.stopPropagation();ofVerPdfLista(\'' + o.id + '\')" title="Ver el PDF de la oferta">PDF oferta</button> ' +
       (nf ? '<button class="btn bs" style="font-size:11px;padding:3px 9px" onclick="event.stopPropagation();ofVerPdfFactura(\'' + o.id + '\')" title="Ver el PDF de la factura ' + _ofEA(nf) + '">PDF factura</button> ' : '') +
-      '<button class="btn" style="font-size:11px;padding:3px 9px;background:#15803d;color:#fff;font-weight:800" onclick="event.stopPropagation();ofEnviarDesdeLista(\'' + o.id + '\')" title="Abre la oferta y la ventana de envío por correo">Enviar</button>' +
+      '<button class="btn" style="font-size:11px;padding:3px 9px;background:#15803d;color:#fff!important;font-weight:800" onclick="event.stopPropagation();ofEnviarDesdeLista(\'' + o.id + '\')" title="Abre la oferta y la ventana de envío por correo">Enviar</button>' +
       ((X.cambios || []).length ? '<div style="margin-top:5px"><button class="btn" style="font-size:11px;padding:3px 9px;background:#fff7ed;color:#9a3412;border:1px solid #fdba74;font-weight:800" onclick="event.stopPropagation();ofVerCambios(\'' + o.id + '\')" title="Modificaciones hechas en la oferta">Modificada (' + X.cambios.length + ')</button></div>' : '') + '</td></tr>';
     if ((X.cambios || []).length) h += '<tr id="ofCamb_' + o.id + '" style="display:none;background:#fffbf5"><td colspan="11" style="padding:8px 16px;font-size:13px;line-height:1.55"><b>Modificaciones de la ' + esc(o.numero || 'oferta') + '</b> <span style="color:var(--mu)">(interno, no sale en el PDF ni en el Excel)</span>' +
       X.cambios.slice().reverse().map(x => { const d = new Date(x.t); return '<div style="margin-top:6px"><b>' + (isNaN(d) ? '' : _ofFechaEs(_ofIso(d)) + ' ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })) + '</b> · ' + esc(x.q || '') + '<div style="padding-left:14px">' + x.c.map(c => '· ' + esc(c)).join('<br>') + '</div></div>'; }).join('') + '</td></tr>';
@@ -48405,7 +48405,7 @@ function _ofListadoWb(L) {
   const A = [['CONCEPTO', 'Nº OFERTA', 'Nº DE PEDIDO', 'Nº DE FACTURA', 'PRECIO SIN IVA', 'ESTADO', 'EMPRESA', 'CLIENTE', 'FECHA OFERTA', 'ENVIADA', 'APROBADA', 'FECHA FACTURA'].map(x => cel(x, sH))];
   const orden = L.slice().sort((a, b) => String(a.empresa).localeCompare(String(b.empresa)) || String(a.numero || '').localeCompare(String(b.numero || ''), 'es', { numeric: true }));
   orden.forEach(o => { const X = _ofExtra[o.id] || {}, F = _ofFacs[o.id];
-    A.push([cel(X.concepto || o.titulo || '', sC), cel(o.numero || '', sC), cel(o.pedido_sap || '', sC), cel(_ofFacNum(o), sC), cel(_ofR2(Number(o.base) || 0), sE), cel((_OF_ESTADOS[o.estado] || _OF_ESTADOS.estudio)[0], sC), cel(_OF_EMP[o.empresa] || o.empresa || '', sC), cel(o.cliente || '', sC), cel(_ofFechaEs(o.fecha), sC), cel(X.env ? dia(X.env) : (_ofEnviadas[o.id] || '').split(/[ ,]/)[0], sC), cel(dia(X.apr), sC), cel(F && _ofFacNum(o) ? _ofFechaEs(F.fecha) : '', sC)]); });
+    A.push([cel(X.concepto || o.titulo || '', sC), cel(o.numero || '', sC), cel(o.pedido_sap || '', sC), cel(_ofFacNum(o), sC), cel(_ofR2(Number(o.base) || 0), sE), cel((_OF_ESTADOS[o.estado] || _OF_ESTADOS.estudio)[0], sC), cel(_OF_EMP[o.empresa] || o.empresa || '', sC), cel(o.cliente || '', sC), cel(_ofFechaEs(o.fecha), sC), cel(X.env ? dia(X.env) : (_ofEnviadas[o.id] || '').split(/[ ,]/)[0].replace(/\b(\d)(?=\/)/g, '0$1'), sC), cel(dia(X.apr), sC), cel(F && _ofFacNum(o) ? _ofFechaEs(F.fecha) : '', sC)]); });
   const n = A.length, ws = XLSX.utils.aoa_to_sheet(A);
   ws['!cols'] = [70, 14, 22, 16, 15, 13, 12, 28, 13, 12, 12, 13].map(w => ({ wch: w })); ws['!autofilter'] = { ref: 'A1:L' + n }; ws['!rows'] = [{ hpt: 24 }];
   const R = [['ESTADO', 'Nº DE OFERTAS', 'IMPORTE SIN IVA'].map(x => cel(x, sH))], ks = Object.keys(_OF_ESTADOS);
@@ -48878,7 +48878,13 @@ function _ofRender() {
 }
 
 // ---------- Guardar / estado / borrar ----------
+// v1495: un doble clic en Guardar lanzaba dos guardados (cambios repetidos en el historial y error al terminar el segundo)
+let _ofGuardando = false;
 async function ofGuardar(silencioso) {
+  if (_ofGuardando) return false;
+  _ofGuardando = true; try { return await _ofGuardarYa(silencioso); } finally { _ofGuardando = false; }
+}
+async function _ofGuardarYa(silencioso) {
   if (!_of) return false;
   if (!_of.cliente) { toast('Pon el cliente', 'err'); return false; }
   const vivas = _of.filas.filter(x => !x.fuera);
