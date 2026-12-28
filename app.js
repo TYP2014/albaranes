@@ -48300,6 +48300,9 @@ function ofVerCambios(id) { const e = document.getElementById('ofCamb_' + id); i
 function _ofFacNum(o) { return String(o.factura || (_ofFacs[o.id] || {}).numero || '').trim(); }
 function ofFiltroLimpiar() { ['ofFiltroEstado', 'ofFiltroEmp', 'ofFiltroDesde', 'ofFiltroHasta', 'ofFiltroTxt', 'ofFiltroFac'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; }); { const c = document.getElementById('ofFiltroCamb'); if (c) c.checked = false; } ofListar(); }
 let _ofListarN = 0;
+// v1496 (JC): una oferta facturada ANTES se aprobó: "Aprobadas (todas)" = esperando factura + ya facturadas
+const _OF_FILTRO_NOM = { apr_todas: 'APROBADAS', aprobada: 'APROBADAS SIN FACTURAR', sin_aprobar: 'SIN APROBAR', enviada: 'ENVIADAS', estudio: 'EN ESTUDIO', rechazada: 'RECHAZADAS', facturada: 'FACTURADAS' };
+function _ofEnEstado(o, f) { return !f || (f === 'apr_todas' ? o.estado === 'aprobada' || o.estado === 'facturada' : f === 'sin_aprobar' ? o.estado === 'estudio' || o.estado === 'enviada' : o.estado === f); }
 async function ofListar() {
   const out = document.getElementById('ofCardOut'); if (!out) return;
   const turno = ++_ofListarN;
@@ -48315,13 +48318,13 @@ async function ofListar() {
     return (!fem || o.empresa === fem) && (!fd || f >= fd) && (!fh || f <= fh) && (!fq || _ofNrm([o.cliente, o.numero, o.pedido_sap, _ofFacNum(o), o.titulo, X.concepto, X.albs].join(' ')).includes(fq)); });
   if (ff) { const ex = B.filter(o => _ofNrm(_ofFacNum(o)) === ff); B = ex.length ? ex : B.filter(o => _ofFacNum(o) && _ofNrm(_ofFacNum(o)).includes(ff)); }
   if ((document.getElementById('ofFiltroCamb') || {}).checked) B = B.filter(o => ((_ofExtra[o.id] || {}).cambios || []).length);
-  const L = B.filter(o => !fe || o.estado === fe), hay = (document.getElementById('ofFiltroCamb') || {}).checked || fe || fem || fd || fh || fq || ff;
+  const L = B.filter(o => _ofEnEstado(o, fe)), hay = (document.getElementById('ofFiltroCamb') || {}).checked || fe || fem || fd || fh || fq || ff;
   _ofVistas = L;
   const cuenta = {}; B.forEach(o => { cuenta[o.estado] = (cuenta[o.estado] || 0) + 1; });
-  let h = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">' + Object.keys(_OF_ESTADOS).map(k => '<span style="font-size:12px;padding:3px 9px;border-radius:12px;background:' + _OF_ESTADOS[k][2] + ';color:' + _OF_ESTADOS[k][1] + ';font-weight:700">' + _OF_ESTADOS[k][0] + ': ' + (cuenta[k] || 0) + '</span>').join('') +
+  let h = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">' + Object.keys(_OF_ESTADOS).map(k => '<span style="font-size:12px;padding:3px 9px;border-radius:12px;background:' + _OF_ESTADOS[k][2] + ';color:' + _OF_ESTADOS[k][1] + ';font-weight:700">' + (k === 'aprobada' ? 'Aprobada sin facturar' : k === 'facturada' ? 'Aprobada y facturada' : _OF_ESTADOS[k][0]) + ': ' + (cuenta[k] || 0) + '</span>').join('') +
     '<b style="font-size:13px;margin-left:6px">' + L.length + ' oferta' + (L.length === 1 ? '' : 's') + ' · ' + _ofEur(L.reduce((a, o) => a + (Number(o.base) || 0), 0)) + ' sin IVA</b></div>';
   if (!L.length) {
-    out.innerHTML = h + '<div style="color:var(--mu);padding:10px">No hay ofertas' + (hay ? ' con ese filtro. Las de 2026 anteriores a OF2026-149 (TYP2014) y OF26-76 (Import) se hicieron en Quipu y no están aquí.' : '. Se crean desde <b>Albaranes › Selección › Crear oferta</b>.') + '</div><div id="ofFacFuera"></div>';
+    out.innerHTML = h + '<div style="color:var(--mu);padding:10px">No hay ofertas' + (hay ? ' con ese filtro.' + (fe === 'aprobada' && cuenta.facturada ? ' Todas las aprobadas ya tienen factura: elige <b>Aprobadas (todas)</b> para verlas.' : '') + ' Las de 2026 anteriores a OF2026-149 (TYP2014) y OF26-76 (Import) se hicieron en Quipu y no están aquí.' : '. Se crean desde <b>Albaranes › Selección › Crear oferta</b>.') + '</div><div id="ofFacFuera"></div>';
     if (ff) _ofFacFuera(val('ofFiltroFac'), turno);
     return; }
   h += '<div style="overflow-x:auto;border:1px solid var(--bd);border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:var(--s2);text-align:left">' +
@@ -48418,7 +48421,7 @@ function _ofListadoWb(L) {
 async function ofExcelLista() {
   await ofListar(); if (!_ofVistas.length) { toast('No hay ofertas con ese filtro', 'warn'); return; }
   const e = (document.getElementById('ofFiltroEmp') || {}).value || '', t = (document.getElementById('ofFiltroEstado') || {}).value || '';
-  const nombre = 'OFERTAS' + (e ? ' ' + _vdSinTildes(_OF_EMP[e]) : '') + (t ? ' ' + _OF_ESTADOS[t][0].toUpperCase() : '') + ' ' + _ofIso(new Date()).split('-').reverse().join('-') + '.xlsx';
+  const nombre = 'OFERTAS' + (e ? ' ' + _vdSinTildes(_OF_EMP[e]) : '') + (t ? ' ' + _OF_FILTRO_NOM[t] : '') + ' ' + _ofIso(new Date()).split('-').reverse().join('-') + '.xlsx';
   XLSX.writeFile(_ofListadoWb(_ofVistas), nombre); toast('Excel descargado: ' + _ofVistas.length + ' ofertas', 'ok');
 }
 

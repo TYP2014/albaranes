@@ -1,3 +1,7 @@
+## v1496 — 28/12/2026
+- Ofertas, filtro de estado (JC): "Aprobadas" daba 0 porque al facturar una oferta pasa a Facturada. Ahora: Aprobadas (todas) = sin facturar + facturadas; Sin aprobar (todas) = enviadas + en estudio; y cada una por separado. Los contadores dicen lo mismo.
+- Sin SQL. Para deshacer: volver a v1495.
+
 ## v1495 — 28/12/2026
 - Ofertas, retoques de la v1494: los botones de PDF se ven sin desplazar la tabla, letra blanca en los botones verdes, y en "Enviada" se distingue la mandada desde la app de la marcada a mano ("Fuera de la app").
 - ARREGLO: un doble clic en Guardar guardaba la oferta dos veces (cambios repetidos en el historial y un error en el chivato). Ahora solo cuenta el primero.
