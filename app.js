@@ -48476,10 +48476,11 @@ async function _ofFiltrarLibres(recs, para) {
 async function _ofSigNumero(emp) {
   const { data, error } = await sb.from('ofertas').select('numero,created_at').eq('empresa', emp).not('numero', 'is', null);
   if (error) throw error;
-  let mejor = null;
-  (data || []).forEach(o => { const m = String(o.numero || '').trim().match(/^(.*?)(\d+)\s*$/); if (!m) return; const n = parseInt(m[2], 10);
+  let mejor = null; const anio = new Date().getFullYear();
+  // v1499: si ya hay ofertas de ESTE año, se sigue la serie con ellas (antes ganaba el nº más alto del año pasado y en enero se repetía el 1)
+  const esAnio = x => { const m = String(x || '').trim().match(/^OF(20\d\d|\d\d)\s?-/i); return !!m && +m[1] % 100 === anio % 100; }, delAnio = (data || []).filter(o => esAnio(o.numero));
+  (delAnio.length ? delAnio : (data || [])).forEach(o => { const m = String(o.numero || '').trim().match(/^(.*?)(\d+)\s*$/); if (!m) return; const n = parseInt(m[2], 10);
     if (!mejor || n > mejor.n || (n === mejor.n && o.created_at > mejor.t)) mejor = { pre: m[1], n, ancho: m[2].length, t: o.created_at }; });
-  const anio = new Date().getFullYear();
   if (!mejor) return 'OF' + anio + '-1';
   let pre = mejor.pre, n = mejor.n + 1;
   const y4 = pre.match(/(20\d\d)/), y2 = pre.match(/^OF(\d\d)\b/i);

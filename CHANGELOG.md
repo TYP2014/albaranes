@@ -1,3 +1,7 @@
+## v1499 — 28/12/2026
+- Ofertas, ARREGLO de la numeración al cambiar de año: la primera de 2027 salía bien (nº 1), pero la segunda volvía a proponer el 1. Ahora sigue 1, 2, 3… en cada empresa.
+- Sin SQL. Para deshacer: volver a v1498.
+
 ## v1498 — 28/12/2026
 - OFERTAS SIN RESPUESTA (JC): a los 30 días de enviada, y luego cada 15, si no está ni facturada ni rechazada la app pregunta si han contestado (aviso de cabecera y recuadro en Ofertas). Se contesta "Han contestado…" o "Sin respuesta" y calla hasta el siguiente plazo. "Reclamar por correo" prepara un solo correo con todas las de ese cliente y sus PDF; se revisa y se envía a mano. La lista enseña los días de espera.
 - AVISO DE TRABAJO REPETIDO (JC): al guardar una oferta, o una factura suelta, avisa si ya hay otro trabajo con la misma MATRÍCULA + FECHA + TIPO (ITV, horas, extracoste, desplazamiento, espera, transporte). Misma matrícula con otra fecha no avisa (ITV semestral o anual); en ITV avisa también si hay otra a menos de 60 días. No bloquea y no repite la pregunta. Mira la app y las facturas de Quipu.
