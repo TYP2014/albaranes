@@ -1,3 +1,7 @@
+## v1500 — 28/12/2026
+- Ofertas 2027 (JC): para que no se parezcan, cada empresa lleva su letra como en las facturas: OFT27-1 (TYP2014), OFP27-1 (Portes 2014 Import) y OFH27-1 (Híspalis). Cambia solo el 01/01/2027; hasta entonces sigue la serie de 2026.
+- Sin SQL. Para deshacer: volver a v1499.
+
 ## v1499 — 28/12/2026
 - Ofertas, ARREGLO de la numeración al cambiar de año: la primera de 2027 salía bien (nº 1), pero la segunda volvía a proponer el 1. Ahora sigue 1, 2, 3… en cada empresa.
 - Sin SQL. Para deshacer: volver a v1498.

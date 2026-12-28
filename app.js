@@ -48377,7 +48377,7 @@ async function _ofDePdf(url) {
   const pdf = await pdfjsLib.getDocument(_pdfOpts({ data: new Uint8Array(await r.arrayBuffer()) })).promise; let t = '';
   for (let p = 1; p <= Math.min(pdf.numPages, 4); p++) t += (await (await pdf.getPage(p)).getTextContent()).items.map(x => x.str).join(' ') + ' ';
   if (!t.trim()) throw new Error('PDF sin texto');
-  const m = t.replace(/\s+/g, ' ').match(/\bOF?\s?\d{2,4}\s?-\s?\d{1,4}\b/i); return m ? m[0].replace(/\s/g, '').toUpperCase() : '';
+  const m = t.replace(/\s+/g, ' ').match(/\b(?:OF[TPH]?|O)\s?\d{2,4}\s?-\s?\d{1,4}\b/i); return m ? m[0].replace(/\s/g, '').toUpperCase() : '';
 }
 async function _ofVerArchivo(url, w) {
   w = w || window.open('', '_blank');
@@ -48477,6 +48477,10 @@ async function _ofSigNumero(emp) {
   const { data, error } = await sb.from('ofertas').select('numero,created_at').eq('empresa', emp).not('numero', 'is', null);
   if (error) throw error;
   let mejor = null; const anio = new Date().getFullYear();
+  if (anio >= 2027) {   // v1500 (JC): desde 2027, con la letra de cada empresa como las facturas: OFT27-1 (TYP2014), OFP27-1 (Import), OFH27-1 (Híspalis)
+    const p = 'OF' + ({ TYP: 'T', PORTES: 'P', HISPALIS: 'H' }[emp] || '') + String(anio % 100).padStart(2, '0') + '-';
+    return p + ((data || []).reduce((a, o) => { const x = String(o.numero || '').replace(/\s/g, '').toUpperCase(); return x.startsWith(p) && /^\d+$/.test(x.slice(p.length)) ? Math.max(a, +x.slice(p.length)) : a; }, 0) + 1);
+  }
   // v1499: si ya hay ofertas de ESTE año, se sigue la serie con ellas (antes ganaba el nº más alto del año pasado y en enero se repetía el 1)
   const esAnio = x => { const m = String(x || '').trim().match(/^OF(20\d\d|\d\d)\s?-/i); return !!m && +m[1] % 100 === anio % 100; }, delAnio = (data || []).filter(o => esAnio(o.numero));
   (delAnio.length ? delAnio : (data || [])).forEach(o => { const m = String(o.numero || '').trim().match(/^(.*?)(\d+)\s*$/); if (!m) return; const n = parseInt(m[2], 10);
@@ -48952,7 +48956,7 @@ async function _rpRevisar(doc, tipo) {   // true = seguir guardando · false = v
     ofs.forEach(o => { if (o.id === miOf || conFac.has(o.id)) return;
       const cl = x => o.porAlbaran ? 'ALB|' + x.id : _ofNrm(x.origen) + '|' + _ofNrm(x.destino) + (o.agruparMaterial !== false ? '|' + _ofNrm(x.producto) : '');
       _rpDeDatos(o.lineas, o.filas, o.conceptos || {}, cl).forEach(b => mios.forEach(a => apunta(a, b, 'o:' + o.empresa + o.numero, 'Oferta ' + (o.numero || '(sin nº)') + ' de ' + (_OF_EMP[o.empresa] || o.empresa)))); });
-    (q3.data || []).forEach(t => { const po = (t.texto.match(/\bOF?\s?\d{2,4}\s?-\s?\d{1,4}\b/) || [])[0]; if (po && doc.numero && tipo === 'of' && _ofNrm(po).replace(/\s/g, '') === _ofNrm(doc.numero)) return;   // es la factura de esta misma oferta
+    (q3.data || []).forEach(t => { const po = (t.texto.match(/\b(?:OF[TPH]?|O)\s?\d{2,4}\s?-\s?\d{1,4}\b/) || [])[0]; if (po && doc.numero && tipo === 'of' && _ofNrm(po).replace(/\s/g, '') === _ofNrm(doc.numero)) return;   // es la factura de esta misma oferta
       _rpDePdf(t.texto).forEach(b => mios.forEach(a => apunta(a, b, 'q:' + t.empresa + t.numero, 'Factura ' + t.numero + ' de ' + t.empresa + (po ? ' (oferta ' + po.replace(/\s/g, '') + ')' : '')))); });
     if (!H.length) return true;
     if (!(await _rpVentana(H, tipo))) return false;
