@@ -2393,6 +2393,7 @@ async function loadData() {
   applyGasFilters();
   try { gasAvisoFacturasMes(); } catch (e) { console.warn('[v1100] aviso facturas gasoil:', e); }   // v1100
   try { gasAvisoConsumoAlto(); } catch (e) { console.warn('[v1102] aviso consumo alto:', e); }   // v1102
+  try { segAviso(); } catch (e) { console.warn('[v1498] aviso ofertas:', e); }   // v1498
   // v107CP: mostrar el botón de borrado múltiple si es admin.
   try { _initBorradoMultiple(); } catch (e) { console.warn('[v107CP]', e); }
   // v100b: cada función envuelta en su propio try/catch. Si una falla (error silencioso de
@@ -48312,6 +48313,7 @@ async function ofListar() {
   await ofCargar();
   try { await _ofExtraCargar(); } catch (e) { console.error('[v1494] datos de ofertas:', e); toast('⚠️ No se pudo leer el detalle de las ofertas: ' + (e.message || e), 'err'); }
   await _ofCargarEnviadas();   // v1375
+  try { await _segCargar(); } catch (e) { console.warn('[v1498] seguimiento:', e); }
   if (turno !== _ofListarN) return;   // otro filtro más reciente ya está pintando
   const val = i => String((document.getElementById(i) || {}).value || '').trim();
   const fe = val('ofFiltroEstado'), fem = val('ofFiltroEmp'), fd = val('ofFiltroDesde'), fh = val('ofFiltroHasta'), fq = _ofNrm(val('ofFiltroTxt')), ff = _ofNrm(val('ofFiltroFac')).replace(/\s/g, '');
@@ -48322,7 +48324,7 @@ async function ofListar() {
   const L = B.filter(o => !fe || _ofEst(o) === fe), hay = (document.getElementById('ofFiltroCamb') || {}).checked || fe || fem || fd || fh || fq || ff;
   _ofVistas = L;
   const cuenta = {}; B.forEach(o => { const k = _ofEst(o); cuenta[k] = (cuenta[k] || 0) + 1; });
-  let h = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">' + ['enviada', 'facturada', 'rechazada'].concat(cuenta.estudio ? ['estudio'] : []).map(k => '<span style="font-size:12px;padding:3px 9px;border-radius:12px;background:' + _OF_ESTADOS[k][2] + ';color:' + _OF_ESTADOS[k][1] + ';font-weight:700">' + _OF_ESTADOS[k][0] + ': ' + (cuenta[k] || 0) + '</span>').join('') +
+  let h = _segPanel() + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">' + ['enviada', 'facturada', 'rechazada'].concat(cuenta.estudio ? ['estudio'] : []).map(k => '<span style="font-size:12px;padding:3px 9px;border-radius:12px;background:' + _OF_ESTADOS[k][2] + ';color:' + _OF_ESTADOS[k][1] + ';font-weight:700">' + _OF_ESTADOS[k][0] + ': ' + (cuenta[k] || 0) + '</span>').join('') +
     '<b style="font-size:13px;margin-left:6px">' + L.length + ' oferta' + (L.length === 1 ? '' : 's') + ' · ' + _ofEur(L.reduce((a, o) => a + (Number(o.base) || 0), 0)) + ' sin IVA</b></div>';
   if (!L.length) {
     out.innerHTML = h + '<div style="color:var(--mu);padding:10px">No hay ofertas' + (hay ? ' con ese filtro.' + ' Las de 2026 anteriores a OF2026-149 (TYP2014) y OF26-76 (Import) se hicieron en Quipu y no están aquí.' : '. Se crean desde <b>Albaranes › Selección › Crear oferta</b>.') + '</div><div id="ofFacFuera"></div>';
@@ -48342,7 +48344,7 @@ async function ofListar() {
       '<td style="padding:7px 8px;text-align:right;font-weight:700;white-space:nowrap">' + _ofEur(o.total) + '</td>' +
       '<td style="padding:7px 8px">' + esc(o.pedido_sap || '') + '</td>' +
       '<td style="padding:7px 8px;white-space:nowrap;font-weight:700;color:' + (nf ? '#15803d' : '#888') + '">' + (nf ? esc(nf) + '<div style="font-size:11px;color:var(--mu);font-weight:400">' + esc(F ? (F.estado === 'borrador' ? 'borrador' : _ofFechaEs(F.fecha)) : '') + '</div>' : (o.estado === 'facturada' ? 'Facturada' : F ? 'En borrador' : 'Sin facturar')) + '</td>' +
-      '<td style="padding:7px 8px;white-space:nowrap;font-size:12px;font-weight:700;color:' + (_ofEnviadas[o.id] ? '#15803d' : '#888') + '">' + (_ofEnviadas[o.id] ? '✔ ' + esc(_ofEnviadas[o.id].replace(/ /, '<>')).replace('&lt;&gt;', '<br>') : X.env ? 'Fuera de la app<br>' + esc(_ofFechaEs(_ofIso(new Date(X.env)))) : 'No') + '</td>' +
+      '<td style="padding:7px 8px;white-space:nowrap;font-size:12px;font-weight:700;color:' + (_ofEnviadas[o.id] ? '#15803d' : '#888') + '">' + (_ofEnviadas[o.id] ? '✔ ' + esc(_ofEnviadas[o.id].replace(/ /, '<>')).replace('&lt;&gt;', '<br>') : X.env ? 'Fuera de la app<br>' + esc(_ofFechaEs(_ofIso(new Date(X.env)))) : 'No') + _segCelda(o.id) + '</td>' +
       '<td style="padding:7px 8px;white-space:nowrap"><button class="btn bs" style="font-size:11px;padding:3px 9px" onclick="event.stopPropagation();ofVerPdfLista(\'' + o.id + '\')" title="Ver el PDF de la oferta">PDF oferta</button> ' +
       (nf ? '<button class="btn bs" style="font-size:11px;padding:3px 9px" onclick="event.stopPropagation();ofVerPdfFactura(\'' + o.id + '\')" title="Ver el PDF de la factura ' + _ofEA(nf) + '">PDF factura</button> ' : '') +
       '<button class="btn" style="font-size:11px;padding:3px 9px;background:#15803d;color:#fff!important;font-weight:800" onclick="event.stopPropagation();ofEnviarDesdeLista(\'' + o.id + '\')" title="Abre la oferta y la ventana de envío por correo">Enviar</button>' +
@@ -48614,7 +48616,7 @@ async function ofAbrir(id) {
     _of = { id: data.id, numero: data.numero || '', fecha: data.fecha || _ofIso(new Date()), empresa: data.empresa || 'TYP', cliente: data.cliente || '', email: data.email || '',
       estado: data.estado || 'estudio', pedido_sap: data.pedido_sap || '', observaciones: data.observaciones || '',
       filas: Array.isArray(D.filas) ? D.filas : [], conceptos: D.conceptos || {}, lineas: Array.isArray(D.lineas) ? D.lineas : [], titulo: D.titulo || '', mensaje: D.mensaje || '', factura: D.factura || '', remitente: D.remitente || '', clienteDatos: D.clienteDatos || '', validez: D.validez || '',
-      agruparMaterial: D.agruparMaterial !== false, porAlbaran: !!D.porAlbaran, guardadaTotal: Number(data.total) || 0, updated_at: data.updated_at, historial: Array.isArray(D.historial) ? D.historial : [], anexos: Array.isArray(D.anexos) ? D.anexos : [] };
+      agruparMaterial: D.agruparMaterial !== false, porAlbaran: !!D.porAlbaran, guardadaTotal: Number(data.total) || 0, updated_at: data.updated_at, historial: Array.isArray(D.historial) ? D.historial : [], anexos: Array.isArray(D.anexos) ? D.anexos : [], noRep: Array.isArray(D.noRep) ? D.noRep : [] };
     try { _of._foto = _ofFoto(); } catch (e) { console.warn('[v1167] foto:', e); }   // v1167: cómo estaba al abrirla, para apuntar luego qué se cambia
     _ofAbrirVentana();
   } catch (e) { console.error('[v1133] abrir oferta:', e); toast('No se pudo abrir la oferta: ' + (e.message || e), 'err'); }
@@ -48884,6 +48886,175 @@ function _ofRender() {
 // ---------- Guardar / estado / borrar ----------
 // v1495: un doble clic en Guardar lanzaba dos guardados (cambios repetidos en el historial y error al terminar el segundo)
 let _ofGuardando = false;
+// ============================================================================
+// v1498 (JC 28/12/2026): AVISO DE TRABAJO REPETIDO en lo que se escribe a mano (ITV, horas, desplazamientos…).
+// Caso real: OF26-79 llevaba 4 ITV ya cobradas en la OF26-9. El candado por albarán (v1166) no las veía porque no tienen albarán.
+// Solo avisa si coinciden MATRÍCULA + FECHA + TIPO DE TRABAJO. La misma matrícula con otra fecha NO avisa (ITV semestral o anual, según la edad).
+// En ITV avisa también si hay otra de la misma matrícula a menos de 60 días (la semestral nunca cae tan cerca: suele ser una fecha mal escrita).
+// Mira ofertas y facturas de la app y las de Quipu (texto de sus PDF en la tabla facturas_textos). Solo avisa: no bloquea.
+const _RP_NOM = { ITV: 'ITV', EXTRA: 'Extracoste de conductor', PARAL: 'Espera / viaje sin descargar', VACIO: 'Desplazamiento en vacío', HORAS: 'Horas de trabajo', VIAJE: 'Transporte' };
+function _rpNrm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); }
+function _rpCat(t) { t = _rpNrm(t);
+  return /\bITV\b/.test(t) ? 'ITV' : /EXTRA ?COSTE|EXTRA CONDUCTOR/.test(t) ? 'EXTRA' : /PARALIZ|ESPERA|\bNO (SE )?(HA|HAN|PUDO|PUEDE)\b/.test(t) ? 'PARAL' : /\bVACIO\b|DESPLAZAMIENTO/.test(t) ? 'VACIO' : /\bHORAS?\b|TRABAJOS? (INTERNO|DE INTERIOR|INTERIOR|DE ENSACADORA)/.test(t) ? 'HORAS' : 'VIAJE'; }
+function _rpMats(t) { const S = new Set(); for (const m of _rpNrm(t).matchAll(/(R ?)?(\d{4})([ -]?)([BCDFGHJKLMNPRSTVWXYZ]{3})(?![A-Z0-9])/g)) { if (m[3] && /[.\/-]$/.test(_rpNrm(t).slice(0, m.index))) continue; S.add((m[1] ? 'R' : '') + m[2] + m[4]); } return [...S]; }
+function _rpFechas(t) { const S = new Set(), ok = (d, m, a) => { if (+m >= 1 && +m <= 12 && +d >= 1 && +d <= 31) S.add(a + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0')); };
+  for (const m of String(t || '').matchAll(/(?<!\d)(\d{1,2})\s?[.\/-]\s?(\d{1,2})\s?[.\/-]\s?(20\d{2})(?!\d)/g)) ok(m[1], m[2], m[3]);
+  for (const m of String(t || '').matchAll(/(?<!\d)(\d{2})(\d{2})(20\d{2})(?!\d)/g)) ok(m[1], m[2], m[3]);
+  return [...S]; }
+function _rpPal(t) { return new Set(_rpNrm(t).replace(/R? ?\d{4}[ -]?[A-Z]{3}\b/g, ' ').replace(/[^A-Z]+/g, ' ').split(' ').filter(x => x.length > 2 && !/^(MATRICULAS?|FECHA|DIA|DEL|LOS|LAS|CON|POR|VIAJES?)$/.test(x))); }
+function _rpParecido(a, b) { const A = _rpPal(a), B = _rpPal(b); let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / (Math.max(1, A.size + B.size - n)); }
+// Trozos de trabajo de un texto: { txt, cat, mats, fechas }. Sin matrícula o sin fecha no se puede comparar y no se avisa.
+function _rpTrabajo(txt, filas) {
+  const cat = _rpCat(txt); let mats = _rpMats(txt), fechas = _rpFechas(txt), deAlb = false;
+  if (filas && filas.length && cat !== 'VIAJE' && (!mats.length || !fechas.length)) { deAlb = true;
+    if (!mats.length) mats = [...new Set(filas.map(x => _rpMats(x.tractora)[0]).filter(Boolean))];
+    if (!fechas.length) fechas = [...new Set(filas.map(x => String(x.fecha || '').slice(0, 10)).filter(f => /^\d{4}-\d\d-\d\d$/.test(f)))]; }
+  return mats.length && fechas.length ? { txt: String(txt).replace(/\s+/g, ' ').trim(), cat, mats, fechas, deAlb } : null;
+}
+function _rpDeDatos(lineas, filas, conceptos, clave) {   // de una oferta o factura de la app
+  const T = (Array.isArray(lineas) ? lineas : []).filter(l => Number(l.importe) && String(l.concepto || '').trim()).map(l => _rpTrabajo(l.concepto));
+  if (conceptos && clave) { const M = new Map(); (Array.isArray(filas) ? filas : []).filter(x => !x.fuera).forEach(x => { const k = clave(x); if (!M.has(k)) M.set(k, []); M.get(k).push(x); });
+    M.forEach((F, k) => T.push(_rpTrabajo((conceptos[k] || {}).texto || 'Transporte de ' + F[0].origen + ' a ' + F[0].destino, F))); }
+  return T.filter(Boolean);
+}
+function _rpDePdf(t) {   // texto de una factura de Quipu: se corta por líneas (cada una acaba en "(21%) importe")
+  const m = String(t || '').match(/Total \(€\) (.*?)(?: Base (?:imponible|exenta)| Notas |$)/); if (!m) return [];
+  return m[1].split(/\(\d{1,2} ?%\) -?[\d.]+,\d{2} ?/).map(x => _rpTrabajo(x.replace(/(?: -?(?!\d{1,2}[.\/-]\d{1,2}[.\/-]\d{4})[\d.,]+)+ $/, ''))).filter(Boolean);
+}
+function _rpCoincide(a, b, dentro) {   // ¿el mismo trabajo? → [{mat, fecha, fecha2}]
+  if (a.cat !== b.cat || (a.deAlb && b.deAlb)) return [];
+  if (a.cat === 'VIAJE' && _rpParecido(a.txt, b.txt) < (dentro ? 0.95 : 0.6)) return [];
+  const R = [];
+  a.mats.filter(m => b.mats.includes(m)).forEach(m => { let f = a.fechas.find(x => b.fechas.includes(x)), f2 = f;
+    if (!f && a.cat === 'ITV') a.fechas.forEach(x => b.fechas.forEach(y => { if (!f && Math.abs(new Date(x) - new Date(y)) < 60 * 864e5) { f = x; f2 = y; } }));
+    if (f) R.push({ mat: m, fecha: f, fecha2: f2 }); });
+  return R;
+}
+async function _rpRevisar(doc, tipo) {   // true = seguir guardando · false = volver a corregir
+  try {
+    const mios = tipo === 'of' ? _rpDeDatos(doc.lineas, doc.filas, doc.conceptos, _ofClave) : _rpDeDatos(doc.lineas);
+    if (!mios.length) return true;
+    const vistos = new Set(Array.isArray(doc.noRep) ? doc.noRep : []), H = [], mats = [...new Set(mios.flatMap(x => x.mats))];
+    const apunta = (a, b, donde, que) => _rpCoincide(a, b, donde === 'aquí').forEach(c => { const k = [c.mat, c.fecha, a.cat, donde].join('|'); if (!vistos.has(k) && !H.some(h => h.k === k)) H.push({ k, cat: a.cat, mat: c.mat, fecha: c.fecha, fecha2: c.fecha2, donde: que, txt: b.txt }); });
+    mios.forEach((a, i) => mios.slice(i + 1).forEach(b => apunta(a, b, 'aquí', 'Repetido dentro de esta misma ' + (tipo === 'of' ? 'oferta' : 'factura'))));
+    const orT = []; mats.slice(0, 40).forEach(m => { const p = m.match(/^(R?)(\d{4})([A-Z]{3})$/); if (p) orT.push('texto.ilike.*' + p[2] + '*' + p[3] + '*'); });
+    const [q1, q2, q3] = await Promise.all([
+      sb.from('ofertas').select('id,numero,empresa,estado,lineas:datos->lineas,filas:datos->filas,conceptos:datos->conceptos,agruparMaterial:datos->agruparMaterial,porAlbaran:datos->porAlbaran').neq('estado', 'rechazada').order('created_at', { ascending: false }).limit(1000),
+      sb.from('facturas_app').select('id,numero,empresa,estado,oferta_id,lineas:datos->lineas,rectifica:datos->rectifica').order('created_at', { ascending: false }).limit(1000),
+      orT.length ? sb.from('facturas_textos').select('numero,empresa,texto').or(orT.join(',')).limit(300) : { data: [] }]);
+    [q1, q2, q3].forEach(q => { if (q.error) throw q.error; });
+    const ofs = q1.data || [], facs = (q2.data || []).filter(f => !['anulada', 'rectificada'].includes(f.estado) && !f.rectifica);
+    const miOf = tipo === 'of' ? doc.id : doc.oferta_id, miFa = tipo === 'of' ? null : doc.id, conFac = new Set();
+    facs.forEach(f => { if (f.id === miFa || (miOf && f.oferta_id === miOf)) return; const o = f.oferta_id && ofs.find(x => x.id === f.oferta_id); if (o) conFac.add(o.id);
+      const que = 'Factura ' + (f.numero || '(borrador)') + ' de ' + (_OF_EMP[f.empresa] || f.empresa) + (o && o.numero ? ' (oferta ' + o.numero + ')' : '');
+      _rpDeDatos(f.lineas).forEach(b => mios.forEach(a => apunta(a, b, 'f:' + f.empresa + f.numero, que))); });
+    ofs.forEach(o => { if (o.id === miOf || conFac.has(o.id)) return;
+      const cl = x => o.porAlbaran ? 'ALB|' + x.id : _ofNrm(x.origen) + '|' + _ofNrm(x.destino) + (o.agruparMaterial !== false ? '|' + _ofNrm(x.producto) : '');
+      _rpDeDatos(o.lineas, o.filas, o.conceptos || {}, cl).forEach(b => mios.forEach(a => apunta(a, b, 'o:' + o.empresa + o.numero, 'Oferta ' + (o.numero || '(sin nº)') + ' de ' + (_OF_EMP[o.empresa] || o.empresa)))); });
+    (q3.data || []).forEach(t => { const po = (t.texto.match(/\bOF?\s?\d{2,4}\s?-\s?\d{1,4}\b/) || [])[0]; if (po && doc.numero && tipo === 'of' && _ofNrm(po).replace(/\s/g, '') === _ofNrm(doc.numero)) return;   // es la factura de esta misma oferta
+      _rpDePdf(t.texto).forEach(b => mios.forEach(a => apunta(a, b, 'q:' + t.empresa + t.numero, 'Factura ' + t.numero + ' de ' + t.empresa + (po ? ' (oferta ' + po.replace(/\s/g, '') + ')' : '')))); });
+    if (!H.length) return true;
+    if (!(await _rpVentana(H, tipo))) return false;
+    doc.noRep = [...vistos, ...H.map(h => h.k)].slice(-300);   // ya contestado: no se vuelve a preguntar por lo mismo
+    return true;
+  } catch (e) { console.error('[v1498] trabajo repetido:', e); toast('No se pudo comprobar si hay trabajos repetidos: ' + (e.message || e) + '. Se guarda igual.', 'warn'); return true; }
+}
+function _rpVentana(H, tipo) {
+  return new Promise(ok => {
+    document.getElementById('rpOv')?.remove();
+    const ov = document.createElement('div'); ov.id = 'rpOv';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9500;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 8px';
+    ov.innerHTML = '<div style="background:#fff;border-radius:12px;padding:20px 22px;width:min(780px,94vw);box-shadow:0 10px 30px rgba(0,0,0,.3);color:#111">' +
+      '<div style="font-size:20px;font-weight:800">¿Este trabajo está repetido?</div><div style="font-size:14px;margin:6px 0 10px">Ya hay otro igual, con la misma matrícula y fecha:</div>' +
+      H.slice(0, 15).map(h => '<div style="border:1px solid #fdba74;border-left:8px solid #f29900;border-radius:8px;padding:9px 12px;margin-bottom:8px;font-size:14px;line-height:1.5"><b>' + esc(_RP_NOM[h.cat]) + ' · ' + esc(h.mat) + ' · ' + _ofFechaEs(h.fecha) + '</b><br>' + esc(h.donde) + (h.fecha2 !== h.fecha ? ', con fecha <b>' + _ofFechaEs(h.fecha2) + '</b> (muy seguidas: puede ser una fecha mal escrita)' : '') +
+        '<div style="font-size:12.5px;color:#475569">' + esc(h.txt.slice(0, 200)) + '</div></div>').join('') + (H.length > 15 ? '<div style="font-size:13px">… y ' + (H.length - 15) + ' más</div>' : '') +
+      '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><button class="btn bs" data-r="0" style="font-size:14px;padding:10px 18px;font-weight:800">Volver y corregir</button><button class="btn" data-r="1" style="font-size:14px;padding:10px 18px;font-weight:800;background:#1b3254;color:#fff!important">No es repetido, seguir</button></div>' +
+      '<div style="font-size:12px;color:#475569;text-align:right;margin-top:6px">Si sigues, no se vuelve a preguntar por esto en esta ' + (tipo === 'of' ? 'oferta' : 'factura') + '.</div></div>';
+    ov.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; ov.remove(); ok(b.dataset.r === '1'); });
+    document.body.appendChild(ov);
+  });
+}
+
+// ============================================================================
+// v1498 (JC 28/12/2026): OFERTAS SIN RESPUESTA. A los 30 días de enviada, y luego cada 15 (45, 60, 75…), si no está ni facturada ni rechazada,
+// la app pregunta si han contestado. Se responde y calla hasta el siguiente plazo. "Reclamar por correo" prepara UN correo con todas las de ese
+// cliente y su PDF; lo revisan y lo envían ellos. Todo queda apuntado en ofertas.seguimiento.
+const SEG_DIA1 = 30, SEG_CADA = 15, SEG_HIDE = 'of_seg_oculto';
+let _segL = [];
+function _segHoy() { return window._segHoyPrueba || _ofIso(new Date()); }
+function _segDe(o) {
+  if (_ofEst(o) !== 'enviada' || o.conFactura) return null;
+  const desde = o.enviada && o.enviada > (o.fecha || '') ? o.enviada : String(o.fecha || o.enviada || '').slice(0, 10); if (!desde) return null;
+  const dias = Math.round((new Date(_segHoy()) - new Date(desde)) / 864e5), paso = dias < SEG_DIA1 ? 0 : SEG_DIA1 + SEG_CADA * Math.floor((dias - SEG_DIA1) / SEG_CADA);
+  const S = Array.isArray(o.seguimiento) ? o.seguimiento : [], ult = S[S.length - 1] || null;
+  return { desde, dias, paso, ult, toca: paso > 0 && !S.some(s => s.desde === desde && s.paso >= paso) };
+}
+async function _segCargar() {
+  const [r1, r2, r3] = await Promise.all([
+    sb.from('ofertas').select('id,numero,fecha,empresa,cliente,email,estado,base,enviada_el,seguimiento,titulo:datos->>titulo,remitente:datos->>remitente').in('estado', ['enviada', 'aprobada']).order('fecha', { ascending: true }),
+    sb.from('correos_enviados').select('doc_id,created_at').eq('doc_tipo', 'oferta').eq('ok', true).order('created_at', { ascending: true }),
+    sb.from('facturas_app').select('oferta_id,estado').not('oferta_id', 'is', null)]);
+  [r1, r2, r3].forEach(r => { if (r.error) throw r.error; });
+  const env = {}; (r2.data || []).forEach(x => { env[x.doc_id] = _ofIso(new Date(x.created_at)); });
+  const fac = new Set((r3.data || []).filter(f => f.estado !== 'anulada').map(f => f.oferta_id));
+  _segL = (r1.data || []).map(o => { const f = o.enviada_el ? _ofIso(new Date(o.enviada_el)) : ''; o.enviada = [env[o.id] || '', f].sort().pop(); o.conFactura = fac.has(o.id); o.seg = _segDe(o); return o; }).filter(o => o.seg);
+  return _segL;
+}
+async function segAviso() {   // aviso de la cabecera (solo quien ve ofertas)
+  const b = document.getElementById('ofSegBanner'); if (!b) return;
+  if (!_ofPuede()) { b.style.display = 'none'; return; }
+  try {
+    const L = (await _segCargar()).filter(o => o.seg.toca); let oculto = '';
+    try { oculto = localStorage.getItem(SEG_HIDE) || ''; } catch (e) {}
+    if (!L.length || oculto === _segHoy()) { b.innerHTML = ''; b.style.display = 'none'; return; }
+    b.innerHTML = '<div style="background:#fff;border:3px solid #f29900;border-left:12px solid #f29900;border-radius:7px;padding:5px 12px;font-family:var(--mn);font-size:13.5px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+      '<div style="flex:1;color:var(--tx);font-weight:600">OFERTAS SIN RESPUESTA · <span style="font-weight:800">' + L.length + (L.length === 1 ? ' oferta' : ' ofertas') + ' · ' + _ofEur(L.reduce((a, o) => a + (Number(o.base) || 0), 0)) + '</span> <span style="font-weight:400;color:var(--mu)">(la más antigua, ' + Math.max(...L.map(o => o.seg.dias)) + ' días). ¿Os han contestado?</span></div>' +
+      '<div style="display:flex;gap:6px"><button class="btn bp" style="font-size:10px;padding:6px 12px" onclick="_ofIrALista(\'ofCard\')">Ver ofertas</button><button class="btn bs" style="font-size:10px;padding:6px 10px" onclick="segOcultar()" title="Ocultar hasta mañana">✕</button></div></div></div>';
+    b.style.display = 'block';
+  } catch (e) { console.warn('[v1498] aviso ofertas:', e); b.style.display = 'none'; }
+}
+function segOcultar() { try { localStorage.setItem(SEG_HIDE, _segHoy()); } catch (e) {} const b = document.getElementById('ofSegBanner'); if (b) b.style.display = 'none'; toast('Aviso de ofertas ocultado hasta mañana'); }
+function _segPanel() {   // dentro de Ofertas, encima de la lista
+  const L = _segL.filter(o => o.seg.toca); if (!L.length) return '';
+  const G = {}; L.forEach(o => { (G[o.empresa + '|' + o.cliente] = G[o.empresa + '|' + o.cliente] || []).push(o); });
+  return '<div style="border:2px solid #f29900;border-left:10px solid #f29900;border-radius:8px;padding:10px 14px;margin-bottom:12px;background:#fffbf5"><div style="font-size:16px;font-weight:800">¿Os han contestado a estas ofertas?</div>' +
+    '<div style="font-size:13px;color:#475569;margin-bottom:6px">Enviadas hace más de ' + SEG_DIA1 + ' días y sin facturar ni rechazar. Al contestar, no vuelve a preguntar hasta dentro de ' + SEG_CADA + ' días.</div>' +
+    Object.keys(G).map(k => '<div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">' + esc(_OF_EMP[G[k][0].empresa] || '') + ' → ' + esc(G[k][0].cliente) + '</b><button class="btn" style="font-size:12px;padding:5px 12px;background:#1b3254;color:#fff!important;font-weight:800" onclick="segReclamar(\'' + G[k].map(o => o.id).join(',') + '\')">Reclamar por correo (' + G[k].length + ')</button></div>' +
+      G[k].map(o => '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #fde4c0;padding:6px 0;font-size:13.5px"><a href="javascript:void(0)" onclick="ofAbrir(\'' + o.id + '\')" style="font-weight:800;min-width:95px">' + esc(o.numero || '(sin nº)') + '</a><span style="flex:1;min-width:200px">' + esc(o.titulo || '') + (o.seg.ult ? '<div style="font-size:12px;color:#475569">Último: ' + esc(_segTxt(o.seg.ult)) + '</div>' : '') + '</span><b>' + _ofEur(o.base) + '</b><b style="color:#9a3412">' + o.seg.dias + ' días</b>' +
+        '<button class="btn bs" style="font-size:11.5px;padding:4px 10px" onclick="segContestar(\'' + o.id + '\',true)">Han contestado…</button><button class="btn bs" style="font-size:11.5px;padding:4px 10px" onclick="segContestar(\'' + o.id + '\',false)">Sin respuesta</button></div>').join('')).join('') + '</div>';
+}
+function _segCelda(id) { const o = _segL.find(x => x.id === id); if (!o || o.seg.dias < 1) return ''; const n = o.seg.dias; return '<div style="font-weight:' + (n >= SEG_DIA1 ? 800 : 400) + ';color:' + (n >= SEG_DIA1 ? '#c2410c' : '#475569') + '"' + (o.seg.ult ? ' title="' + _ofEA(_segTxt(o.seg.ult)) + '"' : '') + '>espera ' + n + (n === 1 ? ' día' : ' días') + '</div>'; }
+function _segTxt(s) { return _ofFechaEs(String(s.t || '').slice(0, 10)) + ' · ' + (s.tipo === 'reclamada' ? 'reclamada por correo' : s.tipo === 'sin' ? 'sin respuesta' : 'han contestado: ' + (s.nota || '')) + (s.q ? ' (' + s.q + ')' : ''); }
+async function _segApuntar(o, tipo, nota) {   // solo toca la columna seguimiento
+  const { data, error } = await sb.from('ofertas').select('seguimiento').eq('id', o.id).single(); if (error) throw error;
+  const S = (Array.isArray(data.seguimiento) ? data.seguimiento : []).concat([{ t: new Date().toISOString(), q: _ofQuien(), tipo, nota: nota || '', paso: o.seg.paso, desde: o.seg.desde }]).slice(-60);
+  const r = await sb.from('ofertas').update({ seguimiento: S }).eq('id', o.id); if (r.error) throw r.error;
+}
+async function segContestar(id, si) {
+  const o = _segL.find(x => x.id === id); if (!o) return; let nota = '';
+  if (si) { nota = prompt('Oferta ' + (o.numero || '') + ': ¿qué han contestado?\n\n(Si han dado el pedido, abre la oferta y pulsa Crear factura. Si no la quieren, ábrela y pulsa Rechazada.)', ''); if (nota === null) return; if (!nota.trim()) { toast('Escribe en dos palabras qué han contestado', 'warn'); return; } }
+  try { await _segApuntar(o, si ? 'contestada' : 'sin', nota.trim()); toast('Apuntado. Si sigue igual, vuelve a preguntar dentro de ' + SEG_CADA + ' días', 'ok'); } catch (e) { console.error('[v1498] apuntar respuesta:', e); toast('⚠️ No se pudo apuntar: ' + (e.message || e), 'err'); }
+  ofListar(); segAviso();
+}
+async function segReclamar(ids) {
+  const L = ids.split(',').map(i => _segL.find(o => o.id === i)).filter(Boolean); if (!L.length) return;
+  if (_of) { toast('Cierra antes la oferta que tienes abierta', 'warn'); return; }
+  toast('Preparando el correo con ' + L.length + ' oferta' + (L.length === 1 ? '' : 's') + '…', 'ok');
+  const docs = [];
+  try {
+    for (const o of L) { await ofAbrir(o.id); if (!_of || _of.id !== o.id) throw new Error('no se pudo leer la oferta ' + o.numero);
+      const url = URL.createObjectURL(new Blob([await _ofPdfBytes()], { type: 'application/pdf' })); docs.push({ mat: 'Oferta ' + (o.numero || ''), etq: _ofFechaEs(o.fecha), url, ext: 'pdf', sel: true, ofId: o.id }); }
+  } catch (e) { console.error('[v1498] reclamar:', e); toast('⚠️ No se pudo preparar: ' + (e.message || e), 'err'); return; }
+  finally { document.getElementById('ofOv')?.remove(); _of = null; }
+  const emp = L[0].empresa, nom = (_LIQ_CLIENTES[emp] || _LIQ_CLIENTES.TYP)[0][1], uno = L.length === 1;
+  await _vdeAbrir({ L: L.map(o => ({ id: String(o.id) })), docs, emp, docTipo: 'oferta_reclamo', para: [...new Set(L.flatMap(o => String(o.email || '').split(/[,;\s]+/)).filter(Boolean))].join(', '),
+    asunto: (uno ? 'Oferta pendiente de respuesta: ' + L[0].numero : 'Ofertas pendientes de respuesta (' + L.length + ')') + ' - ' + nom,
+    texto: 'Buenos días:\n\n' + (uno ? 'Seguimos pendientes de su respuesta a esta oferta' : 'Seguimos pendientes de su respuesta a estas ofertas') + ', que les adjuntamos de nuevo:\n\n' +
+      L.map(o => '- ' + (o.numero || '') + ' (' + _ofFechaEs(o.fecha) + ')' + (o.titulo ? ': ' + o.titulo : '') + '. ' + _ofEur(o.base) + ' sin IVA').join('\n') +
+      '\n\n' + (uno ? '¿Nos pueden decir si está aprobada' : '¿Nos pueden decir si están aprobadas') + ' y, en ese caso, el número de pedido? Si les falta algún dato, se lo enviamos.\n\nUn saludo,\nDepartamento de Administración\n' + nom,
+    alEnviar: async sel => { for (const o of L) if (sel.has(o.id)) await _segApuntar(o, 'reclamada', ''); ofListar(); segAviso(); } });
+  { const r = L[0].remitente; if (r && _faRemitentes(emp).includes(r)) { _vde.desde = emp + '|' + r; _vdeRender(); } }
+}
 async function ofGuardar(silencioso) {
   if (_ofGuardando) return false;
   _ofGuardando = true; try { return await _ofGuardarYa(silencioso); } finally { _ofGuardando = false; }
@@ -48909,6 +49080,7 @@ async function _ofGuardarYa(silencioso) {
     if (ocu.size) { alert('No se puede guardar la oferta: ' + ocu.size + ' albarán(es) ya están cogidos.\n\n' + _ofOcuTxt(vivas.filter(x => ocu.has(String(x.id))).map(x => ({ albaran: x.albaran, m: ocu.get(String(x.id)) }))) + '\n\nQuítales la casilla abajo, en "Albaranes de la oferta", y guarda otra vez.'); return false; }
   }
   if (!silencioso && !_cliEmpOk(_of.cliente, _of.empresa) && !confirm('⚠️ A ' + _of.cliente + ' le factura ' + _cliEmpTxt(_of.cliente) + ', y esta oferta la hace ' + _OF_EMPRESAS[_of.empresa] + '.\n\nAceptar = guardar igual · Cancelar = volver y cambiar la empresa')) return false;   // v1180
+  if (!silencioso && _of.estado !== 'rechazada' && _of.estado !== 'facturada' && !(await _rpRevisar(_of, 'of'))) return false;   // v1498: ¿trabajo repetido?
   const L = _ofConceptos(), T = _ofTotales(L);
   // En datos: las filas sin los campos calculados
   const filas = _of.filas.map(x => ({ id: x.id, albaran: x.albaran, fecha: x.fecha, tractora: x.tractora, transportista: x.transportista, origen: x.origen, destino: x.destino, producto: x.producto, cliente: x.cliente, tm: x.tm, fuera: !!x.fuera }));
@@ -48920,7 +49092,7 @@ async function _ofGuardarYa(silencioso) {
     if (cambios.length) _of.historial = histAntes.concat([{ t: new Date().toISOString(), q: _ofQuien(), c: cambios }]).slice(-300);
   } catch (e) { console.warn('[v1167] historial:', e); }
   const reg = { numero: _of.numero || null, fecha: _of.fecha || null, empresa: _of.empresa, cliente: _of.cliente, email: _of.email || null, estado: _of.estado, pedido_sap: _of.pedido_sap || null,
-    albaranes: vivas.map(x => x.id), datos: { historial: _of.historial || [], anexos: _of.anexos || [], filas, conceptos, lineas: _of.lineas, agruparMaterial: _of.agruparMaterial, porAlbaran: !!_of.porAlbaran, clienteDatos: _of.clienteDatos || '', validez: _of.validez || '', titulo: _of.titulo || '', mensaje: _of.mensaje || '', factura: _of.factura || '', remitente: _of.remitente || '' }, base: T.base, iva: T.iva, total: T.total,
+    albaranes: vivas.map(x => x.id), datos: { noRep: _of.noRep || [], historial: _of.historial || [], anexos: _of.anexos || [], filas, conceptos, lineas: _of.lineas, agruparMaterial: _of.agruparMaterial, porAlbaran: !!_of.porAlbaran, clienteDatos: _of.clienteDatos || '', validez: _of.validez || '', titulo: _of.titulo || '', mensaje: _of.mensaje || '', factura: _of.factura || '', remitente: _of.remitente || '' }, base: T.base, iva: T.iva, total: T.total,
     observaciones: _of.observaciones || null, updated_at: new Date().toISOString() };
   try {
     let antes = [];
@@ -49942,7 +50114,7 @@ async function faAbrir(id) {
     const D = data.datos || {};
     _fa = { id: data.id, empresa: data.empresa, serie: data.serie || '', n: data.n, fecha: data.fecha || '', cliente: data.cliente || '', clienteDatos: D.clienteDatos || '', email: data.email || '', estado: data.estado || 'borrador',
       lineas: Array.isArray(D.lineas) ? D.lineas : [], pago: data.forma_pago || 'Transferencia', cuenta: data.cuenta || '', venc: data.vencimiento || '', vencManual: !!D.vencManual, pedido: D.pedido || '', ofertaNum: D.ofertaNum || '', mensaje: D.mensaje || '', remitente: D.remitente || '', notas: data.notas || '', titulo: D.titulo || '',
-      oferta_id: data.oferta_id || null, filas: Array.isArray(D.filas) ? D.filas : [], guardadaTotal: Number(data.total) || 0, rectifica: D.rectifica || null, rectificadaPor: D.rectificadaPor || null, anulacion: D.anulacion || null };
+      oferta_id: data.oferta_id || null, filas: Array.isArray(D.filas) ? D.filas : [], guardadaTotal: Number(data.total) || 0, rectifica: D.rectifica || null, rectificadaPor: D.rectificadaPor || null, anulacion: D.anulacion || null, noRep: Array.isArray(D.noRep) ? D.noRep : [] };
     _faVentana();
   } catch (e) { console.error('[v1149] abrir factura:', e); toast('No se pudo abrir la factura: ' + (e.message || e), 'err'); }
 }
@@ -50188,6 +50360,7 @@ async function faGuardar(silencioso, estado) {
   if (!_fa.cliente) { toast('Elige el cliente', 'err'); return false; }
   if (!_fa.serie || !_fa.n) { toast('Falta la serie o el número', 'err'); return false; }
   if (!_fa.fecha) { alert('Falta la FECHA DE EMISIÓN.\n\nPonla en la casilla marcada en rojo (arriba). Sin fecha no se puede guardar ni emitir.'); return false; }   // v1188
+  if (!silencioso && !_fa.oferta_id && !_fa.rectifica && !(await _rpRevisar(_fa, 'fa'))) return false;   // v1498: la que viene de una oferta ya se miró al guardar la oferta
   const numero = _faNumero(), T = _faTot();
   try {
     const { data: rep } = await sb.from('facturas_app').select('id').eq('empresa', _fa.empresa).eq('numero', numero);
@@ -50196,7 +50369,7 @@ async function faGuardar(silencioso, estado) {
     if ((repQ || []).length && !confirm('⚠️ El nº ' + numero + ' ya está en Facturas emitidas (hecha en Quipu). ¿Guardar igual con ese número?')) return false;
     const reg = { empresa: _fa.empresa, serie: _fa.serie, n: _fa.n, numero, fecha: _fa.fecha || null, cliente: _fa.cliente, email: _fa.email || null, estado: estado || _fa.estado, forma_pago: _fa.pago || null, cuenta: _fa.cuenta || null, vencimiento: _fa.venc || null,
       base: T.base, iva: T.iva, total: T.total, notas: _fa.notas || null, oferta_id: _fa.oferta_id || null, albaranes: _fa.filas.map(x => x.id),
-      datos: { lineas: _fa.lineas, filas: _fa.filas, clienteDatos: _fa.clienteDatos || '', pedido: _fa.pedido || '', ofertaNum: _fa.ofertaNum || '', mensaje: _fa.mensaje || '', remitente: _fa.remitente || '', titulo: _fa.titulo || '', vencManual: !!_fa.vencManual, rectifica: _fa.rectifica || null, rectificadaPor: _fa.rectificadaPor || null }, updated_at: new Date().toISOString() };
+      datos: { lineas: _fa.lineas, filas: _fa.filas, clienteDatos: _fa.clienteDatos || '', pedido: _fa.pedido || '', ofertaNum: _fa.ofertaNum || '', mensaje: _fa.mensaje || '', remitente: _fa.remitente || '', titulo: _fa.titulo || '', vencManual: !!_fa.vencManual, rectifica: _fa.rectifica || null, rectificadaPor: _fa.rectificadaPor || null, noRep: _fa.noRep || [] }, updated_at: new Date().toISOString() };
     if (estado === 'emitida') reg.emitida_el = new Date().toISOString();
     if (_fa.id) { const { error } = await sb.from('facturas_app').update(reg).eq('id', _fa.id); if (error) throw error; }
     else { const { data, error } = await sb.from('facturas_app').insert(reg).select('id').single(); if (error) throw error; _fa.id = data.id; }
@@ -50419,6 +50592,7 @@ async function faEmitir() {
     const ocu = await _ofAlbOcupados(_fa.filas.map(x => x.id), { saltaOferta: _fa.oferta_id || undefined, saltaFactura: _fa.id || undefined, saltaFactura2: _fa.rectifica ? _fa.rectifica.id : undefined, libres: libresR }); if (!ocu) return;
     if (ocu.size) { alert('NO se puede emitir: ' + ocu.size + ' albarán(es) de esta factura ya están cogidos.\n\n' + _ofOcuTxt(_fa.filas.filter(x => ocu.has(String(x.id))).map(x => ({ albaran: x.albaran, m: ocu.get(String(x.id)) }))) + '\n\nBorra este borrador y vuelve a crear la factura sin ellos.'); return; }
   }
+  if (!_fa.oferta_id && !_fa.rectifica && !(await _rpRevisar(_fa, 'fa'))) return;   // v1498
   if (!confirm('EMITIR la factura ' + _faNumero() + '\n\n  Cliente: ' + _fa.cliente + '\n  Fecha: ' + _ofFechaEs(_fa.fecha) + ' · Vencimiento: ' + _ofFechaEs(_fa.venc) + '\n  TOTAL: ' + _ofEur(T.total) + (sinP ? '\n\n⚠️ ' + sinP + ' concepto(s) a 0 €' : '') +
     '\n\nQuedará apuntada en la pestaña F. EMITIDAS como Pendiente de cobro.' + (_fa.filas.length ? '\nSe marcarán ' + _fa.filas.length + ' albaranes como FACTURADOS' + (_fa.oferta_id ? ' y la oferta como FACTURADA.' : '.') : '') + '\n\n¿Continuar?')) return;
   if (!(await faGuardar(true, 'emitida'))) return;
@@ -51908,6 +52082,7 @@ async function vdeCorreo() {
         (_decaLista || []).forEach(x => { if (ids.includes(String(x.id))) { x.email_enviado_at = cuando; x.email_enviado_a = para; } }); try { _decaRender(); } catch (e2) {} }
       catch (e) { console.warn('[v1415] marca enviado DeCA:', e); }
     }
+    if (r.ok && _vde.alEnviar) { try { await _vde.alEnviar(new Set(_vde.docs.filter(d => d.sel).map(d => d.ofId))); } catch (e) { console.error('[v1498] apuntar reclamación:', e); toast('⚠️ El correo ha salido, pero no se pudo apuntar en la oferta: ' + (e.message || e), 'warn'); } }
     _vde.hecho.push(r.ok ? { ok: true, txt: '✓ Enviado a ' + (r.para || para) + ' con ' + adj.length + ' adjunto(s)' } : { ok: false, txt: 'NO se envió: ' + (r.error || 'error') + (/MB/.test(r.error || '') ? ' → Envía menos documentos de golpe o usa WhatsApp.' : '') });
     toast(r.ok ? 'Documentación enviada' : '⚠️ No se envió: mira la ventana', r.ok ? 'ok' : 'err');
   } catch (e) { if (_vde) _vde.hecho.push({ ok: false, txt: e.message === 'Cancelado' ? 'No se ha enviado nada' : 'Error: ' + (e.message || e) }); }

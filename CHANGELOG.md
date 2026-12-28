@@ -1,3 +1,9 @@
+## v1498 — 28/12/2026
+- OFERTAS SIN RESPUESTA (JC): a los 30 días de enviada, y luego cada 15, si no está ni facturada ni rechazada la app pregunta si han contestado (aviso de cabecera y recuadro en Ofertas). Se contesta "Han contestado…" o "Sin respuesta" y calla hasta el siguiente plazo. "Reclamar por correo" prepara un solo correo con todas las de ese cliente y sus PDF; se revisa y se envía a mano. La lista enseña los días de espera.
+- AVISO DE TRABAJO REPETIDO (JC): al guardar una oferta, o una factura suelta, avisa si ya hay otro trabajo con la misma MATRÍCULA + FECHA + TIPO (ITV, horas, extracoste, desplazamiento, espera, transporte). Misma matrícula con otra fecha no avisa (ITV semestral o anual); en ITV avisa también si hay otra a menos de 60 días. No bloquea y no repite la pregunta. Mira la app y las facturas de Quipu.
+- SQL ya aplicado: columna ofertas.seguimiento y tabla facturas_textos (texto de 327 facturas de Quipu; solo oficina).
+- Para deshacer: volver a v1497 (lo añadido en la base no estorba).
+
 ## v1497 — 28/12/2026
 - Ofertas, TRES ESTADOS (JC): Enviada, Facturada y Rechazada, en el filtro, los contadores, la ventana y el Excel. "Aprobada" desaparece: al aprobarla dan el nº de pedido y se factura. "Sin enviar" solo se ve mientras se prepara la oferta.
 - "Crear factura" y "Ya facturada fuera" salen directamente en la oferta guardada. Al crear la factura se pide el nº de pedido, que queda en la oferta y en la factura (y se apunta la fecha de aprobación).
