@@ -1,3 +1,10 @@
+## v1494 — 28/12/2026
+- Ofertas, LOCALIZADOR (JC): filtros por empresa, estado, fechas, texto (busca también en el concepto, la matrícula y el nº de albarán) y casilla "Nº de factura: ¿de qué oferta viene?". Si la factura no sale de una oferta de la app, se mira en F. Emitidas y se lee en su PDF el nº de oferta (las de Quipu).
+- En la lista: empresa, concepto, precio sin IVA, y botones "PDF oferta" y "PDF factura". Arriba, cuántas salen y su importe.
+- Modificaciones: las ofertas cambiadas llevan el botón "Modificada (n)", que enseña debajo quién cambió precio, concepto, líneas o total y cuándo. Casilla "Solo las modificadas". Es interno: no va en el Excel ni en el PDF.
+- Botón "Excel de la lista": lo filtrado, con hojas OFERTAS (concepto, oferta, pedido, factura, precio, estado, fechas) y RESUMEN por estado.
+- F. Emitidas no cambia (solo se consulta). Sin SQL. Para deshacer: volver a v1493.
+
 ## v1493 — 27/12/2026
 - Vacaciones, aviso por WhatsApp a logística (JC): sale el nombre (simple o compuesto) y solo el primer apellido. Lo demás igual. Usa la misma regla del calendario (_vacNomCorto). Sin SQL. Para deshacer: volver a v1492.
 
