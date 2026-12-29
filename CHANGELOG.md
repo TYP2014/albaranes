@@ -1,3 +1,7 @@
+## v1502 — 29/12/2026
+- Vacaciones (JC): en la ventana del periodo, opción nueva "Todas del año en que empiezan (nada al siguiente)". El periodo descuenta entero del primer año, y los días de más de ese trabajador no pasan al año siguiente. Solo afecta a quien se le ponga.
+- SQL ya aplicado: columna vacaciones_periodos.todo_anio. Para deshacer: volver a v1501.
+
 ## v1501 — 29/12/2026
 - Vacaciones, ficha del trabajador (JC): un periodo que cruza de año enseña los días enteros y su reparto, p. ej. "7d (4 de 2026 + 3 de 2027)". Antes ponía solo los de ese año y parecía que faltaban días. El cálculo de saldos no cambia.
 - Sin SQL. Para deshacer: volver a v1500.

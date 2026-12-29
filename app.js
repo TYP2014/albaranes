@@ -27233,13 +27233,13 @@ function _vacContarDias(inicio, fin, computo) {
 function _vacSaldoTrabajador(trabajadorId, anio) {
   const s = _vacSaldoBase(trabajadorId, anio);
   const prev = _vacSaldoBase(trabajadorId, anio - 1);
-  const exceso = (prev.bolsa > 0 && prev.vac_restantes < 0) ? Math.round(-prev.vac_restantes * 10) / 10 : 0;
+  const exceso = (prev.bolsa > 0 && prev.vac_restantes < 0 && !_vacNadaSiguiente(trabajadorId, anio - 1)) ? Math.round(-prev.vac_restantes * 10) / 10 : 0;
   if (exceso > 0) {
     s.vac_de_mas_anterior = exceso;
     s.vac_disfrutadas = Math.round((s.vac_disfrutadas + exceso) * 10) / 10;
     s.vac_restantes = Math.round((s.vac_restantes - exceso) * 10) / 10;
   }
-  if (s.bolsa > 0 && s.vac_restantes < 0) s.vac_pasan_siguiente = Math.round(-s.vac_restantes * 10) / 10;
+  if (s.bolsa > 0 && s.vac_restantes < 0 && !_vacNadaSiguiente(trabajadorId, anio)) s.vac_pasan_siguiente = Math.round(-s.vac_restantes * 10) / 10;
   return s;
 }
 // v1492 (JC 24/12/2026): VACACIONES APLAZADAS. Si el periodo tiene "anio" anterior al de su fecha, son vacaciones de ESE año
@@ -27247,6 +27247,9 @@ function _vacSaldoTrabajador(trabajadorId, anio) {
 function _vacEsAplazada(p) {
   return !!p && p.tipo === 'vacaciones' && !!p.fecha_inicio && Number(p.anio) > 0 && Number(p.anio) < Number(String(p.fecha_inicio).slice(0, 4));
 }
+// v1502 (JC 29/12/2026, caso Raúl Vinagre): "Todas del año en que empiezan". Un periodo que cruza de año descuenta ENTERO del primero y nada pasa al siguiente.
+function _vacTodoAnio(p) { return !!p && p.tipo === 'vacaciones' && p.todo_anio === true && !_vacEsAplazada(p); }
+function _vacNadaSiguiente(trabajadorId, anio) { return vacPeriodos.some(p => p.trabajador_id === trabajadorId && _vacTodoAnio(p) && Number(String(p.fecha_inicio).slice(0, 4)) === Number(anio)); }
 function _vacSaldoBase(trabajadorId, anio) {
   const _ini = anio + '-01-01', _fin = anio + '-12-31';
   // v1481 (JC 17/12/2026): cómputo POR TRABAJADOR. "laborables" → bolsa de 21 días laborables al año y sus
@@ -27255,10 +27258,10 @@ function _vacSaldoBase(trabajadorId, anio) {
   const _lab = (vacTrabajadores.find(x => x.id === trabajadorId) || {}).vac_computo === 'laborables';
   const _BASE = _lab ? 21 : VAC_DIAS_VACACIONES;
   const periodos = vacPeriodos.filter(p => p.trabajador_id === trabajadorId && p.fecha_inicio && p.fecha_fin
-      && (_vacEsAplazada(p) ? Number(p.anio) === Number(anio) : (p.fecha_inicio <= _fin && p.fecha_fin >= _ini)))   // v1492
+      && (_vacEsAplazada(p) ? Number(p.anio) === Number(anio) : _vacTodoAnio(p) ? Number(p.fecha_inicio.slice(0, 4)) === Number(anio) : (p.fecha_inicio <= _fin && p.fecha_fin >= _ini)))   // v1492
     .map(p => {
       const forzar = _lab && (p.tipo === 'vacaciones' || p.tipo === 'falta_injustificada') && p.computo !== 'laborables';
-      if (_vacEsAplazada(p)) return forzar ? Object.assign({}, p, { dias_contados: _vacContarDias(p.fecha_inicio, p.fecha_fin, 'laborables') }) : p;   // v1492
+      if (_vacEsAplazada(p) || _vacTodoAnio(p)) return forzar ? Object.assign({}, p, { dias_contados: _vacContarDias(p.fecha_inicio, p.fecha_fin, 'laborables') }) : p;   // v1492
       if (p.fecha_inicio >= _ini && p.fecha_fin <= _fin && !forzar) return p;
       return Object.assign({}, p, { dias_contados: _vacContarDias(p.fecha_inicio > _ini ? p.fecha_inicio : _ini, p.fecha_fin < _fin ? p.fecha_fin : _fin, forzar ? 'laborables' : p.computo), _partido: p.fecha_inicio < _ini || p.fecha_fin > _fin });
     });
@@ -28192,7 +28195,8 @@ function openVacPeriodoModal(periodoId, trabajadorIdPrefill) {
     </div>
     <div class="fg full" style="margin-bottom:10px" id="vacPerF_aplBox"><label class="fl">¿De qué año son estas vacaciones?</label>
       <select class="fi" id="vacPerF_apl" onchange="_vacPerRecalcular()">
-        <option value=""${_vacEsAplazada(p) ? '' : ' selected'}>Del mismo año en que las disfruta</option>
+        <option value=""${_vacEsAplazada(p) || _vacTodoAnio(p) ? '' : ' selected'}>Del mismo año en que las disfruta</option>
+        <option value="todo"${_vacTodoAnio(p) ? ' selected' : ''}>Todas del año en que empiezan (nada al siguiente)</option>
         <option value="ant"${_vacEsAplazada(p) ? ' selected' : ''}>Aplazadas: son del año anterior</option>
       </select>
     </div>
@@ -28232,7 +28236,7 @@ function _vacPerRecalcular() {
   }
   const dias = _vacContarDias(inicio, fin, computo);
   const _aplV = _esVac && document.getElementById('vacPerF_apl')?.value === 'ant';   // v1492
-  calc.textContent = `${dias} día${dias===1?'':'s'} (${computo})` + (_aplV ? ` · se descuentan de ${parseInt(inicio.slice(0, 4)) - 1}` : '');
+  calc.textContent = `${dias} día${dias===1?'':'s'} (${computo})` + (_aplV ? ` · se descuentan de ${parseInt(inicio.slice(0, 4)) - 1}` : (_esVac && document.getElementById('vacPerF_apl')?.value === 'todo') ? ` · se descuentan todos de ${inicio.slice(0, 4)}` : '');
   calc.style.color = 'var(--ac)';
 }
 
@@ -28291,7 +28295,7 @@ async function saveVacPerModal() {
       if (!confirm(`⚠️ ${t?.nombre || ''} solo tiene ${restantes} día(s) ${_descuentaDeVac ? 'de vacaciones' : 'de asuntos propios'} restantes en ${anio}. Vas a registrar ${dias_contados}.${_nota}\n\n¿Continuar?`)) return;
     }
   }
-  const payload = { trabajador_id, tipo, computo, fecha_inicio, fecha_fin, dias_contados, anio, observaciones, updated_at: new Date().toISOString() };
+  const payload = { trabajador_id, tipo, computo, fecha_inicio, fecha_fin, dias_contados, anio, observaciones, todo_anio: tipo === 'vacaciones' && document.getElementById('vacPerF_apl')?.value === 'todo', updated_at: new Date().toISOString() };
   try {
     if (editVacPerId) {
       const { error } = await sb.from('vacaciones_periodos').update(payload).eq('id', editVacPerId);
@@ -28354,7 +28358,7 @@ function openVacTrabajadorDetalle(trabajadorId) {
       const fIni = p.fecha_inicio.split('-').reverse().join('/');
       const fFin = p.fecha_fin.split('-').reverse().join('/');
       return `<div onclick="_vacVolverA=_vacDetalleTrabId;closeVacDetalle();openVacPeriodoModal('${p.id}')" style="cursor:pointer;padding:12px 14px;margin-bottom:8px;border:1px solid var(--bd);border-radius:8px;background:var(--s2);font-family:var(--mn);font-size:14px;color:var(--tx);display:flex;justify-content:space-between;align-items:center;gap:10px">`
-           + `<span>${labelMap[p.tipo] || p.tipo} · ${computoIcon} ${fIni} → ${fFin} · <strong>${_vacDiasTxt(p, vacAnioActivo)}</strong>${_vacEsAplazada(p) ? ` · <span style="color:#1d4ed8;font-weight:700">aplazadas: son de ${p.anio}</span>` : ''}${p.observaciones ? ' · ' + esc(p.observaciones) : ''}</span>`
+           + `<span>${labelMap[p.tipo] || p.tipo} · ${computoIcon} ${fIni} → ${fFin} · <strong>${_vacDiasTxt(p, vacAnioActivo)}</strong>${_vacEsAplazada(p) ? ` · <span style="color:#1d4ed8;font-weight:700">aplazadas: son de ${p.anio}</span>` : ''}${_vacTodoAnio(p) && p.fecha_fin.slice(0, 4) !== p.fecha_inicio.slice(0, 4) ? ` · <span style="color:#1d4ed8;font-weight:700">todas de ${p.fecha_inicio.slice(0, 4)}</span>` : ''}${p.observaciones ? ' · ' + esc(p.observaciones) : ''}</span>`
            + `<span style="color:var(--ac);font-size:15px">✏️</span></div>`;
     }).join('');
   }
