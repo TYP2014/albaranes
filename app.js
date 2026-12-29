@@ -28324,6 +28324,14 @@ async function deleteVacPer() {
   }
 }
 
+// v1501 (JC 29/12/2026, caso Raúl Vinagre): un periodo que cruza de año enseña los días ENTEROS y cuántos van a cada año (antes ponía solo los de ese año)
+function _vacDiasTxt(p, anio) {
+  if (!p._partido) return p.dias_contados + 'd';
+  const comp = (p.tipo === 'vacaciones' || p.tipo === 'falta_injustificada') && (vacTrabajadores.find(x => x.id === p.trabajador_id) || {}).vac_computo === 'laborables' ? 'laborables' : p.computo;
+  const a1 = +p.fecha_inicio.slice(0, 4), a2 = +p.fecha_fin.slice(0, 4), T = [];
+  for (let a = a1; a <= a2; a++) T.push([a, _vacContarDias(a === a1 ? p.fecha_inicio : a + '-01-01', a === a2 ? p.fecha_fin : a + '-12-31', comp)]);
+  return T.reduce((x, y) => x + y[1], 0) + 'd (' + T.map(x => x[1] + ' de ' + x[0]).join(' + ') + ')';
+}
 // Vista de detalle de un trabajador: lista sus periodos del año (EDITABLE)
 let _vacDetalleTrabId = null;
 function openVacTrabajadorDetalle(trabajadorId) {
@@ -28346,7 +28354,7 @@ function openVacTrabajadorDetalle(trabajadorId) {
       const fIni = p.fecha_inicio.split('-').reverse().join('/');
       const fFin = p.fecha_fin.split('-').reverse().join('/');
       return `<div onclick="_vacVolverA=_vacDetalleTrabId;closeVacDetalle();openVacPeriodoModal('${p.id}')" style="cursor:pointer;padding:12px 14px;margin-bottom:8px;border:1px solid var(--bd);border-radius:8px;background:var(--s2);font-family:var(--mn);font-size:14px;color:var(--tx);display:flex;justify-content:space-between;align-items:center;gap:10px">`
-           + `<span>${labelMap[p.tipo] || p.tipo} · ${computoIcon} ${fIni} → ${fFin} · <strong>${p.dias_contados}d</strong>${_vacEsAplazada(p) ? ` · <span style="color:#1d4ed8;font-weight:700">aplazadas: son de ${p.anio}</span>` : ''}${p.observaciones ? ' · ' + esc(p.observaciones) : ''}</span>`
+           + `<span>${labelMap[p.tipo] || p.tipo} · ${computoIcon} ${fIni} → ${fFin} · <strong>${_vacDiasTxt(p, vacAnioActivo)}</strong>${_vacEsAplazada(p) ? ` · <span style="color:#1d4ed8;font-weight:700">aplazadas: son de ${p.anio}</span>` : ''}${p.observaciones ? ' · ' + esc(p.observaciones) : ''}</span>`
            + `<span style="color:var(--ac);font-size:15px">✏️</span></div>`;
     }).join('');
   }

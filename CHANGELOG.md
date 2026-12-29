@@ -1,3 +1,7 @@
+## v1501 — 29/12/2026
+- Vacaciones, ficha del trabajador (JC): un periodo que cruza de año enseña los días enteros y su reparto, p. ej. "7d (4 de 2026 + 3 de 2027)". Antes ponía solo los de ese año y parecía que faltaban días. El cálculo de saldos no cambia.
+- Sin SQL. Para deshacer: volver a v1500.
+
 ## v1500 — 28/12/2026
 - Ofertas 2027 (JC): para que no se parezcan, cada empresa lleva su letra como en las facturas: OFT27-1 (TYP2014), OFP27-1 (Portes 2014 Import) y OFH27-1 (Híspalis). Cambia solo el 01/01/2027; hasta entonces sigue la serie de 2026.
 - Sin SQL. Para deshacer: volver a v1499.
