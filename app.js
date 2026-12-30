@@ -11000,6 +11000,10 @@ const LIQ_AUTONOMOS = {
   // Datos fiscales de DeCA → 👥 Subcontratados. 'Factura a' se elige en pantalla.
   'FRANCISCO OCAÑA': { corto: 'Francisco Ocaña', fichero: 'FRANCISCO_OCANA', cliente: 'TYP',   /* v782: su factura de agosto 2026 va a TYP2014 */ clienteElegible: true, pp: 2, irpf: 1, iva: 21,
     facturaPropia: true, emisorDeca: true, emisor: [['Nombre:', 'FRANCISCO OCAÑA COSTALAGO']], numero: () => '' },
+  // v1504 (Marta/JC 30/12/2026): Carlos Alacio, autónomo (tractora 3031MMJ). Se hace SU factura → SIMULACIÓN. Lleva un semi de TYP2014
+  // por 850 €/mes que, según su contrato, se compensan con sus facturas → línea de alquiler ya puesta. Datos fiscales de DeCA → Subcontratados.
+  'CARLOS ALACIO': { corto: 'Carlos Alacio', fichero: 'CARLOS_ALACIO', cliente: 'TYP', clienteElegible: true, pp: 2, irpf: 1, iva: 21, alquilerFijo: 850, alquilerTxt: 'Alquiler semirremolque',
+    facturaPropia: true, emisorDeca: true, emisor: [['Nombre:', 'CARLOS ALACIO CALAF']], numero: () => '' },
   // v713: Antonio Martín (cisterna). Él se hace SU factura: se le manda el cuadrante con la SIMULACIÓN.
   // Sus datos fiscales se cogen de DeCA → 👥 Subcontratados.
   'ANTONIO MARTIN': { corto: 'Antonio Martín', fichero: 'ANTONIO_MARTIN', cliente: 'PORTES', pp: 2, irpf: 1, iva: 21, cisterna: true, margen: 7,
@@ -11149,7 +11153,7 @@ async function liqCalcular() {
   _liqLineas = [];
   // v1066: alquiler fijo (Ciprian: bañera 750 €) ya puesto en cada liquidación NUEVA. Se puede cambiar o quitar en pantalla.
   // Si el mes ya está guardado, abajo se cargan sus líneas tal cual (no se duplica).
-  if (cfg.alquilerFijo) _liqLineas.push({ concepto: 'Alquiler bañera', importe: cfg.alquilerFijo, tipo: 'alquiler' });
+  if (cfg.alquilerFijo) _liqLineas.push({ concepto: cfg.alquilerTxt || 'Alquiler bañera', importe: cfg.alquilerFijo, tipo: 'alquiler' });
   // v722: LIQUIDACIONES GUARDADAS. (a) albaranes ya pagados en OTRA liquidacion de este subcontratado → fuera
   // solos (naranja, 'ya liquidado en…'); (b) si este mes ya esta guardado, se recupera tal cual.
   try {
@@ -11175,7 +11179,7 @@ async function liqCalcular() {
       // solo; sale el aviso rojo 'has cambiado algo… vuelve a guardar' y al GUARDAR sale el PDF nuevo. Tras guardar
       // queda marcada (alqFijoOk) y ya no se vuelve a meter aunque se quite a mano.
       if (cfg.alquilerFijo && !D.alqFijoOk && !_liqLineas.some(l => l.tipo === 'alquiler'))
-        _liqLineas.push({ concepto: 'Alquiler bañera', importe: cfg.alquilerFijo, tipo: 'alquiler' });
+        _liqLineas.push({ concepto: cfg.alquilerTxt || 'Alquiler bañera', importe: cfg.alquilerFijo, tipo: 'alquiler' });
       if (D.numero != null) _liqDatos.numero = D.numero;
       if (D.cliente && _LIQ_CLIENTES[D.cliente]) _liqDatos.cliente = D.cliente;
       const pm = D.preciosMan || {}, qu = new Set(D.quitados || []), fo = new Set(D.forzados || []);
