@@ -1,3 +1,7 @@
+## v1505 — 30/12/2026
+- Liquidación de Carlos Alacio (JC): el alquiler del semirremolque de diciembre de 2026 sale por días (del 14 al 31: 850 × 18/31 = 493,55 €), porque empezó el 14/12. Desde enero, 850 € al mes. Los demás subcontratados no cambian.
+- Sin SQL. Para deshacer: volver a v1504.
+
 ## v1504 — 30/12/2026
 - Liquidación subcontratados (Marta/JC): añadido Carlos Alacio. Sale su cuadrante, el Excel (albaranes, simulación de factura y resumen), el envío por correo y su pestaña en el registro de facturas. La factura la hace él. Factura a TYP2014 (se puede cambiar en pantalla), con 2% de pronto pago y 1% de IRPF como los demás autónomos.
 - El alquiler del semirremolque (850 €/mes) sale ya puesto como descuento y se puede cambiar o quitar cada mes.
