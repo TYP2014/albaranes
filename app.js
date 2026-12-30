@@ -31022,6 +31022,21 @@ function primasMesMover(n) {
   loadPrimas();
 }
 
+// v1503 (JC 30/12/2026): CANDADO ENTRE TRABAJADORES. Al cambiar rápido de uno a otro, los datos del primero podían llegar
+// tarde y quedarse en la pantalla del segundo; al guardar, el parte de uno se copiaba en el otro (Edward → Said, diciembre 2026).
+//  · loadPrimas: solo vale la ÚLTIMA carga pedida (_primasCarga); las que llegan tarde se tiran.
+//  · Lo pintado lleva escrito de quién es (_primasPintado): si no es el elegido, NO se guarda nada.
+let _primasCarga = 0, _primasPintado = '';
+function _primasMiaOk(avisar) {
+  const ok = !!primasTrabId && _primasPintado === String(primasTrabId) + '|' + primasMes &&
+    Object.values(primasRows).every(f => !f || !f.trabajador_id || String(f.trabajador_id) === String(primasTrabId));
+  if (!ok && avisar) {
+    console.warn('[v1503 primas] la pantalla no es la del trabajador elegido: no se guarda', { pintado: _primasPintado, elegido: primasTrabId, mes: primasMes });
+    _primasEstado('✗ NO guardado: el parte aún se estaba cargando', true);
+    toast('El parte se estaba cargando y no se ha guardado. Pulsa Actualizar y vuelve a escribirlo.', 'err');
+  }
+  return ok;
+}
 async function loadPrimas() {
   if (!window._tieneVac) return;
   if (typeof primasVista !== 'undefined' && primasVista === 'cuad') return loadPrimasCuadrante();   // v661
@@ -31031,6 +31046,8 @@ async function loadPrimas() {
   if (!box || !sel || !mes) return;
   primasTrabId = sel.value || '';
   primasMes = mes.value || _primasISO(new Date()).slice(0, 7);
+  const _carga = ++_primasCarga, _tid = String(primasTrabId); _primasPintado = '';   // v1503
+  const _vieja = () => _carga !== _primasCarga || String(primasTrabId) !== _tid;
   if (!primasTrabId) {
     const _eh = document.getElementById('primasVehHab'); if (_eh) _eh.value = '';   // v660
     box.innerHTML = '<div style="color:#222;font-family:var(--mn);font-size:14px;font-weight:600;padding:16px;text-align:center">Elige un trabajador para ver su parte de trabajo del mes.</div>';
@@ -31040,13 +31057,15 @@ async function loadPrimas() {
   box.innerHTML = '<div style="color:var(--mu);font-family:var(--mn);font-size:11px;padding:16px">Cargando parte...</div>';
   try {
     const r = _primasRango();
-    const q1 = await sb.from('primas_partes').select('*').eq('trabajador_id', primasTrabId).gte('fecha', r.desde).lte('fecha', r.hasta);
+    const q1 = await sb.from('primas_partes').select('*').eq('trabajador_id', _tid).gte('fecha', r.desde).lte('fecha', r.hasta);
+    if (_vieja()) return;   // v1503: ya se ha elegido a otro
     if (q1.error) throw q1.error;
     primasRows = {};
     (q1.data || []).forEach(f => { primasRows[String(f.fecha).slice(0, 10)] = f; });
     // Vehiculo habitual = el mas repetido en sus ultimos 60 partes con vehiculo
-    const q2 = await sb.from('primas_partes').select('vehiculo,fecha').eq('trabajador_id', primasTrabId)
+    const q2 = await sb.from('primas_partes').select('vehiculo,fecha').eq('trabajador_id', _tid)
       .not('vehiculo', 'is', null).order('fecha', { ascending: false }).limit(60);
+    if (_vieja()) return;   // v1503
     const cuenta = {};
     (q2.data || []).forEach(f => { _primasMats(f.vehiculo).forEach(v => { cuenta[v] = (cuenta[v] || 0) + 1; }); });   // v671
     primasHabitual = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a])[0] || '';
@@ -31057,8 +31076,11 @@ async function loadPrimas() {
     const _elHab = document.getElementById('primasVehHab');
     if (_elHab) _elHab.value = _fichaVeh;
     try { await _primasAusenciasAuto(); } catch (e) { console.warn('[v802] ausencias', e); }   // v802
+    if (_vieja()) return;   // v1503
+    _primasPintado = _tid + '|' + primasMes;
     renderPrimas();
   } catch (e) {
+    if (_vieja()) return;   // v1503
     console.error('[v659 loadPrimas]', e);
     const msg = String(e.message || e);
     box.innerHTML = '<div style="color:var(--er,#c62828);font-family:var(--mn);font-size:11px;padding:16px">Error cargando primas: ' + esc(msg) +
@@ -31263,6 +31285,7 @@ async function primasCliPoner(iso, k) {
 async function primasCliQuitar(iso, k) { await _primasCliGuardar(iso, _primasCliLista(iso).filter(x => x !== k)); }
 async function _primasCliGuardar(iso, lista) {
   if (!primasTrabId) return;
+  if (!_primasMiaOk(true)) return;   // v1503
   const previa = primasRows[iso];
   const val = lista.length ? lista.join(',') : null;
   try {
@@ -31475,14 +31498,16 @@ const _PRIMAS_AUS_TXT = { vacaciones: 'VACACIONES', asuntos_propios: 'ASUNTOS PR
   permiso_retribuido: 'PERMISO', falta_injustificada: 'FALTA INJUSTIFICADA', excedencia: 'EXCEDENCIA' };
 async function _primasAusenciasAuto() {
   if (!primasTrabId) return;
+  const _tid = String(primasTrabId), _rows = primasRows, _mes = primasMes;   // v1503: de quién son estos datos
   // v835: las vacaciones se leen FRESCAS de la base de datos (antes solo lo cargado al abrir la app:
   // si se apuntaban despues, en otro ordenador o con el parte abierto, el parte no se enteraba)
   let _fuente835 = Array.isArray(vacPeriodos) ? vacPeriodos : [];
   try {
-    const qv = await sb.from('vacaciones_periodos').select('*').eq('trabajador_id', primasTrabId);
+    const qv = await sb.from('vacaciones_periodos').select('*').eq('trabajador_id', _tid);
     if (!qv.error && Array.isArray(qv.data)) _fuente835 = qv.data;
     else if (qv.error) console.warn('[v835 primas] vacaciones', qv.error);
   } catch (e) { console.warn('[v835 primas] vacaciones', e); }
+  if (String(primasTrabId) !== _tid || primasRows !== _rows || primasMes !== _mes) return;   // v1503: se ha cambiado de trabajador o de mes mientras cargaba
   const pers = _fuente835.filter(p => String(p.trabajador_id) === String(primasTrabId) && p.fecha_inicio && _PRIMAS_AUS_TXT[p.tipo]);
   if (!pers.length) return;
   const r = _primasRango(), hoy = _primasISO(new Date()), filas = [];
@@ -31534,11 +31559,12 @@ async function _primasProteger1343(filas) {
 async function _primasUpsert(filas) {
   const { data, error } = await sb.from('primas_partes').upsert(filas, { onConflict: 'trabajador_id,fecha' }).select();
   if (error) throw error;
-  (data || []).forEach(f => { primasRows[String(f.fecha).slice(0, 10)] = f; });
+  (data || []).forEach(f => { if (String(f.trabajador_id) === String(primasTrabId)) primasRows[String(f.fecha).slice(0, 10)] = f; });   // v1503: solo si sigue abierto ese trabajador
 }
 
 async function primasSaveRow(iso, vehAMano) {
   if (!primasTrabId) return;
+  if (!_primasMiaOk(true)) return;   // v1503
   const g = (k) => { const el = document.getElementById('pr_' + k + '_' + iso); return el ? String(el.value || '').trim() : ''; };
   const previa = primasRows[iso];
   let veh = _primasMatsTxt(g('vehiculo'));   // v671: puede llevar varios
@@ -31604,6 +31630,7 @@ async function primasSaveRow(iso, vehAMano) {
 // El plus puesto a mano se guarda en la fila del DOMINGO de esa semana (como en el Excel)
 async function primasSavePlus(lun) {
   if (!primasTrabId) return;
+  if (!_primasMiaOk(true)) return;   // v1503
   const dom = _primasMas(lun, 6);
   const el = document.getElementById('prPlusMan_' + lun);
   const txt = el ? String(el.value || '').trim() : '';
@@ -31753,6 +31780,7 @@ function _primasInfoDia(f) {
 // v675: el plus del mes puesto a mano se guarda en la fila del ULTIMO dia del mes
 async function primasSavePlusMes() {
   if (!primasTrabId) return;
+  if (!_primasMiaOk(true)) return;   // v1503
   const r = _primasRango();
   const el = document.getElementById('prPlusMesMan');
   const txt = el ? String(el.value || '').trim() : '';
@@ -31786,6 +31814,8 @@ async function primasTraerAlbaranes(soloIso, _opt) {
   const _todos = !!(_opt && _opt.todos);   // v727: llamado desde 'Traer viajes a TODOS' → no lee la pantalla, no guarda, devuelve lo calculado
   if (!primasTrabId) { toast('Elige primero un trabajador', 'warn'); return; }
   const _v737Tid = String(primasTrabId);   // v737: se fija AL EMPEZAR (si otra cosa cambia primasTrabId mientras busca, las filas no salen con trabajador vacio)
+  if (!_todos && !_primasMiaOk(true)) return;   // v1503
+  const _rows1503 = primasRows, _mes1503 = primasMes;
   const r = _primasRango();
   const hoy = _primasISO(new Date());
   const dias = [];
@@ -31837,6 +31867,12 @@ async function primasTraerAlbaranes(soloIso, _opt) {
         });
         if ((q.data || []).length < 1000) break;
       }
+    }
+    // v1503: si mientras buscaba se ha cambiado de trabajador o de mes, NO se guarda nada (se mezclarían los partes)
+    if (String(primasTrabId) !== _v737Tid || primasMes !== _mes1503 || primasRows !== _rows1503 || (!_todos && !_primasMiaOk(false))) {
+      if (_todos) throw new Error('has abierto otro trabajador o mes mientras se traían los viajes. No se ha guardado nada: vuelve a pulsar el botón y espera a que acabe');
+      toast('Has cambiado de trabajador mientras se buscaban los albaranes: no se ha guardado nada. Vuelve a pulsar el botón.', 'warn');
+      return;
     }
     const aGuardar = [];
     let sinAlb = 0, nAuto = 0, nSinRegla = 0, nAusente = 0;
@@ -31916,7 +31952,7 @@ async function primasTraerAlbaranes(soloIso, _opt) {
       if (!_ok) _v726Pisados.forEach(x => { const r0 = aGuardar.find(o => o.fecha === x.iso); if (r0) r0.trabajo = x.antes || null; });
       console.log('[v726 primas] textos distintos en bloque', _v726Pisados.length, _ok ? 'CAMBIADOS' : 'dejados');
     }
-    if (aGuardar.length) { await _primasProteger1343(aGuardar); await _primasUpsert(aGuardar); renderPrimas(); }   // v1343   // v670: repinta para enseñar desglose y primas puestas por la app
+    if (aGuardar.length) { await _primasProteger1343(aGuardar); await _primasUpsert(aGuardar); if (String(primasTrabId) !== _v737Tid || !_primasMiaOk(false)) return; renderPrimas(); }   // v1343   // v670: repinta para enseñar desglose y primas puestas por la app
     _primasPintaTotales();
     const msg = aGuardar.length ? ('Rellenado' + (aGuardar.length === 1 ? ' 1 día' : 's ' + aGuardar.length + ' días') + ' desde albaranes') : (soloIso ? (_v730Hay ? 'Ese día ya está al día con los albaranes' : 'Ese día no hay albaranes de ' + vehs[0]) : 'Nada nuevo que rellenar');
     _primasEstado('✓ ' + msg);
@@ -31972,6 +32008,7 @@ async function primasTraerTodos() {
     for (let i = 0; i < lista.length; i++) {
       const t = lista[i];
       _primasEstado('Trabajador ' + (i + 1) + ' de ' + lista.length + ': ' + (t.nombre || '') + '...');
+      _primasCarga++; _primasPintado = '';   // v1503: mientras dura, en pantalla no se guarda nada a mano
       primasTrabId = String(t.id);
       await _primasCargarTrabSinPintar(t.id);
       const o = await primasTraerAlbaranes(null, { todos: true });

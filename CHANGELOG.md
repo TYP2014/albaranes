@@ -1,3 +1,7 @@
+## v1503 — 30/12/2026
+- Primas, parte de trabajo (Marta/JC): el parte de un trabajador ya no se puede copiar en el de otro. Al cambiar rápido de uno a otro, los datos del primero llegaban tarde, se quedaban en la pantalla del segundo y se guardaban con su nombre (30/12: el de Edward en el de Said). Ahora solo vale la última carga, y si la pantalla no es la del trabajador elegido no se guarda nada y avisa. Lo mismo si se cambia de trabajador mientras "Traer viajes" está buscando.
+- Los días de Said se recuperaron de la copia de seguridad del 27/12. Sin SQL. Para deshacer: volver a v1502.
+
 ## v1502 — 29/12/2026
 - Vacaciones (JC): en la ventana del periodo, opción nueva "Todas del año en que empiezan (nada al siguiente)". El periodo descuenta entero del primer año, y los días de más de ese trabajador no pasan al año siguiente. Solo afecta a quien se le ponga.
 - SQL ya aplicado: columna vacaciones_periodos.todo_anio. Para deshacer: volver a v1501.
