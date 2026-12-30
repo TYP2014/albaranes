@@ -1,3 +1,7 @@
+## v1506 — 30/12/2026
+- Liquidación de Carlos Alacio (JC): el alquiler por días de diciembre se calcula con el mes de 30 días: 850 / 30 × 18 días (del 14 al 31) = 510,00 €. Desde enero, 850 € al mes.
+- Sin SQL. Para deshacer: volver a v1505.
+
 ## v1505 — 30/12/2026
 - Liquidación de Carlos Alacio (JC): el alquiler del semirremolque de diciembre de 2026 sale por días (del 14 al 31: 850 × 18/31 = 493,55 €), porque empezó el 14/12. Desde enero, 850 € al mes. Los demás subcontratados no cambian.
 - Sin SQL. Para deshacer: volver a v1504.

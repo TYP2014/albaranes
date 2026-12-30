@@ -11002,7 +11002,7 @@ const LIQ_AUTONOMOS = {
     facturaPropia: true, emisorDeca: true, emisor: [['Nombre:', 'FRANCISCO OCAÑA COSTALAGO']], numero: () => '' },
   // v1504 (Marta/JC 30/12/2026): Carlos Alacio, autónomo (tractora 3031MMJ). Se hace SU factura → SIMULACIÓN. Lleva un semi de TYP2014
   // por 850 €/mes que, según su contrato, se compensan con sus facturas → línea de alquiler ya puesta. Datos fiscales de DeCA → Subcontratados.
-  'CARLOS ALACIO': { corto: 'Carlos Alacio', fichero: 'CARLOS_ALACIO', cliente: 'TYP', clienteElegible: true, pp: 2, irpf: 1, iva: 21, alquilerFijo: 850, alquilerTxt: 'Alquiler semirremolque', alquilerMes: { '2026-12': [493.55, 'Alquiler semirremolque (del 14 al 31 de diciembre: 18 de 31 días)'] },   /* v1505: empezó el 14/12/2026 → 850 × 18/31 */
+  'CARLOS ALACIO': { corto: 'Carlos Alacio', fichero: 'CARLOS_ALACIO', cliente: 'TYP', clienteElegible: true, pp: 2, irpf: 1, iva: 21, alquilerFijo: 850, alquilerTxt: 'Alquiler semirremolque', alquilerMes: { '2026-12': [510, 'Alquiler semirremolque (del 14 al 31 de diciembre: 18 días)'] },   /* v1505: empezó el 14/12/2026 → 850 / 30 × 18 días (v1506, JC: mes de 30 días) */
     facturaPropia: true, emisorDeca: true, emisor: [['Nombre:', 'CARLOS ALACIO CALAF']], numero: () => '' },
   // v713: Antonio Martín (cisterna). Él se hace SU factura: se le manda el cuadrante con la SIMULACIÓN.
   // Sus datos fiscales se cogen de DeCA → 👥 Subcontratados.
