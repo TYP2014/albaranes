@@ -1,3 +1,10 @@
+## v1507 — 31/12/2026
+- Repaso del chivato de errores (JC):
+  - Ofertas (Marta, 29/12): si se pulsaba Cerrar mientras se guardaba, salía "No se pudo guardar" aunque la oferta sí se había guardado. Ahora no deja cerrar hasta que termina.
+  - Aviso de vencimientos del tacógrafo: si al arrancar la base de datos corta por tiempo, espera y lo repite solo (hasta 2 veces).
+  - Albaranes: si se guarda uno que ya está borrado, lo dice claro y manda a la Papelera, en vez de pedir que se reintente.
+- Sin SQL. Para deshacer: volver a v1506.
+
 ## v1506 — 30/12/2026
 - Liquidación de Carlos Alacio (JC): el alquiler por días de diciembre se calcula con el mes de 30 días: 850 / 30 × 18 días (del 14 al 31) = 510,00 €. Desde enero, 850 € al mes.
 - Sin SQL. Para deshacer: volver a v1505.

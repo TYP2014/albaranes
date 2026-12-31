@@ -16133,14 +16133,19 @@ async function saveModal() {
     } catch (e) {
       // Revertir cambios en memoria y avisar. v107GL: esto solo ocurre ya tras 3 intentos
       // fallidos, así que es un fallo real de conexión/permisos, no un tropiezo puntual.
-      console.error('[saveModal] Error completo tras reintentos:', e);
+      // v1507: si el albarán ya no existe (lo ha borrado otra persona o en otra pestaña) se dice claro, en vez de 'reintenta'
+      let _borrado = false;
+      if (r.db_id && /no modificó ninguna fila/.test(e.message || '')) { try { const q = await sb.from('albaranes').select('id').eq('id', r.db_id).maybeSingle(); _borrado = !q.error && !q.data; } catch (e2) {} }
+      if (_borrado) console.warn('[v1507] guardar un albarán ya borrado:', r.db_id); else console.error('[saveModal] Error completo tras reintentos:', e);
       Object.assign(r, original);
+      if (_borrado) { const i = records.indexOf(r); if (i >= 0) records.splice(i, 1); }
       try {
         analyzeRecords();
         applyFilters();
         updateStats();
         renderAlerts();
       } catch (eUi) {}
+      if (_borrado) { toast('El albarán ' + (original.albaran || '') + ' ya no existe: lo han borrado. Si hace falta, recupéralo en la Papelera.', 'err'); return; }
       const msg = e.message || JSON.stringify(e);
       toast(`✗ NO se pudo guardar (se intentó 3 veces). Vuelve a abrirlo y reintenta. Detalle: ${msg}`, 'err');
     }
@@ -42653,7 +42658,9 @@ async function tacoVencVer() {
         .select('tipo, matricula, conductor_nombre, tarjeta_num, empresa, proxima_revision, tarjeta_caduca, fecha_descarga, venc_hecho, venc_hecho_por, venc_hecho_el, venc_tramite, venc_tramite_por, venc_tramite_el')   // v488: + el trámite
         .order('fecha_descarga', { ascending: false }).range(desde, desde + 999);
       if (_tacoEmpGlobal !== 'TODAS') q = q.eq('empresa', _tacoEmpGlobal);
-      const r = await q;
+      let r = await q;
+      // v1507: al arrancar coincide con la carga de albaranes y a veces la base de datos corta por tiempo (57014) → se espera y se repite, 2 veces
+      for (let k = 1; k <= 2 && r.error && r.error.code === '57014'; k++) { await new Promise(z => setTimeout(z, 5000 * k)); r = await q; }
       if (r.error) throw r.error;
       filas = filas.concat(r.data || []);
       if (!r.data || r.data.length < 1000) break;
@@ -48812,6 +48819,7 @@ function _ofAbrirVentana() {
   _ofCliCargar().then(() => { if (_of) { const c = _ofCliBuscar(_of.cliente); if (c && !_of.id) { _of.cliente = c.nombre; if (!_of.clienteDatos) _of.clienteDatos = _ofCliDatos(c); if (!_of.email && c.email) _of.email = c.email; } _ofRender(); } });   // v1143
 }
 function ofCerrar() {
+  if (_ofGuardando) { toast('Espera un segundo, se está guardando la oferta…', 'warn'); return; }   // v1507: cerrar a mitad de guardar daba 'No se pudo guardar' y podía dejar los albaranes sin la marca de ofertado
   if (_of && _of.guardadaTotal != null && Math.abs(_of.guardadaTotal - _ofTotales().total) > 0.005 && !confirm('Has cambiado cosas sin guardar. ¿Cerrar igual?')) return;
   if (_of && _of.guardadaTotal == null && !confirm('Esta oferta NO está guardada. ¿Cerrar y perderla?')) return;
   document.getElementById('ofOv')?.remove(); _of = null;
