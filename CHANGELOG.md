@@ -1,3 +1,7 @@
+## v1510 — 01/01/2027
+- Ofertas sin albaranes: el PDF ya no dice "Se adjunta el detalle de los 0 albaranes".
+- Sin SQL. Para deshacer: volver a v1509.
+
 ## v1509 — 01/01/2027
 - Facturas: el desplegable TN / Viajes / Horas queda bloqueado cuando la factura ya está emitida.
 - Al elegir "Viajes" en un trabajo cobrado por horas o por TN, cada albarán cuenta como 1 viaje.

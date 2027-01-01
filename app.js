@@ -49510,7 +49510,7 @@ async function _ofPdfBytes() {
     if (DOC.oferta) notas.push('Factura correspondiente a nuestra oferta ' + DOC.oferta + (_of.pedido_sap ? ' · Pedido ' + _of.pedido_sap : '') + '.');
     if (_of.filas.length) notas.push('Se adjunta el detalle de los ' + _of.filas.length + ' albaranes facturados.');
   } else {
-  notas.push('Se adjunta el detalle de los ' + _of.filas.filter(x => !x.fuera).length + ' albaranes incluidos en esta oferta.');
+  if (_of.filas.some(x => !x.fuera)) notas.push('Se adjunta el detalle de los ' + _of.filas.filter(x => !x.fuera).length + ' albaranes incluidos en esta oferta.');   // v1510: sin albaranes no se dice
   notas.push('Precios sin IVA. El IVA se aplica según el tipo indicado en cada línea.');
   }
   const notL = []; notas.forEach(n => partir(n, fN, 9, ANCHO - 24).forEach(l => notL.push(l)));
