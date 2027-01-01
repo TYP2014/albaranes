@@ -1,3 +1,8 @@
+## v1509 — 01/01/2027
+- Facturas: el desplegable TN / Viajes / Horas queda bloqueado cuando la factura ya está emitida.
+- Al elegir "Viajes" en un trabajo cobrado por horas o por TN, cada albarán cuenta como 1 viaje.
+- Sin SQL. Para deshacer: volver a v1508.
+
 ## v1508 — 01/01/2027
 - Facturas y ofertas (JC): en el detalle de albaranes se elige con un desplegable qué es la cantidad: TN, Viajes u Horas (antes ponía siempre TN). Sale en el PDF (columna y total) y en el Excel.
   - Sin tocarlo, sale solo según cómo se cobra la factura. Al emitir se queda fijo.

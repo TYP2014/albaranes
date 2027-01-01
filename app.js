@@ -49329,7 +49329,8 @@ function _udAlbDe(ud, filas, items) {
   const cuadra = u => { const q = items.filter(i => i.u === u && i.q); return q.length > 0 && (q.some(i => Math.abs(i.q - suma) < 0.005) || Math.abs(q.reduce((a, i) => a + i.q, 0) - suma) < 0.005); };
   const h = cuadra('h'), v = cuadra('viaje'), k = _UD_ALB[ud] ? ud : h ? 'h' : v ? 'viaje' : 'tn';
   const cuenta = h || v || filas.every(x => Number.isInteger(Number(x.tm) || 0));   // el albarán lleva apuntados viajes u horas, no toneladas
-  const val = x => k === 'viaje' && !cuenta ? 1 : Number(x.tm) || 0, txt = n => k === 'tn' ? _ofTn(n) : Math.abs(n % 1) > 0.001 ? _ofMil(n, 2) : _ofMil(n, 0);
+  const enViajes = v || (!h && cuenta && !cuadra('tn'));   // v1509: si lo apuntado son horas o TN, cada albarán es 1 viaje
+  const val = x => k === 'viaje' && !enViajes ? 1 : Number(x.tm) || 0, txt = n => k === 'tn' ? _ofTn(n) : Math.abs(n % 1) > 0.001 ? _ofMil(n, 2) : _ofMil(n, 0);
   return { k, nombre: _UD_ALB[k][0], cab: _UD_ALB[k][1], cuenta: cuenta || k === 'h', val, txt, total: _ofR3(filas.reduce((a, x) => a + val(x), 0)) };
 }
 function _udAlbOf(L) {   // oferta abierta (o la factura, cuando se hace su PDF)
