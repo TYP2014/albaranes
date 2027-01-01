@@ -1,3 +1,9 @@
+## v1508 — 01/01/2027
+- Facturas y ofertas (JC): en el detalle de albaranes se elige con un desplegable qué es la cantidad: TN, Viajes u Horas (antes ponía siempre TN). Sale en el PDF (columna y total) y en el Excel.
+  - Sin tocarlo, sale solo según cómo se cobra la factura. Al emitir se queda fijo.
+  - Lo emitido o enviado antes de hoy no cambia: sigue en TN, como se mandó.
+- Sin SQL (va dentro de la propia factura u oferta). Para deshacer: volver a v1507.
+
 ## v1507 — 31/12/2026
 - Repaso del chivato de errores (JC):
   - Ofertas (Marta, 29/12): si se pulsaba Cerrar mientras se guardaba, salía "No se pudo guardar" aunque la oferta sí se había guardado. Ahora no deja cerrar hasta que termina.

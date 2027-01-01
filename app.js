@@ -48683,7 +48683,7 @@ async function ofAbrir(id) {
     _of = { id: data.id, numero: data.numero || '', fecha: data.fecha || _ofIso(new Date()), empresa: data.empresa || 'TYP', cliente: data.cliente || '', email: data.email || '',
       estado: data.estado || 'estudio', pedido_sap: data.pedido_sap || '', observaciones: data.observaciones || '',
       filas: Array.isArray(D.filas) ? D.filas : [], conceptos: D.conceptos || {}, lineas: Array.isArray(D.lineas) ? D.lineas : [], titulo: D.titulo || '', mensaje: D.mensaje || '', factura: D.factura || '', remitente: D.remitente || '', clienteDatos: D.clienteDatos || '', validez: D.validez || '',
-      agruparMaterial: D.agruparMaterial !== false, porAlbaran: !!D.porAlbaran, guardadaTotal: Number(data.total) || 0, updated_at: data.updated_at, historial: Array.isArray(D.historial) ? D.historial : [], anexos: Array.isArray(D.anexos) ? D.anexos : [], noRep: Array.isArray(D.noRep) ? D.noRep : [] };
+      agruparMaterial: D.agruparMaterial !== false, porAlbaran: !!D.porAlbaran, udAlb: D.udAlb || '', guardadaTotal: Number(data.total) || 0, updated_at: data.updated_at, historial: Array.isArray(D.historial) ? D.historial : [], anexos: Array.isArray(D.anexos) ? D.anexos : [], noRep: Array.isArray(D.noRep) ? D.noRep : [] };
     try { _of._foto = _ofFoto(); } catch (e) { console.warn('[v1167] foto:', e); }   // v1167: cómo estaba al abrirla, para apuntar luego qué se cambia
     _ofAbrirVentana();
   } catch (e) { console.error('[v1133] abrir oferta:', e); toast('No se pudo abrir la oferta: ' + (e.message || e), 'err'); }
@@ -48827,7 +48827,7 @@ function ofCerrar() {
 function _ofRender() {
   const box = document.getElementById('ofBox'); if (!box || !_of) return;
   const sc = window.scrollY, ovEl = document.getElementById('ofOv'), ovSc = ovEl ? ovEl.scrollTop : 0;
-  const L = _ofConceptos(), T = _ofTotales(L);
+  const L = _ofConceptos(), T = _ofTotales(L), UAo = _udAlbOf(L);   // v1508
   const E = _OF_ESTADOS[_of.estado] || _OF_ESTADOS.estudio;
   const inp = 'padding:6px 8px;border:1px solid var(--bd);border-radius:6px;font-size:14px';
   let h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
@@ -48857,7 +48857,7 @@ function _ofRender() {
     '<label style="font-size:12px;color:#111;flex:1;min-width:260px">Título de la oferta (va en el asunto del correo y en el PDF)<br><input value="' + _ofEA(_of.titulo || '') + '" placeholder="ej. Horas interior de cantera · octubre" onchange="_of.titulo=this.value.trim();_ofRender()" style="' + inp + ';width:100%;font-weight:700"></label>' +
     '<label style="font-size:12px;color:#111;flex:2;min-width:320px">Mensaje para el cliente (el texto del correo) · <span style="color:var(--tx)">Asunto: ' + esc(_ofAsunto()) + '</span><br><textarea rows="7" onchange="_of.mensaje=this.value" style="' + inp + ';width:100%;font-family:inherit;font-size:13px">' + esc(_of.mensaje || '') + '</textarea></label></div>';
   // Conceptos
-  h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:8px"><div style="font-weight:800;font-size:15px">Conceptos <span style="font-weight:400;font-size:12px;color:var(--mu)">(' + _of.filas.filter(x => !x.fuera).length + ' albaranes · ' + _ofTn(_of.filas.filter(x => !x.fuera).reduce((a, x) => a + x.tm, 0)) + ' TN)</span></div>' +
+  h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:8px"><div style="font-weight:800;font-size:15px">Conceptos <span style="font-weight:400;font-size:12px;color:var(--mu)">(' + _of.filas.filter(x => !x.fuera).length + ' albaranes · ' + UAo.txt(UAo.total) + ' ' + UAo.nombre + ')</span>' + (_of.filas.length ? ' &nbsp;' + _udAlbSelect(UAo, '_of.udAlb=this.value;_ofRender()') : '') + '</div>' +
     '<label style="font-size:13px"><input type="checkbox"' + (_of.agruparMaterial ? ' checked' : '') + ' onchange="_of.agruparMaterial=this.checked;_ofRender()" title="Márcalo cuando el pedido va por ITEMS (un item por material). Sin marcar, cada ruta va en una sola línea"> Separar por material (items del pedido)</label>' +
     '<label style="font-size:13px;margin-left:14px"><input type="checkbox"' + (_of.porAlbaran ? ' checked' : '') + ' onchange="_of.porAlbaran=this.checked;_ofRender()" title="Cada albarán en su propia línea (horas de interior de fábrica y casos especiales que el cliente quiere ver uno a uno)"> Una línea por albarán</label></div>';
   const sinPrecio = L.filter(c => c.tramos.some(t => (t.cant || c.cfg.unidad === 'hora') && t.viajes && (!Number(t.precio) || !t.cant)));
@@ -48938,12 +48938,12 @@ function _ofRender() {
   const nf = _of.filas.filter(x => x.fuera).length;
   h += '<details style="margin-top:14px"' + (nf ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;font-size:13px">Albaranes de la oferta (' + _of.filas.length + (nf ? ', ' + nf + ' quitados' : '') + ') — quita la casilla de los que no entran</summary>' +
     '<div style="overflow-x:auto;max-height:360px;overflow-y:auto;margin-top:6px;border:1px solid var(--bd);border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:var(--s2);text-align:left;position:sticky;top:0">' +
-    ['Entra', 'Fecha', 'Nº albarán', 'Tractora', 'Transportista', 'Origen', 'Destino', 'Material', 'TN', '€', 'Importe'].map((x, i) => '<th style="padding:5px 6px' + (i >= 8 ? ';text-align:right' : '') + '">' + x + '</th>').join('') + '</tr></thead><tbody>';
+    ['Entra', 'Fecha', 'Nº albarán', 'Tractora', 'Transportista', 'Origen', 'Destino', 'Material', UAo.nombre === 'TN' ? 'TN' : UAo.nombre[0].toUpperCase() + UAo.nombre.slice(1), '€', 'Importe'].map((x, i) => '<th style="padding:5px 6px' + (i >= 8 ? ';text-align:right' : '') + '">' + x + '</th>').join('') + '</tr></thead><tbody>';
   _of.filas.slice().map((x, i) => [x, i]).sort((a, b) => a[0].fecha.localeCompare(b[0].fecha) || a[0].albaran.localeCompare(b[0].albaran, 'es', { numeric: true })).forEach(([x, i]) => {
     h += '<tr style="border-top:1px solid var(--bd)' + (x.fuera ? ';background:rgba(245,158,11,.14);text-decoration:line-through;color:#8a5a00' : '') + '"><td style="padding:4px 6px;text-align:center"><input type="checkbox"' + (x.fuera ? '' : ' checked') + ' onchange="ofToggleFila(' + i + ')"></td>' +
       '<td style="padding:4px 6px;white-space:nowrap">' + esc(_ofFechaEs(x.fecha)) + '</td><td style="padding:4px 6px">' + esc(x.albaran) + '</td><td style="padding:4px 6px">' + esc(x.tractora) + '</td><td style="padding:4px 6px">' + esc(x.transportista) + '</td>' +
       '<td style="padding:4px 6px">' + esc(x.origen) + '</td><td style="padding:4px 6px">' + esc(x.destino) + '</td><td style="padding:4px 6px">' + esc(x.producto) + '</td>' +
-      '<td style="padding:4px 6px;text-align:right">' + _ofTn(x.tm) + '</td><td style="padding:4px 6px;text-align:right">' + (x.fuera ? '' : _ofTn(x._precio)) + '</td><td style="padding:4px 6px;text-align:right">' + (x.fuera ? '' : _ofEur(x._imp)) + '</td></tr>';
+      '<td style="padding:4px 6px;text-align:right">' + UAo.txt(UAo.val(x)) + '</td><td style="padding:4px 6px;text-align:right">' + (x.fuera ? '' : _ofTn(x._precio)) + '</td><td style="padding:4px 6px;text-align:right">' + (x.fuera ? '' : _ofEur(x._imp)) + '</td></tr>';
   });
   h += '</tbody></table></div></details>';
   h += _ofHistHtml();   // v1167
@@ -49160,7 +49160,7 @@ async function _ofGuardarYa(silencioso) {
     if (cambios.length) _of.historial = histAntes.concat([{ t: new Date().toISOString(), q: _ofQuien(), c: cambios }]).slice(-300);
   } catch (e) { console.warn('[v1167] historial:', e); }
   const reg = { numero: _of.numero || null, fecha: _of.fecha || null, empresa: _of.empresa, cliente: _of.cliente, email: _of.email || null, estado: _of.estado, pedido_sap: _of.pedido_sap || null,
-    albaranes: vivas.map(x => x.id), datos: { noRep: _of.noRep || [], historial: _of.historial || [], anexos: _of.anexos || [], filas, conceptos, lineas: _of.lineas, agruparMaterial: _of.agruparMaterial, porAlbaran: !!_of.porAlbaran, clienteDatos: _of.clienteDatos || '', validez: _of.validez || '', titulo: _of.titulo || '', mensaje: _of.mensaje || '', factura: _of.factura || '', remitente: _of.remitente || '' }, base: T.base, iva: T.iva, total: T.total,
+    albaranes: vivas.map(x => x.id), datos: { noRep: _of.noRep || [], historial: _of.historial || [], anexos: _of.anexos || [], filas, conceptos, lineas: _of.lineas, agruparMaterial: _of.agruparMaterial, porAlbaran: !!_of.porAlbaran, clienteDatos: _of.clienteDatos || '', validez: _of.validez || '', titulo: _of.titulo || '', mensaje: _of.mensaje || '', factura: _of.factura || '', remitente: _of.remitente || '', udAlb: _of.udAlb || (!_of.id || _of.estado === 'estudio' ? 'auto' : '') }, base: T.base, iva: T.iva, total: T.total,
     observaciones: _of.observaciones || null, updated_at: new Date().toISOString() };
   try {
     let antes = [];
@@ -49239,7 +49239,7 @@ async function ofBorrar() {
 
 // ---------- Excel (OFERTA + ALBARANES) ----------
 function _ofExcelWb() {
-  const L = _ofConceptos(), T = _ofTotales(L);
+  const L = _ofConceptos(), T = _ofTotales(L), UA = _udAlbOf(L);   // v1508: UA = TN, viajes u horas
   const bd = { top: { style: 'thin', color: { rgb: '999999' } }, bottom: { style: 'thin', color: { rgb: '999999' } }, left: { style: 'thin', color: { rgb: '999999' } }, right: { style: 'thin', color: { rgb: '999999' } } };
   const sH = { font: { bold: true, color: { rgb: 'FFFFFF' }, name: 'Arial', sz: 10 }, fill: { fgColor: { rgb: '1F4E79' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: bd };
   const sC = { font: { name: 'Arial', sz: 10 }, border: bd, alignment: { vertical: 'center', wrapText: true } };
@@ -49258,7 +49258,7 @@ function _ofExcelWb() {
   A.push([]);
   const hdr = A.length;
   const conItem = _of.agruparMaterial;   // v1135: columna ITEM (nº de item del pedido) cuando se separa por material
-  A.push((conItem ? ['ITEM'] : []).concat(['CONCEPTO', 'PERIODO', 'VIAJES', 'TONELADAS', 'COBRO', 'PRECIO', 'IMPORTE', 'IVA']).map(x => cel(x, sH)));
+  A.push((conItem ? ['ITEM'] : []).concat(['CONCEPTO', 'PERIODO', 'VIAJES', UA.cuenta && UA.k === 'h' ? 'HORAS' : 'TONELADAS', 'COBRO', 'PRECIO', 'IMPORTE', 'IVA']).map(x => cel(x, sH)));
   L.forEach(c => c.tramos.forEach(t => {
     if (!t.viajes) return;
     const fs = c.filas.filter(x => (!t.desde || x.fecha >= t.desde) && (!t.hasta || x.fecha < t.hasta));
@@ -49275,12 +49275,12 @@ function _ofExcelWb() {
   ws1['!cols'] = (conItem ? [{ wch: 8 }] : []).concat([{ wch: 55 }, { wch: 24 }, { wch: 8 }, { wch: 12 }, { wch: 9 }, { wch: 22 }, { wch: 15 }, { wch: 7 }]);
   ws1['!rows'] = []; ws1['!rows'][hdr] = { hpt: 22 };
   // Hoja ALBARANES
-  const B = [['FECHA', 'Nº ALBARÁN', 'MATRÍCULA', 'ORIGEN', 'DESTINO', 'MATERIAL', 'TONELADAS', 'PRECIO', 'IMPORTE', 'CONCEPTO'].map(x => cel(x, sH))];
+  const B = [['FECHA', 'Nº ALBARÁN', 'MATRÍCULA', 'ORIGEN', 'DESTINO', 'MATERIAL', UA.cab, 'PRECIO', 'IMPORTE', 'CONCEPTO'].map(x => cel(x, sH))];
   _of.filas.filter(x => !x.fuera).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.albaran.localeCompare(b.albaran, 'es', { numeric: true })).forEach(x => {
-    B.push([cel(_ofFechaEs(x.fecha), sC), cel(x.albaran, sC), cel(x.tractora, sC), cel(x.origen, sC), cel(x.destino, sC), cel(x.producto, sC), cel(_ofR3(x.tm), sN), cel(x._precio || 0, sE), cel(x._imp || 0, sE), cel(x._concepto || '', sC)]);
+    B.push([cel(_ofFechaEs(x.fecha), sC), cel(x.albaran, sC), cel(x.tractora, sC), cel(x.origen, sC), cel(x.destino, sC), cel(x.producto, sC), cel(_ofR3(UA.val(x)), sN), cel(x._precio || 0, sE), cel(x._imp || 0, sE), cel(x._concepto || '', sC)]);
   });
   const vivas = _of.filas.filter(x => !x.fuera);
-  B.push(['', '', '', '', '', cel('TOTAL', sB), cel(_ofR3(vivas.reduce((a, x) => a + x.tm, 0)), Object.assign({}, sN, { font: { bold: true, name: 'Arial', sz: 10 } })), '', cel(_ofR2(vivas.reduce((a, x) => a + (x._imp || 0), 0)), sEB), '']);
+  B.push(['', '', '', '', '', cel('TOTAL', sB), cel(UA.total, Object.assign({}, sN, { font: { bold: true, name: 'Arial', sz: 10 } })), '', cel(_ofR2(vivas.reduce((a, x) => a + (x._imp || 0), 0)), sEB), '']);
   const ws2 = XLSX.utils.aoa_to_sheet(B);
   ws2['!cols'] = [{ wch: 11 }, { wch: 16 }, { wch: 11 }, { wch: 26 }, { wch: 26 }, { wch: 30 }, { wch: 11 }, { wch: 10 }, { wch: 12 }, { wch: 45 }];
   ws2['!autofilter'] = { ref: 'A1:J' + (B.length - 1) };
@@ -49321,6 +49321,24 @@ function _ofTemas() { const r = (a, b, c) => PDFLib.rgb(a, b, c); return {
   HISPALIS: { estilo: 'tls',     c: r(0.84, 0.85, 0.87), tinta: r(0.05, 0.05, 0.07),  /* v1442: bandas gris claro con letra NEGRA (en B/N el blanco sobre gris no se leía) */   a: r(0.82, 0.66, 0.36), claro: r(0.949, 0.953, 0.961), tel: '615 128 213', mail: '' }
 }; }
 function _ofFechaLarga(iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return ''; return Number(m[3]) + ' de ' + ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][Number(m[2]) - 1] + ' de ' + m[1]; }
+// v1508 (JC 01/01/2027): qué es la cantidad del DETALLE DE ALBARANES: TN, viajes u horas (antes ponía siempre TN).
+// Se elige en un desplegable; sin elegir, sale solo según cómo se cobra. Lo emitido/enviado antes se queda en TN, como se mandó.
+const _UD_ALB = { tn: ['TN', 'TONELADAS'], viaje: ['viajes', 'VIAJES'], h: ['horas', 'HORAS'] };
+function _udAlbDe(ud, filas, items) {
+  const suma = _ofR3(filas.reduce((a, x) => a + (Number(x.tm) || 0), 0));
+  const cuadra = u => { const q = items.filter(i => i.u === u && i.q); return q.length > 0 && (q.some(i => Math.abs(i.q - suma) < 0.005) || Math.abs(q.reduce((a, i) => a + i.q, 0) - suma) < 0.005); };
+  const h = cuadra('h'), v = cuadra('viaje'), k = _UD_ALB[ud] ? ud : h ? 'h' : v ? 'viaje' : 'tn';
+  const cuenta = h || v || filas.every(x => Number.isInteger(Number(x.tm) || 0));   // el albarán lleva apuntados viajes u horas, no toneladas
+  const val = x => k === 'viaje' && !cuenta ? 1 : Number(x.tm) || 0, txt = n => k === 'tn' ? _ofTn(n) : Math.abs(n % 1) > 0.001 ? _ofMil(n, 2) : _ofMil(n, 0);
+  return { k, nombre: _UD_ALB[k][0], cab: _UD_ALB[k][1], cuenta: cuenta || k === 'h', val, txt, total: _ofR3(filas.reduce((a, x) => a + val(x), 0)) };
+}
+function _udAlbOf(L) {   // oferta abierta (o la factura, cuando se hace su PDF)
+  const ud = _of.udAlb || (_of._doc || !_of.id || _of.estado === 'estudio' ? 'auto' : 'tn'), items = (_of.lineas || []).map(l => ({ u: l.unidad, q: Number(l.cantidad) || 0 }));
+  if (!_of._doc) (L || _ofConceptos()).forEach(c => c.tramos.forEach(t => items.push({ u: c.cfg.unidad === 'hora' ? 'h' : c.cfg.unidad === 'viaje' ? 'viaje' : 'tn', q: Number(t.cant) || 0 })));
+  return _udAlbDe(ud, _of.filas.filter(x => !x.fuera), items);
+}
+function _udAlbFa() { return _udAlbDe(_fa.udAlb || (_fa.estado === 'borrador' ? 'auto' : 'tn'), _fa.filas, _fa.lineas.map(l => ({ u: l.unidad, q: Number(l.cantidad) || 0 }))); }
+function _udAlbSelect(U, accion) { return '<label style="font-size:13px;color:#111">En el detalle de albaranes: <select onchange="' + accion + '" style="padding:5px 8px;border:1px solid var(--bd);border-radius:6px;font-size:13px;font-weight:700;font-family:inherit">' + [['tn', 'TN'], ['viaje', 'Viajes'], ['h', 'Horas']].map(o => '<option value="' + o[0] + '"' + (U.k === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>'; }
 async function _ofPdfBytes() {
   const { PDFDocument, StandardFonts, rgb } = PDFLib;
   const DOC = _of._doc || null, TIT = DOC ? DOC.tipo : 'OFERTA', _tz = n => TIT.length > 8 ? Math.round(n * 0.62) : n;   // v1294: RECTIFICATIVA es más largo   // v1149: el mismo PDF sirve para FACTURA
@@ -49527,9 +49545,10 @@ async function _ofPdfBytes() {
   if (albs.length) {
     nuevaPagina(true);
     txt('ANEXO · DETALLE DE ALBARANES', M, y, 12, fB, NAVYT);
-    txtR(albs.length + ' albaranes · ' + _ofTn(albs.reduce((a, x) => a + x.tm, 0)) + ' TN', M + ANCHO, y, 9, fN, GRIS);
+    const UA = _udAlbOf(_of._doc ? null : L);   // v1508
+    txtR(albs.length + ' albaranes · ' + UA.txt(UA.total) + ' ' + UA.nombre, M + ANCHO, y, 9, fN, GRIS);
     y -= 16;
-    const ca = [['Fecha', 52, 'l'], ['Nº albarán', 78, 'l'], ['Matrícula', 54, 'l'], ['Origen', 0, 'l'], ['Destino', 0, 'l'], ['Material', 0, 'l'], ['TN', 46, 'r']];
+    const ca = [['Fecha', 52, 'l'], ['Nº albarán', 78, 'l'], ['Matrícula', 54, 'l'], ['Origen', 0, 'l'], ['Destino', 0, 'l'], ['Material', 0, 'l'], [UA.nombre, 46, 'r']];
     const fj = ca.reduce((a, c) => a + c[1], 0), libres = ca.filter(c => !c[1]).length; ca.forEach(c => { if (!c[1]) c[1] = (ANCHO - fj) / libres; });
     const xa = []; let x2 = M; ca.forEach(c => { xa.push(x2); x2 += c[1]; });
     const cabA = () => { rect(M, y - 17, ANCHO, 17, NAVY); ca.forEach((c, i) => c[2] === 'r' ? txtR(c[0].toUpperCase(), xa[i] + c[1] - 5, y - 11.5, 7, fB, BLANCO) : txt(c[0].toUpperCase(), xa[i] + 5, y - 11.5, 7, fB, BLANCO)); y -= 17; };
@@ -49538,12 +49557,12 @@ async function _ofPdfBytes() {
     albs.forEach((a, k) => {
       if (y - 15 < 60) { nuevaPagina(true); cabA(); }
       if (k % 2) rect(M, y - 15, ANCHO, 15, rgb(0.972, 0.978, 0.986));
-      const v = [_ofFechaEs(a.fecha), a.albaran, a.tractora, a.origen, a.destino, a.producto, _ofTn(a.tm)];
+      const v = [_ofFechaEs(a.fecha), a.albaran, a.tractora, a.origen, a.destino, a.producto, UA.txt(UA.val(a))];
       v.forEach((s, i) => { const c = ca[i]; if (c[2] === 'r') txtR(s, xa[i] + c[1] - 5, y - 10.5, 7.5, fN); else txt(corta(s, c[1] - 9, fN, 7.5), xa[i] + 5, y - 10.5, 7.5, fN); });
       y -= 15;
     });
     page.drawLine({ start: { x: M, y }, end: { x: M + ANCHO, y }, thickness: 0.8, color: NAVY });
-    txtR('TOTAL  ' + _ofTn(albs.reduce((a, x) => a + x.tm, 0)) + ' TN', M + ANCHO - 5, y - 12, 8.5, fB);
+    txtR('TOTAL  ' + UA.txt(UA.total) + ' ' + UA.nombre, M + ANCHO - 5, y - 12, 8.5, fB);
   }
   // ===== Pie en todas las páginas =====
   const pags = doc.getPages();
@@ -50182,7 +50201,7 @@ async function faAbrir(id) {
     const D = data.datos || {};
     _fa = { id: data.id, empresa: data.empresa, serie: data.serie || '', n: data.n, fecha: data.fecha || '', cliente: data.cliente || '', clienteDatos: D.clienteDatos || '', email: data.email || '', estado: data.estado || 'borrador',
       lineas: Array.isArray(D.lineas) ? D.lineas : [], pago: data.forma_pago || 'Transferencia', cuenta: data.cuenta || '', venc: data.vencimiento || '', vencManual: !!D.vencManual, pedido: D.pedido || '', ofertaNum: D.ofertaNum || '', mensaje: D.mensaje || '', remitente: D.remitente || '', notas: data.notas || '', titulo: D.titulo || '',
-      oferta_id: data.oferta_id || null, filas: Array.isArray(D.filas) ? D.filas : [], guardadaTotal: Number(data.total) || 0, rectifica: D.rectifica || null, rectificadaPor: D.rectificadaPor || null, anulacion: D.anulacion || null, noRep: Array.isArray(D.noRep) ? D.noRep : [] };
+      oferta_id: data.oferta_id || null, filas: Array.isArray(D.filas) ? D.filas : [], guardadaTotal: Number(data.total) || 0, rectifica: D.rectifica || null, rectificadaPor: D.rectificadaPor || null, anulacion: D.anulacion || null, noRep: Array.isArray(D.noRep) ? D.noRep : [], udAlb: D.udAlb || '' };
     _faVentana();
   } catch (e) { console.error('[v1149] abrir factura:', e); toast('No se pudo abrir la factura: ' + (e.message || e), 'err'); }
 }
@@ -50209,7 +50228,7 @@ async function ofAFactura() {
     lineas.push({ concepto: (c.cfg.item ? 'Item ' + c.cfg.item + ' · ' : '') + c.texto + (per ? ' (' + per + ')' : ''), cantidad: u === 'tn' ? _ofR3(t.cant) : _ofR2(t.cant), unidad: u, precio: Number(t.precio) || 0, iva: _ofIvaDe(c.cfg), importe: t.imp }); }));
   _of.lineas.filter(l => Number(l.importe)).forEach(l => lineas.push(Object.assign({}, l)));
   const base = { empresa: _of.empresa, cliente: _of.cliente, clienteDatos: _of.clienteDatos || '', email: _of.email || '', lineas, pedido: _of.pedido_sap || '', titulo: _of.titulo || '', oferta_id: _of.id, remitente: _of.remitente || '',
-    ofertaNum: _of.numero || '(sin nº)', notas: '', filas: _of.filas.filter(x => !x.fuera).map(x => ({ id: x.id, albaran: x.albaran, fecha: x.fecha, tractora: x.tractora, origen: x.origen, destino: x.destino, producto: x.producto, tm: x.tm })) };
+    ofertaNum: _of.numero || '(sin nº)', udAlb: _of.udAlb || '', notas: '', filas: _of.filas.filter(x => !x.fuera).map(x => ({ id: x.id, albaran: x.albaran, fecha: x.fecha, tractora: x.tractora, origen: x.origen, destino: x.destino, producto: x.producto, tm: x.tm })) };
   document.getElementById('ofOv')?.remove(); _of = null;
   await faNueva(base);
 }
@@ -50379,7 +50398,7 @@ function _faRender() {
     (!em && _fa.lineas.filter(_faEsLinTransporte).length > 1 ? '<button class="btn bs" style="font-weight:800" onclick="faTodoJunto()" title="Junta todas las líneas de transporte en una sola (cantidad sumada)">Todo en una línea</button>' : '') +   // v1422
     (!em && _fa._antesJuntar ? '<button class="btn bs" style="font-weight:800" onclick="faSepararOtraVez()" title="Vuelve a dejar las líneas como estaban antes de juntar">Separar otra vez</button>' : '') +
     '<select onchange="if(this.value){_fa.lineas.push({concepto:\'\',cantidad:1,unidad:\'ud\',precio:null,importe:null,iva:21});faLin(_fa.lineas.length-1,\'concepto\',this.value);}" style="' + inp + '"><option value="">+ Añadir un concepto habitual…</option>' + catEmp.map(c => '<option value="' + _ofEA(c.nombre) + '">' + esc(c.nombre) + (c.precio != null ? ' — ' + String(c.precio).replace('.', ',') + ' €/' + (_OF_UNIDADES[c.unidad] || 'ud') : '') + '</option>').join('') + '</select>' +
-    '<button class="btn bs" onclick="ofCatAbrir()">Conceptos habituales</button>' + (_fa.filas.length ? '<span style="font-size:13px;color:#111">· ' + _fa.filas.length + ' albaranes de la oferta (salen en el anexo del PDF)</span>' : '') + '</div>';
+    '<button class="btn bs" onclick="ofCatAbrir()">Conceptos habituales</button>' + (_fa.filas.length ? '<span style="font-size:13px;color:#111">· ' + _fa.filas.length + ' albaranes (salen en el anexo del PDF)</span>' + _udAlbSelect(_udAlbFa(), 'faSet(\'udAlb\',this.value)') : '') + '</div>';
   // Totales
   const fila = (t, v, b) => '<tr><td style="padding:4px 12px' + (b ? ';font-weight:800' : '') + '">' + t + '</td><td style="padding:4px 12px;text-align:right' + (b ? ';font-weight:800;font-size:16px' : '') + '">' + _ofEur(v) + '</td></tr>';
   h += '<div style="display:flex;justify-content:flex-end;margin-top:12px"><table style="border:1px solid var(--bd);border-collapse:collapse;width:420px;max-width:100%;font-size:14px">' + fila('Base imponible', T.base) +
@@ -50429,6 +50448,7 @@ async function faGuardar(silencioso, estado) {
   if (!_fa.serie || !_fa.n) { toast('Falta la serie o el número', 'err'); return false; }
   if (!_fa.fecha) { alert('Falta la FECHA DE EMISIÓN.\n\nPonla en la casilla marcada en rojo (arriba). Sin fecha no se puede guardar ni emitir.'); return false; }   // v1188
   if (!silencioso && !_fa.oferta_id && !_fa.rectifica && !(await _rpRevisar(_fa, 'fa'))) return false;   // v1498: la que viene de una oferta ya se miró al guardar la oferta
+  if ((estado || _fa.estado) !== 'borrador') _fa.udAlb = _udAlbFa().k;   // v1508: al emitir se queda fijo lo que salió
   const numero = _faNumero(), T = _faTot();
   try {
     const { data: rep } = await sb.from('facturas_app').select('id').eq('empresa', _fa.empresa).eq('numero', numero);
@@ -50437,7 +50457,7 @@ async function faGuardar(silencioso, estado) {
     if ((repQ || []).length && !confirm('⚠️ El nº ' + numero + ' ya está en Facturas emitidas (hecha en Quipu). ¿Guardar igual con ese número?')) return false;
     const reg = { empresa: _fa.empresa, serie: _fa.serie, n: _fa.n, numero, fecha: _fa.fecha || null, cliente: _fa.cliente, email: _fa.email || null, estado: estado || _fa.estado, forma_pago: _fa.pago || null, cuenta: _fa.cuenta || null, vencimiento: _fa.venc || null,
       base: T.base, iva: T.iva, total: T.total, notas: _fa.notas || null, oferta_id: _fa.oferta_id || null, albaranes: _fa.filas.map(x => x.id),
-      datos: { lineas: _fa.lineas, filas: _fa.filas, clienteDatos: _fa.clienteDatos || '', pedido: _fa.pedido || '', ofertaNum: _fa.ofertaNum || '', mensaje: _fa.mensaje || '', remitente: _fa.remitente || '', titulo: _fa.titulo || '', vencManual: !!_fa.vencManual, rectifica: _fa.rectifica || null, rectificadaPor: _fa.rectificadaPor || null, noRep: _fa.noRep || [] }, updated_at: new Date().toISOString() };
+      datos: { lineas: _fa.lineas, filas: _fa.filas, clienteDatos: _fa.clienteDatos || '', pedido: _fa.pedido || '', ofertaNum: _fa.ofertaNum || '', mensaje: _fa.mensaje || '', remitente: _fa.remitente || '', titulo: _fa.titulo || '', vencManual: !!_fa.vencManual, rectifica: _fa.rectifica || null, rectificadaPor: _fa.rectificadaPor || null, noRep: _fa.noRep || [], udAlb: _fa.udAlb || '' }, updated_at: new Date().toISOString() };
     if (estado === 'emitida') reg.emitida_el = new Date().toISOString();
     if (_fa.id) { const { error } = await sb.from('facturas_app').update(reg).eq('id', _fa.id); if (error) throw error; }
     else { const { data, error } = await sb.from('facturas_app').insert(reg).select('id').single(); if (error) throw error; _fa.id = data.id; }
@@ -50732,7 +50752,7 @@ async function _faPdfBytes() {
   const antes = _of;
   try {
     _of = { numero: _faNumero(), fecha: _fa.fecha, validez: '', empresa: _fa.empresa, cliente: _fa.cliente, clienteDatos: _fa.clienteDatos, titulo: '', pedido_sap: _fa.pedido, observaciones: _fa.notas, estado: 'estudio',
-      filas: _fa.filas.map(x => Object.assign({ fuera: false }, x)), conceptos: {}, lineas: _fa.lineas, agruparMaterial: false,
+      filas: _fa.filas.map(x => Object.assign({ fuera: false }, x)), conceptos: {}, lineas: _fa.lineas, agruparMaterial: false, udAlb: _udAlbFa().k,
       _doc: { tipo: _fa.rectifica ? 'RECTIFICATIVA' : 'FACTURA', rect: _faRectTxt(), qr: _fa.estado === 'borrador' ? '' : _faQrUrl(), huella: _fa.estado === 'borrador' ? '' : (_fa.huella || ''), venc: _fa.venc, pago: _fa.pago, cuenta: _fa.cuenta, oferta: _fa.oferta_id ? (_fa.ofertaNum || '') : '' } };
     return await _ofPdfBytes();
   } finally { _of = antes; }
@@ -50877,10 +50897,11 @@ async function _feLlamar(body) {
 function _faBase() { return (((_fa.rectifica ? 'FACTURA RECTIFICATIVA ' : 'FACTURA ') + (_faNumero() || 'SIN NUM') + ' - ' + _fa.cliente).replace(/[\\/:*?"<>|]/g, '-').slice(0, 80).replace(/[.\s]+$/, '') + ' - ' + (_OF_EMP_ARCHIVO[_fa.empresa] || _fa.empresa)); }   // v1170: sin punto final
 // Excel sencillo con el detalle de los albaranes de la factura (para que el cliente compruebe)
 function _faExcelWb() {
+  const UA = _udAlbFa();   // v1508
   const F = _fa.filas.slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)) || String(a.albaran).localeCompare(String(b.albaran), 'es', { numeric: true }));
-  const A = [['FACTURA ' + _faNumero()], [(_LIQ_CLIENTES[_fa.empresa] || _LIQ_CLIENTES.TYP)[0][1]], ['Cliente: ' + _fa.cliente], ['Fecha: ' + _ofFechaEs(_fa.fecha)], [], ['FECHA', 'Nº ALBARÁN', 'MATRÍCULA', 'ORIGEN', 'DESTINO', 'MATERIAL', 'TONELADAS']];
-  F.forEach(x => A.push([_ofFechaEs(x.fecha), String(x.albaran || ''), x.tractora || '', x.origen || '', x.destino || '', x.producto || '', _ofR3(x.tm)]));
-  A.push(['', '', '', '', '', 'TOTAL', _ofR3(F.reduce((a, x) => a + (Number(x.tm) || 0), 0))]);
+  const A = [['FACTURA ' + _faNumero()], [(_LIQ_CLIENTES[_fa.empresa] || _LIQ_CLIENTES.TYP)[0][1]], ['Cliente: ' + _fa.cliente], ['Fecha: ' + _ofFechaEs(_fa.fecha)], [], ['FECHA', 'Nº ALBARÁN', 'MATRÍCULA', 'ORIGEN', 'DESTINO', 'MATERIAL', UA.cab]];
+  F.forEach(x => A.push([_ofFechaEs(x.fecha), String(x.albaran || ''), x.tractora || '', x.origen || '', x.destino || '', x.producto || '', _ofR3(UA.val(x))]));
+  A.push(['', '', '', '', '', 'TOTAL', UA.total]);
   const ws = XLSX.utils.aoa_to_sheet(A); ws['!cols'] = [{ wch: 12 }, { wch: 18 }, { wch: 12 }, { wch: 30 }, { wch: 30 }, { wch: 26 }, { wch: 12 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ALBARANES'); return wb;
 }
