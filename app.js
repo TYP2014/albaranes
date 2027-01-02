@@ -53339,7 +53339,11 @@ async function gastosTraerPendientes() {
     try {
       const pub = SUPA_URL + '/storage/v1/object/public/documentos/' + p.path;
       const r = await fetch(await firmarUno(pub)); if (!r.ok) throw new Error('no se pudo abrir el PDF (HTTP ' + r.status + ')');
-      const d = await callClaudeGastoFactura(_feB64(new Uint8Array(await r.arrayBuffer())), 'application/pdf', true);
+      const u8 = new Uint8Array(await r.arrayBuffer());
+      // v1512: el archivo puede ser una FOTO (ticket de gasoil por WhatsApp), no un PDF: se mira por los primeros bytes.
+      const esPdf = u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46;
+      const tipoImg = u8[0] === 0x89 && u8[1] === 0x50 ? 'image/png' : (u8[0] === 0x52 && u8[1] === 0x49 && u8[8] === 0x57) ? 'image/webp' : 'image/jpeg';
+      const d = await callClaudeGastoFactura(_feB64(u8), esPdf ? 'application/pdf' : tipoImg, esPdf);
       let pcif = _gtfCifNorm(d.proveedor_cif), prov = String(d.proveedor || '').trim();
       if (_gtfEmpDeCif(pcif)) { pcif = ''; prov = ''; }
       const fila = { empresa: p.empresa, proveedor: prov || null, proveedor_cif: pcif || null, numero: String(d.numero || '').trim() || null, fecha: _gtfIso(d.fecha), concepto: String(d.concepto || '').trim() || (p.origen === 'gasoil' ? 'Gasoil' : 'Neumáticos'),

@@ -1,3 +1,8 @@
+## v1512 — 02/01/2027 · Gastos: "Leer ahora" ya lee las fotos
+- **Fallo:** al pulsar «Leer ahora» (Gasoil / Neumáticos sin pasar a Gastos) una se quedaba sin leer con el error «The PDF specified was not valid». Era un ticket de gasoil subido como **foto** (WhatsApp, .jpeg) y la app lo mandaba a la IA como si fuera PDF.
+- **Arreglo:** ahora se mira el archivo por dentro (primeros bytes): si es PDF va como PDF y si es foto (JPG/PNG/WEBP) va como imagen. Nada más cambia.
+- Enlace: https://typ2014.github.io/albaranes/?v1512
+
 ## v1511 — 02/01/2027 · Gastos: las facturas llegadas por correo entran solas
 - Las facturas que las reglas de correo mandan a Quipu llegan también a Gastos (robot nuevo ROBOT_GASTOS_EMAIL + tabla gastos_entrada). Al abrir Gastos, la app las lee sola con la IA y entran en amarillo "por revisar", con la etiqueta "por correo". Quipu no cambia.
 - No entran: lo que no es factura (albaranes, recordatorios…), lo que no es de TYP2014, Híspalis ni Import, y lo que ya estaba (mismo proveedor y número). Quedan en la línea "📧 Correo: N que no han entrado" con PDF, "Leer otra vez" y "Quitar de la lista".
