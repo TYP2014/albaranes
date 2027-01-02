@@ -1,3 +1,11 @@
+## v1511 — 02/01/2027 · Gastos: las facturas llegadas por correo entran solas
+- Las facturas que las reglas de correo mandan a Quipu llegan también a Gastos (robot nuevo ROBOT_GASTOS_EMAIL + tabla gastos_entrada). Al abrir Gastos, la app las lee sola con la IA y entran en amarillo "por revisar", con la etiqueta "por correo". Quipu no cambia.
+- No entran: lo que no es factura (albaranes, recordatorios…), lo que no es de TYP2014, Híspalis ni Import, y lo que ya estaba (mismo proveedor y número). Quedan en la línea "📧 Correo: N que no han entrado" con PDF, "Leer otra vez" y "Quitar de la lista".
+- Si una factura entra por correo y después llega la misma por Recambios, Gasoil, etc., la de correo se aparta sola para no contar dos veces.
+- Filtro "De dónde viene" → "Llegadas por correo". Borrar una de correo la quita de Gastos y no vuelve a entrar.
+- SQL ya ejecutado: tabla gastos_entrada (solo Admin, Marta y María del Mar) y permiso de lectura de la carpeta gastos/ del almacén para Marta y María del Mar.
+- Para deshacer: volver a v1510 (la tabla puede quedarse).
+
 ## v1510 — 01/01/2027
 - Ofertas sin albaranes: el PDF ya no dice "Se adjunta el detalle de los 0 albaranes".
 - Sin SQL. Para deshacer: volver a v1509.
